@@ -237,6 +237,25 @@ class TransformerBlock(nn.Module):
         delta = self.lora_scale * (self.lora_b[name].to(x.dtype) @ self.lora_a[name].to(x.dtype))
         return F.linear(x, base_w.to(x.dtype) + delta)
 
+    def project_mem_kv(
+        self,
+        x_ep: torch.Tensor,
+        *,
+        use_entry_lora: bool = False,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Project unique [U, L_ep, d_model] Prelude episode states into NoPE QK-Norm K and V once."""
+        u_count, ep_len, _ = x_ep.shape
+        h = self.n1(x_ep)
+        k_nope = self.k_norm(
+            self._apply_linear(h, "wk", use_entry_lora=use_entry_lora).view(
+                u_count, ep_len, self.n_kv_heads, self.head_dim
+            )
+        )
+        v_ep = self._apply_linear(h, "wv", use_entry_lora=use_entry_lora).view(
+            u_count, ep_len, self.n_kv_heads, self.head_dim
+        )
+        return k_nope, v_ep
+
     def forward(
         self,
         x: torch.Tensor,
@@ -250,6 +269,7 @@ class TransformerBlock(nn.Module):
         return_v0: bool = False,
         past_kv: tuple[torch.Tensor, torch.Tensor] | None = None,
         use_cache: bool = False,
+        mem_kv_bias: tuple[torch.Tensor, torch.Tensor, torch.Tensor, int] | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor | None, tuple[torch.Tensor, torch.Tensor] | None]:
         bsz, q_len, _ = x.shape
         h = self.n1(x)
@@ -301,6 +321,45 @@ class TransformerBlock(nn.Module):
                 eff_causal = False
 
         attn_out = sdpa_attention(q_rope, k_exp, v_exp, attn_mask=eff_mask, is_causal=eff_causal)
+
+        # Optional M2 Pre-RoPE Chunked [MEM] Cross-Attention with [NULL_MEM] zero-value slot.
+        if mem_kv_bias is not None:
+            k_mem_exp, v_mem_exp, mem_bias, chunk_size = mem_kv_bias
+            n_chunks = k_mem_exp.shape[0] // bsz
+            if n_chunks == 1:
+                o_mem = sdpa_attention(
+                    q_nope,
+                    k_mem_exp.to(q_nope.dtype),
+                    v_mem_exp.to(q_nope.dtype),
+                    attn_mask=mem_bias.to(q_nope.dtype),
+                    is_causal=False,
+                )
+            else:
+                padded_len = n_chunks * chunk_size
+                q_pad = q_nope
+                if q_len < padded_len:
+                    q_pad = F.pad(q_nope, (0, 0, 0, padded_len - q_len))
+                q_chunked = (
+                    q_pad.transpose(1, 2)
+                    .contiguous()
+                    .view(bsz * n_chunks, chunk_size, self.n_q_heads, self.head_dim)
+                    .transpose(1, 2)
+                )
+                o_chunked = sdpa_attention(
+                    q_chunked,
+                    k_mem_exp.to(q_chunked.dtype),
+                    v_mem_exp.to(q_chunked.dtype),
+                    attn_mask=mem_bias.to(q_chunked.dtype),
+                    is_causal=False,
+                )
+                o_mem = (
+                    o_chunked.transpose(1, 2)
+                    .contiguous()
+                    .view(bsz, padded_len, self.n_q_heads, self.head_dim)
+                    .transpose(1, 2)[:, :, :q_len, :]
+                )
+            attn_out = attn_out + o_mem
+
         attn_out = attn_out.transpose(1, 2).contiguous().view(bsz, q_len, self.n_q_heads * self.head_dim)
         x = x + self._apply_linear(attn_out, "wo", use_entry_lora=use_entry_lora)
 
