@@ -24,6 +24,7 @@ from dev_slm.eval.prompts import (
     select_vpmts_shots,
 )
 from dev_slm.eval.scorecard import compute_isolated_entailment_metrics, run_five_pillar_eval
+from dev_slm.eval.torch_backend import TorchSlmEvalBackend
 
 __all__ = [
     "BalancedClusteringSortAdapter",
@@ -32,6 +33,7 @@ __all__ = [
     "ModeBChoiceAdapter",
     "ModeBIntraverbalAdapter",
     "SlmEvalBackend",
+    "TorchSlmEvalBackend",
     "balanced_kmeans_partition",
     "build_few_shot_prompt",
     "build_mode_a_diagnostic_cloze",
