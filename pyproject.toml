@@ -7,9 +7,16 @@ name = "dev-slm"
 version = "0.1.0"
 description = "From-scratch 2M-10M developmental recursive Small Language Models with token-ID episodic memory."
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+  "numpy>=2.0,<3.0",
+  "scipy>=1.14,<2.0",
+  "tokenizers>=0.20,<1.0",
+]
 
 [project.optional-dependencies]
+data = [
+  "datasets>=3.0,<5.0",
+]
 dev = [
   "pytest>=8.0,<10.0",
   "ruff>=0.6,<1.0",

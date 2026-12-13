@@ -1,0 +1,48 @@
+"""Read-only entailment-lab Mode B/A evaluation adapters and 5-pillar scorecard."""
+
+from __future__ import annotations
+
+from dev_slm.eval.adapters import (
+    BalancedClusteringSortAdapter,
+    DeterministicDryRunBackend,
+    GenerativeSortAdapter,
+    ModeBChoiceAdapter,
+    ModeBIntraverbalAdapter,
+    SlmEvalBackend,
+    balanced_kmeans_partition,
+)
+from dev_slm.eval.prompts import (
+    build_few_shot_prompt,
+    build_mode_a_diagnostic_cloze,
+    format_choice_continuations,
+    retrieve_entailment_premises,
+    select_entailment_shots,
+    select_intraverbal_shots,
+    select_lrffc_shots,
+    select_reading_shots,
+    select_sorting_shots,
+    select_vpmts_shots,
+)
+from dev_slm.eval.scorecard import compute_isolated_entailment_metrics, run_five_pillar_eval
+
+__all__ = [
+    "BalancedClusteringSortAdapter",
+    "DeterministicDryRunBackend",
+    "GenerativeSortAdapter",
+    "ModeBChoiceAdapter",
+    "ModeBIntraverbalAdapter",
+    "SlmEvalBackend",
+    "balanced_kmeans_partition",
+    "build_few_shot_prompt",
+    "build_mode_a_diagnostic_cloze",
+    "compute_isolated_entailment_metrics",
+    "format_choice_continuations",
+    "retrieve_entailment_premises",
+    "run_five_pillar_eval",
+    "select_entailment_shots",
+    "select_intraverbal_shots",
+    "select_lrffc_shots",
+    "select_reading_shots",
+    "select_sorting_shots",
+    "select_vpmts_shots",
+]
