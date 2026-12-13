@@ -1,0 +1,35 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# ML datasets, shards, checkpoints, and episodic stores
+data/
+shards/
+checkpoints/
+stores/
+runs/
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.idx
+*.npz
+*.parquet
+
+# Node / Web
+node_modules/
+dist/
+_ui-audit/
+
+# Local environment / secrets
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
