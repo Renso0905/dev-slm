@@ -249,6 +249,22 @@ class RecursiveSLM(nn.Module):
             n_chunks=n_chunks,
         )
 
+    def _compute_mem_bias_static(
+        self, h_in: torch.Tensor, k_tok: torch.Tensor, tok_valid: torch.Tensor
+    ) -> torch.Tensor:
+        """Single-chunk causal score(q_live, k_tok) bias with 0.0 on [NULL_MEM] (CUDA-graph safe)."""
+        assert self.w_q_mem is not None
+        bsz, q_len, _ = h_in.shape
+        q_live = F.normalize(F.linear(h_in.float(), self.w_q_mem.weight.float()), dim=-1)  # [B, Q, D_key]
+        k_exp = k_tok.expand(bsz, -1, -1) if k_tok.shape[0] == 1 and bsz > 1 else k_tok
+        cos_sim = torch.bmm(q_live, k_exp.transpose(1, 2))  # [B, Q, K_mem]
+        tau = self.mem_temperature()
+        bias_mem = cos_sim * tau
+        invalid = ~tok_valid.unsqueeze(1)  # [1 or B, 1, K_mem]
+        bias_mem = bias_mem.masked_fill(invalid, float("-inf"))
+        null_col = torch.zeros((bsz, q_len, 1), device=h_in.device, dtype=bias_mem.dtype)
+        return torch.cat([bias_mem, null_col], dim=-1).unsqueeze(1).to(h_in.dtype)
+
     def _compute_mem_bias(self, h_in: torch.Tensor, enc_mem: EncodedEpisodicMemory) -> torch.Tensor:
         """Compute per-token causal score(q_live, k_ep_live) bias with 0.0 on [NULL_MEM] slot."""
         assert self.w_q_mem is not None
@@ -582,3 +598,408 @@ class CUDAGraphCoreRunner:
             self._g_loop_n.replay()
             self._h_in.copy_(self._h_out_n)
         return self._h_in.clone()
+
+
+class _PrefillGraphBucket:
+    """Captured BS=1 CUDA Graph bucket for Prefix-LM/causal Looped Core prefill with KV cache & optional M2 [MEM]."""
+
+    def __init__(
+        self,
+        model: RecursiveSLM,
+        *,
+        seq_len: int,
+        dtype: torch.dtype,
+        with_mem: bool,
+        k_mem: int,
+    ) -> None:
+        self.model = model
+        self.seq_len = seq_len
+        self.dtype = dtype
+        self.with_mem = with_mem
+        self.k_mem = k_mem
+        self.device = next(model.parameters()).device
+
+        cfg = model.cfg
+        self._x_pre = torch.empty((1, seq_len, cfg.d_model), device=self.device, dtype=dtype)
+        self._h_in = torch.empty((1, seq_len, cfg.d_model), device=self.device, dtype=dtype)
+        self._v0 = torch.empty((1, cfg.n_kv_heads, seq_len, cfg.head_dim), device=self.device, dtype=dtype)
+        self._add_mask = torch.zeros((1, 1, seq_len, seq_len), device=self.device, dtype=dtype)
+
+        if with_mem:
+            self._k_mem_entry = torch.zeros(
+                (1, cfg.n_q_heads, k_mem + 1, cfg.head_dim), device=self.device, dtype=dtype
+            )
+            self._v_mem_entry = torch.zeros(
+                (1, cfg.n_q_heads, k_mem + 1, cfg.head_dim), device=self.device, dtype=dtype
+            )
+            self._k_mem_core = torch.zeros(
+                (1, cfg.n_q_heads, k_mem + 1, cfg.head_dim), device=self.device, dtype=dtype
+            )
+            self._v_mem_core = torch.zeros(
+                (1, cfg.n_q_heads, k_mem + 1, cfg.head_dim), device=self.device, dtype=dtype
+            )
+            self._k_tok = torch.zeros((1, k_mem, cfg.mem_key_dim), device=self.device, dtype=torch.float32)
+            self._tok_valid = torch.zeros((1, k_mem), device=self.device, dtype=torch.bool)
+        else:
+            self._k_mem_entry = None
+            self._v_mem_entry = None
+            self._k_mem_core = None
+            self._v_mem_core = None
+            self._k_tok = None
+            self._tok_valid = None
+
+        # Disable autocast during graph capture so PyTorch never bakes ephemeral autocast-cache
+        # weight pointers into the captured graph; static buffers already carry `self.dtype`.
+        torch.cuda.synchronize(self.device)
+        no_amp = torch.amp.autocast("cuda", enabled=False)
+        stream = torch.cuda.Stream(device=self.device)
+        stream.wait_stream(torch.cuda.current_stream(self.device))
+        with torch.cuda.stream(stream), torch.no_grad(), no_amp:
+            for _ in range(3):
+                _ = self._step(loop_idx=0)
+                _ = self._step(loop_idx=1)
+        torch.cuda.current_stream(self.device).wait_stream(stream)
+        torch.cuda.synchronize(self.device)
+
+        self._g_loop1 = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(self._g_loop1), torch.no_grad(), no_amp:
+            self._h_out1, self._k_out1, self._v_out1 = self._step(loop_idx=0)
+
+        self._g_loop_n = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(self._g_loop_n), torch.no_grad(), no_amp:
+            self._h_out_n, self._k_out_n, self._v_out_n = self._step(loop_idx=1)
+        torch.cuda.synchronize(self.device)
+
+    def _step(self, *, loop_idx: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        if loop_idx == 0:
+            h_in = self._x_pre
+        else:
+            beta = self.model.contractive_beta(self._h_in.dtype).view(1, 1, -1)
+            h_in = (1.0 - beta) * self._h_in + beta * self._x_pre
+
+        mem_kv_bias: tuple[torch.Tensor, torch.Tensor, torch.Tensor, int] | None = None
+        if self.with_mem:
+            assert (
+                self._k_mem_entry is not None
+                and self._v_mem_entry is not None
+                and self._k_mem_core is not None
+                and self._v_mem_core is not None
+                and self._k_tok is not None
+                and self._tok_valid is not None
+            )
+            k_m = self._k_mem_entry if loop_idx == 0 else self._k_mem_core
+            v_m = self._v_mem_entry if loop_idx == 0 else self._v_mem_core
+            bias = self.model._compute_mem_bias_static(h_in, self._k_tok, self._tok_valid)
+            mem_kv_bias = (k_m, v_m, bias, self.seq_len)
+
+        alpha = self.model.value_residual_alpha(h_in.dtype)
+        h_out, _, present = self.model.core(
+            h_in,
+            self.model.rope,
+            attn_mask=self._add_mask,
+            is_causal=False,
+            use_entry_lora=(loop_idx == 0),
+            v0=self._v0,
+            v0_alpha=alpha,
+            past_kv=None,
+            use_cache=True,
+            mem_kv_bias=mem_kv_bias,
+        )
+        assert present is not None
+        return h_out, present[0], present[1]
+
+    @torch.no_grad()
+    def run(
+        self,
+        x_pre: torch.Tensor,
+        v0: torch.Tensor,
+        add_mask: torch.Tensor,
+        *,
+        num_loops: int,
+        adaptive_eps: float | None = None,
+        r_min: int | None = None,
+        active_pos: int = -1,
+        enc_mem: EncodedEpisodicMemory | None = None,
+    ) -> tuple[torch.Tensor, list[tuple[torch.Tensor, torch.Tensor]], int]:
+        self._x_pre.copy_(x_pre.to(self.dtype))
+        self._v0.copy_(v0.to(self.dtype))
+        self._add_mask.copy_(add_mask.to(self.dtype))
+        if self.with_mem:
+            assert (
+                enc_mem is not None
+                and self._k_mem_entry is not None
+                and self._v_mem_entry is not None
+                and self._k_mem_core is not None
+                and self._v_mem_core is not None
+                and self._k_tok is not None
+                and self._tok_valid is not None
+            )
+            self._k_mem_entry.copy_(enc_mem.k_mem_entry.to(self.dtype))
+            self._v_mem_entry.copy_(enc_mem.v_mem_entry.to(self.dtype))
+            self._k_mem_core.copy_(enc_mem.k_mem_core.to(self.dtype))
+            self._v_mem_core.copy_(enc_mem.v_mem_core.to(self.dtype))
+            d_key = enc_mem.k_ep_live.shape[-1]
+            k_tok = enc_mem.k_ep_live.index_select(0, enc_mem.chunk_tok_ep_idx.reshape(-1)).view(1, self.k_mem, d_key)
+            self._k_tok.copy_(k_tok)
+            self._tok_valid.copy_(enc_mem.chunk_tok_valid)
+
+        min_loops = r_min if r_min is not None else self.model.cfg.r_eval_min
+        core_kvs: list[tuple[torch.Tensor, torch.Tensor]] = []
+
+        prev_active = self._x_pre[:, active_pos, :].clone() if adaptive_eps is not None else None
+        self._g_loop1.replay()
+        core_kvs.append((self._k_out1.clone(), self._v_out1.clone()))
+        self._h_in.copy_(self._h_out1)
+        loops_run = 1
+
+        if adaptive_eps is not None and loops_run >= min_loops and prev_active is not None:
+            cos_sim = F.cosine_similarity(self._h_in[:, active_pos, :].float(), prev_active.float(), dim=-1)
+            if bool(torch.all((1.0 - cos_sim) < adaptive_eps).item()):
+                return self._h_in.clone(), core_kvs, loops_run
+
+        for _ in range(1, num_loops):
+            prev_active = self._h_in[:, active_pos, :].clone() if adaptive_eps is not None else None
+            self._g_loop_n.replay()
+            core_kvs.append((self._k_out_n.clone(), self._v_out_n.clone()))
+            self._h_in.copy_(self._h_out_n)
+            loops_run += 1
+            if adaptive_eps is not None and loops_run >= min_loops and prev_active is not None:
+                cos_sim = F.cosine_similarity(self._h_in[:, active_pos, :].float(), prev_active.float(), dim=-1)
+                if bool(torch.all((1.0 - cos_sim) < adaptive_eps).item()):
+                    break
+
+        return self._h_in.clone(), core_kvs, loops_run
+
+
+class _TailGraphBucket:
+    """Captured CUDA Graph bucket for batched choice-suffix scoring over fixed-length cached prompt KV."""
+
+    def __init__(
+        self,
+        model: RecursiveSLM,
+        *,
+        batch_size: int,
+        tail_len: int,
+        cache_len: int,
+        dtype: torch.dtype,
+        with_mem: bool,
+        k_mem: int,
+    ) -> None:
+        self.model = model
+        self.batch_size = batch_size
+        self.tail_len = tail_len
+        self.cache_len = cache_len
+        self.dtype = dtype
+        self.with_mem = with_mem
+        self.k_mem = k_mem
+        self.device = next(model.parameters()).device
+
+        cfg = model.cfg
+        self._x_pre = torch.empty((batch_size, tail_len, cfg.d_model), device=self.device, dtype=dtype)
+        self._h_in = torch.empty((batch_size, tail_len, cfg.d_model), device=self.device, dtype=dtype)
+        self._v0 = torch.empty((batch_size, cfg.n_kv_heads, tail_len, cfg.head_dim), device=self.device, dtype=dtype)
+        self._past_k = torch.zeros((1, cfg.n_kv_heads, cache_len, cfg.head_dim), device=self.device, dtype=dtype)
+        self._past_v = torch.zeros((1, cfg.n_kv_heads, cache_len, cfg.head_dim), device=self.device, dtype=dtype)
+        self._add_mask = torch.zeros((1, 1, tail_len, cache_len + tail_len), device=self.device, dtype=dtype)
+        self._cos = torch.ones((tail_len, cfg.head_dim // 2), device=self.device, dtype=dtype)
+        self._sin = torch.zeros((tail_len, cfg.head_dim // 2), device=self.device, dtype=dtype)
+
+        if with_mem:
+            self._k_mem_entry = torch.zeros(
+                (1, cfg.n_q_heads, k_mem + 1, cfg.head_dim), device=self.device, dtype=dtype
+            )
+            self._v_mem_entry = torch.zeros(
+                (1, cfg.n_q_heads, k_mem + 1, cfg.head_dim), device=self.device, dtype=dtype
+            )
+            self._k_mem_core = torch.zeros(
+                (1, cfg.n_q_heads, k_mem + 1, cfg.head_dim), device=self.device, dtype=dtype
+            )
+            self._v_mem_core = torch.zeros(
+                (1, cfg.n_q_heads, k_mem + 1, cfg.head_dim), device=self.device, dtype=dtype
+            )
+            self._k_tok = torch.zeros((1, k_mem, cfg.mem_key_dim), device=self.device, dtype=torch.float32)
+            self._tok_valid = torch.zeros((1, k_mem), device=self.device, dtype=torch.bool)
+        else:
+            self._k_mem_entry = None
+            self._v_mem_entry = None
+            self._k_mem_core = None
+            self._v_mem_core = None
+            self._k_tok = None
+            self._tok_valid = None
+
+        # Disable autocast during graph capture (static buffers already carry `self.dtype`).
+        torch.cuda.synchronize(self.device)
+        no_amp = torch.amp.autocast("cuda", enabled=False)
+        stream = torch.cuda.Stream(device=self.device)
+        stream.wait_stream(torch.cuda.current_stream(self.device))
+        with torch.cuda.stream(stream), torch.no_grad(), no_amp:
+            for _ in range(3):
+                _ = self._step(loop_idx=0)
+                _ = self._step(loop_idx=1)
+        torch.cuda.current_stream(self.device).wait_stream(stream)
+        torch.cuda.synchronize(self.device)
+
+        self._g_loop1 = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(self._g_loop1), torch.no_grad(), no_amp:
+            self._h_out1 = self._step(loop_idx=0)
+
+        self._g_loop_n = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(self._g_loop_n), torch.no_grad(), no_amp:
+            self._h_out_n = self._step(loop_idx=1)
+        torch.cuda.synchronize(self.device)
+
+    def _step(self, *, loop_idx: int) -> torch.Tensor:
+        if loop_idx == 0:
+            h_in = self._x_pre
+        else:
+            beta = self.model.contractive_beta(self._h_in.dtype).view(1, 1, -1)
+            h_in = (1.0 - beta) * self._h_in + beta * self._x_pre
+
+        mem_kv_bias: tuple[torch.Tensor, torch.Tensor, torch.Tensor, int] | None = None
+        if self.with_mem:
+            assert (
+                self._k_mem_entry is not None
+                and self._v_mem_entry is not None
+                and self._k_mem_core is not None
+                and self._v_mem_core is not None
+                and self._k_tok is not None
+                and self._tok_valid is not None
+            )
+            k_m = (self._k_mem_entry if loop_idx == 0 else self._k_mem_core).expand(self.batch_size, -1, -1, -1)
+            v_m = (self._v_mem_entry if loop_idx == 0 else self._v_mem_core).expand(self.batch_size, -1, -1, -1)
+            bias = self.model._compute_mem_bias_static(h_in, self._k_tok, self._tok_valid)
+            mem_kv_bias = (k_m, v_m, bias, self.cache_len)
+
+        alpha = self.model.value_residual_alpha(h_in.dtype)
+        past_kv = (
+            self._past_k.expand(self.batch_size, -1, -1, -1),
+            self._past_v.expand(self.batch_size, -1, -1, -1),
+        )
+        h_out, _, _ = self.model.core(
+            h_in,
+            self.model.rope,
+            attn_mask=self._add_mask,
+            is_causal=False,
+            use_entry_lora=(loop_idx == 0),
+            v0=self._v0,
+            v0_alpha=alpha,
+            past_kv=past_kv,
+            use_cache=False,
+            mem_kv_bias=mem_kv_bias,
+            rope_cos_sin=(self._cos, self._sin),
+        )
+        return h_out
+
+    @torch.no_grad()
+    def run(
+        self,
+        x_pre: torch.Tensor,
+        v0: torch.Tensor,
+        core_kvs: list[tuple[torch.Tensor, torch.Tensor]],
+        add_mask: torch.Tensor,
+        cos: torch.Tensor,
+        sin: torch.Tensor,
+        *,
+        num_loops: int,
+        enc_mem: EncodedEpisodicMemory | None = None,
+    ) -> torch.Tensor:
+        self._x_pre.copy_(x_pre.to(self.dtype))
+        self._v0.copy_(v0.to(self.dtype))
+        self._add_mask.copy_(add_mask.to(self.dtype))
+        self._cos.copy_(cos.to(self.dtype))
+        self._sin.copy_(sin.to(self.dtype))
+        if self.with_mem:
+            assert (
+                enc_mem is not None
+                and self._k_mem_entry is not None
+                and self._v_mem_entry is not None
+                and self._k_mem_core is not None
+                and self._v_mem_core is not None
+                and self._k_tok is not None
+                and self._tok_valid is not None
+            )
+            self._k_mem_entry.copy_(enc_mem.k_mem_entry.to(self.dtype))
+            self._v_mem_entry.copy_(enc_mem.v_mem_entry.to(self.dtype))
+            self._k_mem_core.copy_(enc_mem.k_mem_core.to(self.dtype))
+            self._v_mem_core.copy_(enc_mem.v_mem_core.to(self.dtype))
+            d_key = enc_mem.k_ep_live.shape[-1]
+            k_tok = enc_mem.k_ep_live.index_select(0, enc_mem.chunk_tok_ep_idx.reshape(-1)).view(1, self.k_mem, d_key)
+            self._k_tok.copy_(k_tok)
+            self._tok_valid.copy_(enc_mem.chunk_tok_valid)
+
+        self._past_k.copy_(core_kvs[0][0].to(self.dtype))
+        self._past_v.copy_(core_kvs[0][1].to(self.dtype))
+        self._g_loop1.replay()
+        self._h_in.copy_(self._h_out1)
+
+        for r in range(1, num_loops):
+            self._past_k.copy_(core_kvs[r][0].to(self.dtype))
+            self._past_v.copy_(core_kvs[r][1].to(self.dtype))
+            self._g_loop_n.replay()
+            self._h_in.copy_(self._h_out_n)
+
+        return self._h_in.clone()
+
+
+class CUDAGraphEvalRunner:
+    """Lazy fixed-bucket CUDA Graph manager for fast M1/M2 evaluation (Prefix-LM, KV cache, M2 [MEM])."""
+
+    PREFILL_BUCKETS: tuple[int, ...] = (128, 256, 512, 1024)
+    TAIL_BATCH_BUCKETS: tuple[int, ...] = (4, 8)
+    TAIL_LEN_BUCKETS: tuple[int, ...] = (4, 8)
+
+    def __init__(self, model: RecursiveSLM, *, dtype: torch.dtype = torch.bfloat16) -> None:
+        if not torch.cuda.is_available():
+            raise RuntimeError("CUDAGraphEvalRunner requires CUDA.")
+        self.model = model
+        self.dtype = dtype
+        self.device = next(model.parameters()).device
+        if self.device.type != "cuda":
+            raise ValueError("Model must be on CUDA before initializing CUDAGraphEvalRunner.")
+        model.eval()
+        model.core.merge_entry_lora_for_inference()
+        self._prefill_cache: dict[tuple[int, bool, int], _PrefillGraphBucket] = {}
+        self._tail_cache: dict[tuple[int, int, int, bool, int], _TailGraphBucket] = {}
+
+    @classmethod
+    def pick_prefill_bucket(cls, seq_len: int) -> int | None:
+        for b in cls.PREFILL_BUCKETS:
+            if seq_len <= b:
+                return b
+        return None
+
+    @classmethod
+    def pick_tail_buckets(cls, batch_size: int, tail_len: int) -> tuple[int, int] | None:
+        b_out = next((b for b in cls.TAIL_BATCH_BUCKETS if batch_size <= b), None)
+        t_out = next((t for t in cls.TAIL_LEN_BUCKETS if tail_len <= t), None)
+        if b_out is None or t_out is None:
+            return None
+        return b_out, t_out
+
+    def get_prefill_bucket(self, seq_len: int, *, with_mem: bool, k_mem: int = 0) -> _PrefillGraphBucket:
+        key = (seq_len, with_mem, k_mem if with_mem else 0)
+        bucket = self._prefill_cache.get(key)
+        if bucket is None:
+            bucket = _PrefillGraphBucket(
+                self.model, seq_len=seq_len, dtype=self.dtype, with_mem=with_mem, k_mem=k_mem if with_mem else 0
+            )
+            self._prefill_cache[key] = bucket
+        return bucket
+
+    def get_tail_bucket(
+        self, batch_size: int, tail_len: int, cache_len: int, *, with_mem: bool, k_mem: int = 0
+    ) -> _TailGraphBucket:
+        key = (batch_size, tail_len, cache_len, with_mem, k_mem if with_mem else 0)
+        bucket = self._tail_cache.get(key)
+        if bucket is None:
+            bucket = _TailGraphBucket(
+                self.model,
+                batch_size=batch_size,
+                tail_len=tail_len,
+                cache_len=cache_len,
+                dtype=self.dtype,
+                with_mem=with_mem,
+                k_mem=k_mem if with_mem else 0,
+            )
+            self._tail_cache[key] = bucket
+        return bucket

@@ -23,14 +23,58 @@ from dev_slm.tokenizer import DevelopmentalTokenizer
 @dataclass(frozen=True)
 class TeachAdaptConfig:
     lora_rank: int = 8
-    lora_alpha: float = 16.0
-    steps: int = 100
+    lora_alpha: float = 8.0
+    steps: int = 60
     batch_size: int = 8
-    lr: float = 1e-3
-    weight_decay: float = 0.01
-    eval_loops: int = 6
+    lr: float = 3e-4
+    min_lr_ratio: float = 0.1
+    warmup_frac: float = 0.1
+    weight_decay: float = 0.05
+    eval_loops: int = 8
+    early_stop_loss: float | None = 0.30
+    min_steps: int = 8
+    ema_decay: float = 0.7
+    merge_lora: bool = True
     use_prefix_lm: bool = True
     seed: int = 42
+
+
+def _compute_step_lr(
+    step: int,
+    total_steps: int,
+    base_lr: float,
+    *,
+    warmup_frac: float,
+    min_lr_ratio: float,
+) -> float:
+    """Linear warmup followed by cosine decay down to `base_lr * min_lr_ratio`."""
+    if total_steps <= 1:
+        return base_lr
+    warmup_steps = int(round(total_steps * warmup_frac)) if warmup_frac > 0.0 else 0
+    warmup_steps = min(warmup_steps, max(0, total_steps - 1))
+    if warmup_steps > 0 and step < warmup_steps:
+        return base_lr * float(step + 1) / float(warmup_steps)
+    decay_steps = max(1, total_steps - warmup_steps)
+    progress = min(1.0, max(0.0, float(step - warmup_steps) / float(decay_steps)))
+    cosine = 0.5 * (1.0 + math.cos(math.pi * progress))
+    return base_lr * (min_lr_ratio + (1.0 - min_lr_ratio) * cosine)
+
+
+def _next_shuffled_batch(
+    items: Sequence[Any],
+    batch_size: int,
+    rng: random.Random,
+    pool: list[int],
+) -> list[Any]:
+    """Sample without replacement across shuffled epochs for lower-variance mini-batches."""
+    eff_bs = min(batch_size, len(items))
+    selected: list[Any] = []
+    while len(selected) < eff_bs:
+        if not pool:
+            pool.extend(range(len(items)))
+            rng.shuffle(pool)
+        selected.append(items[pool.pop()])
+    return selected
 
 
 def _attach_teach_lora_hooks(
@@ -38,13 +82,13 @@ def _attach_teach_lora_hooks(
     *,
     rank: int,
     alpha: float,
-) -> tuple[list[nn.Parameter], list[Any]]:
+) -> tuple[list[nn.Parameter], list[tuple[TransformerBlock, Any, nn.ParameterDict, nn.ParameterDict, float]]]:
     """Freeze all base params and attach lightweight LoRA hooks to all TransformerBlock linears."""
     for p in model.parameters():
         p.requires_grad_(False)
 
     lora_params: list[nn.Parameter] = []
-    handles: list[Any] = []
+    handles: list[tuple[TransformerBlock, Any, nn.ParameterDict, nn.ParameterDict, float]] = []
     scale = alpha / float(rank)
 
     blocks: list[TransformerBlock] = (
@@ -84,9 +128,26 @@ def _attach_teach_lora_hooks(
             return out + (_scale * delta)
 
         blk._apply_linear = _wrapped_apply  # type: ignore[method-assign]
-        handles.append((blk, orig_apply))
+        handles.append((blk, orig_apply, teach_a, teach_b, scale))
 
     return lora_params, handles
+
+
+def _merge_and_detach_teach_lora(
+    handles: Sequence[tuple[TransformerBlock, Any, nn.ParameterDict, nn.ParameterDict, float]],
+) -> None:
+    """Fold trained LoRA deltas directly into the deep-copied block weights and remove hooks."""
+    with torch.no_grad():
+        for blk, orig_apply, teach_a, teach_b, scale in handles:
+            for name in blk._LINEAR_NAMES:
+                lin: nn.Linear = getattr(blk, name)
+                delta = scale * (teach_b[name].to(lin.weight.dtype) @ teach_a[name].to(lin.weight.dtype))
+                lin.weight.data.add_(delta)
+            blk._apply_linear = orig_apply  # type: ignore[method-assign]
+            if "_teach_lora_a" in blk._modules:
+                del blk._modules["_teach_lora_a"]
+            if "_teach_lora_b" in blk._modules:
+                del blk._modules["_teach_lora_b"]
 
 
 def extract_teach_choice_episodes(suite_name: str, suite: Any) -> list[Any]:
@@ -114,7 +175,7 @@ def adapt_model_on_teach_choices(
     """
     if not teach_episodes:
         raise ValueError("teach_episodes cannot be empty")
-    adapt_cfg = cfg or TeachAdaptConfig(steps=60, batch_size=8, lr=1e-3, weight_decay=0.05)
+    adapt_cfg = cfg or TeachAdaptConfig()
     torch.manual_seed(adapt_cfg.seed)
     rng = random.Random(adapt_cfg.seed)
 
@@ -123,7 +184,8 @@ def adapt_model_on_teach_choices(
     if isinstance(adapted, RecursiveSLM):
         adapted.core.unmerge_entry_lora()
 
-    lora_params, _ = _attach_teach_lora_hooks(adapted, rank=adapt_cfg.lora_rank, alpha=adapt_cfg.lora_alpha)
+    lora_params, handles = _attach_teach_lora_hooks(adapted, rank=adapt_cfg.lora_rank, alpha=adapt_cfg.lora_alpha)
+    lora_param_count = float(sum(p.numel() for p in lora_params))
     optim = torch.optim.AdamW(lora_params, lr=adapt_cfg.lr, weight_decay=adapt_cfg.weight_decay)
 
     # Pre-encode each teach episode's prefix + candidate choice token lists once.
@@ -162,11 +224,26 @@ def adapt_model_on_teach_choices(
     adapted.train()
     first_loss = 0.0
     last_loss = 0.0
+    ema_loss = 0.0
+    steps_run = 0
+    stopped_early = False
+    epoch_pool: list[int] = []
 
     for step in range(adapt_cfg.steps):
+        step_lr = _compute_step_lr(
+            step,
+            adapt_cfg.steps,
+            adapt_cfg.lr,
+            warmup_frac=adapt_cfg.warmup_frac,
+            min_lr_ratio=adapt_cfg.min_lr_ratio,
+        )
+        for group in optim.param_groups:
+            group["lr"] = step_lr
+
         optim.zero_grad(set_to_none=True)
-        batch_items = [encoded[rng.randrange(len(encoded))] for _ in range(min(adapt_cfg.batch_size, len(encoded)))]
-        step_loss = torch.zeros((), device=dev, dtype=torch.float32)
+        batch_items = _next_shuffled_batch(encoded, adapt_cfg.batch_size, rng, epoch_pool)
+        inv_bs = 1.0 / float(len(batch_items))
+        step_loss_val = 0.0
 
         for p_ids, c_lists, target_idx, mem_batch in batch_items:
             p_len = len(p_ids)
@@ -229,22 +306,40 @@ def adapt_model_on_teach_choices(
 
                 target_t = torch.tensor([target_idx], dtype=torch.long, device=dev)
                 loss = F.cross_entropy(scores.unsqueeze(0), target_t)
-            step_loss = step_loss + loss / float(len(batch_items))
 
-        step_loss.backward()
+            # Per-episode gradient accumulation keeps peak VRAM constant across batch_size.
+            (loss * inv_bs).backward()
+            step_loss_val += float(loss.detach().item()) * inv_bs
+
         torch.nn.utils.clip_grad_norm_(lora_params, 1.0)
         optim.step()
-        val = float(step_loss.detach().item())
+        steps_run = step + 1
         if step == 0:
-            first_loss = val
-        last_loss = val
+            first_loss = step_loss_val
+            ema_loss = step_loss_val
+        else:
+            ema_loss = adapt_cfg.ema_decay * ema_loss + (1.0 - adapt_cfg.ema_decay) * step_loss_val
+        last_loss = step_loss_val
 
+        if (
+            adapt_cfg.early_stop_loss is not None
+            and steps_run >= adapt_cfg.min_steps
+            and ema_loss <= adapt_cfg.early_stop_loss
+        ):
+            stopped_early = True
+            break
+
+    if adapt_cfg.merge_lora:
+        _merge_and_detach_teach_lora(handles)
     adapted.eval()
     return adapted, {
         "teach_episodes": float(len(teach_episodes)),
-        "teach_lora_params": float(sum(p.numel() for p in lora_params)),
+        "teach_lora_params": lora_param_count,
+        "steps_run": float(steps_run),
+        "stopped_early": float(stopped_early),
         "first_loss": round(first_loss, 5),
         "final_loss": round(last_loss, 5),
+        "ema_loss": round(ema_loss, 5),
     }
 
 
@@ -288,7 +383,8 @@ def adapt_model_on_teach_pairs(
     if isinstance(adapted, RecursiveSLM):
         adapted.core.unmerge_entry_lora()
 
-    lora_params, _ = _attach_teach_lora_hooks(adapted, rank=adapt_cfg.lora_rank, alpha=adapt_cfg.lora_alpha)
+    lora_params, handles = _attach_teach_lora_hooks(adapted, rank=adapt_cfg.lora_rank, alpha=adapt_cfg.lora_alpha)
+    lora_param_count = float(sum(p.numel() for p in lora_params))
     optim = torch.optim.AdamW(lora_params, lr=adapt_cfg.lr, weight_decay=adapt_cfg.weight_decay)
 
     # Pre-encode all teach examples once: [prompt_ids, <reg_0..3>, answer_ids, <eos>].
@@ -309,11 +405,26 @@ def adapt_model_on_teach_pairs(
     adapted.train()
     first_loss = 0.0
     last_loss = 0.0
+    ema_loss = 0.0
+    steps_run = 0
+    stopped_early = False
+    epoch_pool: list[int] = []
 
     for step in range(adapt_cfg.steps):
+        step_lr = _compute_step_lr(
+            step,
+            adapt_cfg.steps,
+            adapt_cfg.lr,
+            warmup_frac=adapt_cfg.warmup_frac,
+            min_lr_ratio=adapt_cfg.min_lr_ratio,
+        )
+        for group in optim.param_groups:
+            group["lr"] = step_lr
+
         optim.zero_grad(set_to_none=True)
-        batch_items = [encoded[rng.randrange(len(encoded))] for _ in range(min(adapt_cfg.batch_size, len(encoded)))]
-        step_loss = torch.zeros((), device=dev, dtype=torch.float32)
+        batch_items = _next_shuffled_batch(encoded, adapt_cfg.batch_size, rng, epoch_pool)
+        inv_bs = 1.0 / float(len(batch_items))
+        step_loss_val = 0.0
 
         for seq, p_len in batch_items:
             inp = torch.tensor([seq[:-1]], dtype=torch.long, device=dev)
@@ -336,20 +447,36 @@ def adapt_model_on_teach_pairs(
                 loss = F.cross_entropy(
                     logits.float().view(-1, logits.shape[-1]), tgt.view(-1), ignore_index=IGNORE_INDEX
                 )
-            step_loss = step_loss + loss / float(len(batch_items))
+            (loss * inv_bs).backward()
+            step_loss_val += float(loss.detach().item()) * inv_bs
 
-        step_loss.backward()
         torch.nn.utils.clip_grad_norm_(lora_params, 1.0)
         optim.step()
-        val = float(step_loss.detach().item())
+        steps_run = step + 1
         if step == 0:
-            first_loss = val
-        last_loss = val
+            first_loss = step_loss_val
+            ema_loss = step_loss_val
+        else:
+            ema_loss = adapt_cfg.ema_decay * ema_loss + (1.0 - adapt_cfg.ema_decay) * step_loss_val
+        last_loss = step_loss_val
 
+        if (
+            adapt_cfg.early_stop_loss is not None
+            and steps_run >= adapt_cfg.min_steps
+            and ema_loss <= adapt_cfg.early_stop_loss
+        ):
+            stopped_early = True
+            break
+
+    if adapt_cfg.merge_lora:
+        _merge_and_detach_teach_lora(handles)
     adapted.eval()
     return adapted, {
         "teach_examples": float(len(teach_pairs)),
-        "teach_lora_params": float(sum(p.numel() for p in lora_params)),
+        "teach_lora_params": lora_param_count,
+        "steps_run": float(steps_run),
+        "stopped_early": float(stopped_early),
         "first_loss": round(first_loss, 5),
         "final_loss": round(last_loss, 5),
+        "ema_loss": round(ema_loss, 5),
     }

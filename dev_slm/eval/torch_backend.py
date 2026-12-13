@@ -11,7 +11,15 @@ import torch.nn.functional as F
 
 from dev_slm.data.collator import build_prefix_lm_allow_mask
 from dev_slm.memory import TokenIdEpisodicStore, pack_chunk_episodes
-from dev_slm.model import DenseBaselineLM, DenseKVCache, EncodedEpisodicMemory, RecursiveKVCache, RecursiveSLM
+from dev_slm.model import (
+    CUDAGraphEvalRunner,
+    DenseBaselineLM,
+    DenseKVCache,
+    EncodedEpisodicMemory,
+    RecursiveKVCache,
+    RecursiveSLM,
+)
+from dev_slm.model.layers import allow_mask_to_additive
 from dev_slm.tokenizer import DevelopmentalTokenizer
 
 
@@ -39,6 +47,7 @@ class TorchSlmEvalBackend:
         adaptive_eps: float | None = None,
         use_prefix_lm: bool = True,
         use_amp_bf16: bool = True,
+        use_cuda_graph: bool = True,
         episodic_store: TokenIdEpisodicStore | None = None,
         mem_bm25_weight: float = 0.6,
         mem_k_tokens: int = 96,
@@ -50,6 +59,7 @@ class TorchSlmEvalBackend:
         self.adaptive_eps = adaptive_eps
         self.use_prefix_lm = use_prefix_lm
         self.use_amp_bf16 = use_amp_bf16 and self.device.type == "cuda"
+        self.use_cuda_graph = use_cuda_graph and isinstance(model, RecursiveSLM) and self.device.type == "cuda"
         self.episodic_store = episodic_store
         self.mem_bm25_weight = mem_bm25_weight
         self.mem_k_tokens = mem_k_tokens
@@ -58,6 +68,14 @@ class TorchSlmEvalBackend:
         self.model.eval()
         if isinstance(self.model, RecursiveSLM):
             self.model.core.merge_entry_lora_for_inference()
+        self._graph_runner: CUDAGraphEvalRunner | None = (
+            CUDAGraphEvalRunner(
+                self.model,
+                dtype=torch.bfloat16 if self.use_amp_bf16 else torch.float32,
+            )
+            if self.use_cuda_graph and isinstance(self.model, RecursiveSLM)
+            else None
+        )
 
     def _encode_prompt_episodic_memory(self, prompt_ids: list[int]) -> EncodedEpisodicMemory | None:
         if (
@@ -103,19 +121,27 @@ class TorchSlmEvalBackend:
             mask_t = torch.from_numpy(allow_np).to(self.device)
         return ids_t, mask_t
 
-    @torch.no_grad()
-    def score_continuations(self, prompt: str, continuations: Sequence[str]) -> list[float]:
-        if not continuations:
-            return []
+    def _encode_continuations(
+        self, prompt: str, prompt_ids: list[int], continuations: Sequence[str]
+    ) -> list[list[int]]:
+        """Tokenize candidate continuations using only the trailing prompt line for exact boundary parity."""
+        nl_pos = prompt.rfind("\n")
+        suffix_prompt = prompt[nl_pos + 1 :] if nl_pos >= 0 else prompt
+        suffix_ids = self.tokenizer.encode(suffix_prompt)
+        if suffix_ids and prompt_ids[-len(suffix_ids) :] == suffix_ids:
+            ref_prompt = suffix_prompt
+            ref_ids = suffix_ids
+        else:
+            ref_prompt = prompt
+            ref_ids = prompt_ids
 
-        prompt_ids = self.tokenizer.encode(prompt)
         cont_id_lists: list[list[int]] = []
         for cont in continuations:
             append_eos = cont.endswith("<eos>")
             clean_cont = cont[:-5] if append_eos else cont
-            full = self.tokenizer.encode(prompt + clean_cont)
-            if full[: len(prompt_ids)] == prompt_ids:
-                cont_ids = full[len(prompt_ids) :]
+            full = self.tokenizer.encode(ref_prompt + clean_cont)
+            if full[: len(ref_ids)] == ref_ids:
+                cont_ids = full[len(ref_ids) :]
             else:
                 cont_ids = self.tokenizer.encode(clean_cont)
             if append_eos:
@@ -123,9 +149,187 @@ class TorchSlmEvalBackend:
             if not cont_ids:
                 cont_ids = [self.tokenizer.eos_id]
             cont_id_lists.append(cont_ids)
+        return cont_id_lists
+
+    def _build_padded_prefill_tensors(
+        self, prompt_ids: list[int], bucket_len: int, dtype: torch.dtype
+    ) -> tuple[torch.Tensor, torch.Tensor, int]:
+        max_prompt = self.model.cfg.max_seq_len - len(self.tokenizer.reg_ids) - 16
+        if len(prompt_ids) > max_prompt:
+            prompt_ids = prompt_ids[-max_prompt:]
+        p_len = len(prompt_ids)
+        full_prefix = [*prompt_ids, *self.tokenizer.reg_ids]
+        p_total = len(full_prefix)
+
+        prefix_pad = torch.full((1, bucket_len), self.tokenizer.pad_id, dtype=torch.long, device=self.device)
+        prefix_pad[0, :p_total] = torch.tensor(full_prefix, dtype=torch.long, device=self.device)
+
+        allow = torch.zeros((bucket_len, bucket_len), dtype=torch.bool, device=self.device)
+        if self.use_prefix_lm and p_len > 0:
+            allow_np = build_prefix_lm_allow_mask(p_total, p_len)
+            allow[:p_total, :p_total] = torch.from_numpy(allow_np).to(self.device)
+        else:
+            allow[:p_total, :p_total] = torch.tril(
+                torch.ones((p_total, p_total), dtype=torch.bool, device=self.device)
+            )
+        if p_total < bucket_len:
+            pad_idx = torch.arange(p_total, bucket_len, device=self.device)
+            allow[pad_idx, pad_idx] = True
+
+        add_mask = allow_mask_to_additive(allow, dtype=dtype)
+        return prefix_pad, add_mask, p_total
+
+    def _build_padded_tail_mask(
+        self, p_total: int, bucket_len: int, tail_len: int, dtype: torch.dtype
+    ) -> torch.Tensor:
+        allow = torch.zeros((tail_len, bucket_len + tail_len), dtype=torch.bool, device=self.device)
+        allow[:, :p_total] = True
+        allow[:, bucket_len:] = torch.tril(torch.ones((tail_len, tail_len), dtype=torch.bool, device=self.device))
+        return allow_mask_to_additive(allow, dtype=dtype)
+
+    def _score_continuations_cuda_graph(
+        self, prompt_ids: list[int], cont_id_lists: list[list[int]], enc_mem: EncodedEpisodicMemory | None
+    ) -> list[float] | None:
+        assert isinstance(self.model, RecursiveSLM) and self._graph_runner is not None
+        max_prompt = self.model.cfg.max_seq_len - len(self.tokenizer.reg_ids) - 16
+        eff_prompt = prompt_ids[-max_prompt:] if len(prompt_ids) > max_prompt else prompt_ids
+        p_total = len(eff_prompt) + len(self.tokenizer.reg_ids)
+        bucket_len = CUDAGraphEvalRunner.pick_prefill_bucket(p_total)
+        if bucket_len is None:
+            return None
+
+        dtype = self._graph_runner.dtype
+        prefix_pad, add_mask, p_total = self._build_padded_prefill_tensors(eff_prompt, bucket_len, dtype)
+        with_mem = enc_mem is not None
+        k_mem = enc_mem.chunk_tok_ep_idx.shape[-1] if enc_mem is not None else 0
+        r_max = self.eval_loops if self.eval_loops is not None else self.model.cfg.r_eval_max
+
+        with self._amp_ctx():
+            x0 = self.model.embedder.embed(prefix_pad)
+            x_pre, v0, pre_kv = self.model.prelude(
+                x0, self.model.rope, attn_mask=add_mask, is_causal=False, return_v0=True, use_cache=True
+            )
+            assert v0 is not None and pre_kv is not None
+            prefill_bucket = self._graph_runner.get_prefill_bucket(bucket_len, with_mem=with_mem, k_mem=k_mem)
+            h, core_kvs, loops_run = prefill_bucket.run(
+                x_pre,
+                v0,
+                add_mask,
+                num_loops=r_max,
+                adaptive_eps=self.adaptive_eps,
+                active_pos=p_total - 1,
+                enc_mem=enc_mem,
+            )
+            self.last_loops_run = loops_run
+            out, _, coda_kv = self.model.coda(
+                h, self.model.rope, attn_mask=add_mask, is_causal=False, use_cache=True
+            )
+            assert coda_kv is not None
+            last_h = self.model.final_norm(out[:, p_total - 1 : p_total, :])
+            first_logits = self.model.embedder.project_logits(last_h)[0, 0, :].float()
+
+        first_log_probs = F.log_softmax(first_logits, dim=-1)
+        scores = [float(first_log_probs[ids[0]].item()) for ids in cont_id_lists]
+
+        max_tail = max(len(ids) - 1 for ids in cont_id_lists)
+        if max_tail == 0:
+            return scores
+
+        n_choices = len(cont_id_lists)
+        tail_buckets = CUDAGraphEvalRunner.pick_tail_buckets(n_choices, max_tail)
+        if tail_buckets is not None:
+            b_tail, t_tail = tail_buckets
+            tail_pad = torch.full((b_tail, t_tail), self.tokenizer.pad_id, dtype=torch.long, device=self.device)
+            for i, ids in enumerate(cont_id_lists):
+                tail = ids[:-1]
+                if tail:
+                    tail_pad[i, : len(tail)] = torch.tensor(tail, dtype=torch.long, device=self.device)
+
+            tail_mask = self._build_padded_tail_mask(p_total, bucket_len, t_tail, dtype)
+            cos, sin = self.model.rope.get_cos_sin(t_tail, offset=p_total, dtype=dtype)
+            with self._amp_ctx():
+                tx0 = self.model.embedder.embed(tail_pad)
+                tx_pre, tv0, _ = self.model.prelude(
+                    tx0,
+                    self.model.rope,
+                    attn_mask=tail_mask,
+                    is_causal=False,
+                    return_v0=True,
+                    past_kv=(pre_kv[0].expand(b_tail, -1, -1, -1), pre_kv[1].expand(b_tail, -1, -1, -1)),
+                    use_cache=False,
+                    rope_cos_sin=(cos, sin),
+                )
+                assert tv0 is not None
+                tail_bucket = self._graph_runner.get_tail_bucket(
+                    b_tail, t_tail, bucket_len, with_mem=with_mem, k_mem=k_mem
+                )
+                th = tail_bucket.run(
+                    tx_pre,
+                    tv0,
+                    core_kvs,
+                    tail_mask,
+                    cos,
+                    sin,
+                    num_loops=loops_run,
+                    enc_mem=enc_mem,
+                )
+                tout, _, _ = self.model.coda(
+                    th,
+                    self.model.rope,
+                    attn_mask=tail_mask,
+                    is_causal=False,
+                    past_kv=(coda_kv[0].expand(b_tail, -1, -1, -1), coda_kv[1].expand(b_tail, -1, -1, -1)),
+                    use_cache=False,
+                    rope_cos_sin=(cos, sin),
+                )
+                tail_logits = self.model.embedder.project_logits(
+                    self.model.final_norm(tout[:n_choices, :max_tail, :])
+                )
+        else:
+            # Fallback for unusually wide choice sets (>8) or long tails (>8): slice cache to exact p_total.
+            sliced_cache = RecursiveKVCache(
+                prelude_kv=(pre_kv[0][:, :, :p_total, :], pre_kv[1][:, :, :p_total, :]),
+                core_kvs=[(k[:, :, :p_total, :], v[:, :, :p_total, :]) for k, v in core_kvs],
+                coda_kv=(coda_kv[0][:, :, :p_total, :], coda_kv[1][:, :, :p_total, :]),
+                num_loops=loops_run,
+            )
+            tail_inputs = torch.full((n_choices, max_tail), self.tokenizer.pad_id, dtype=torch.long, device=self.device)
+            for i, ids in enumerate(cont_id_lists):
+                tail = ids[:-1]
+                if tail:
+                    tail_inputs[i, : len(tail)] = torch.tensor(tail, dtype=torch.long, device=self.device)
+            with self._amp_ctx():
+                exp_cache = sliced_cache.expand_batch(n_choices)
+                exp_mem = enc_mem.expand_batch(n_choices) if enc_mem is not None else None
+                tail_logits, _, _ = self.model.forward_logits(
+                    tail_inputs,
+                    num_loops=loops_run,
+                    past_cache=exp_cache,
+                    use_cache=False,
+                    encoded_mem=exp_mem,
+                )
+
+        tail_log_probs = F.log_softmax(tail_logits.float(), dim=-1)
+        for i, ids in enumerate(cont_id_lists):
+            for step_idx in range(len(ids) - 1):
+                scores[i] += float(tail_log_probs[i, step_idx, ids[step_idx + 1]].item())
+        return scores
+
+    @torch.no_grad()
+    def score_continuations(self, prompt: str, continuations: Sequence[str]) -> list[float]:
+        if not continuations:
+            return []
+
+        prompt_ids = self.tokenizer.encode(prompt)
+        cont_id_lists = self._encode_continuations(prompt, prompt_ids, continuations)
+        enc_mem = self._encode_prompt_episodic_memory(prompt_ids)
+
+        if self._graph_runner is not None and isinstance(self.model, RecursiveSLM):
+            graphed = self._score_continuations_cuda_graph(prompt_ids, cont_id_lists, enc_mem)
+            if graphed is not None:
+                return graphed
 
         prefix_t, prefix_mask = self._build_prefix_ids_and_mask(prompt_ids)
-        enc_mem = self._encode_prompt_episodic_memory(prompt_ids)
         with self._amp_ctx():
             if isinstance(self.model, RecursiveSLM):
                 r_max = self.eval_loops if self.eval_loops is not None else self.model.cfg.r_eval_max
