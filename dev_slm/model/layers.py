@@ -270,6 +270,7 @@ class TransformerBlock(nn.Module):
         past_kv: tuple[torch.Tensor, torch.Tensor] | None = None,
         use_cache: bool = False,
         mem_kv_bias: tuple[torch.Tensor, torch.Tensor, torch.Tensor, int] | None = None,
+        rope_cos_sin: tuple[torch.Tensor, torch.Tensor] | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor | None, tuple[torch.Tensor, torch.Tensor] | None]:
         bsz, q_len, _ = x.shape
         h = self.n1(x)
@@ -289,8 +290,11 @@ class TransformerBlock(nn.Module):
             alpha = v0_alpha.to(v_local.dtype).view(1, self.n_kv_heads, 1, 1)
             v_local = alpha * v_local + (1.0 - alpha) * v0.to(v_local.dtype)
 
-        offset = past_kv[0].shape[2] if past_kv is not None else 0
-        cos, sin = rope.get_cos_sin(q_len, offset=offset, dtype=q_nope.dtype)
+        if rope_cos_sin is not None:
+            cos, sin = rope_cos_sin
+        else:
+            offset = past_kv[0].shape[2] if past_kv is not None else 0
+            cos, sin = rope.get_cos_sin(q_len, offset=offset, dtype=q_nope.dtype)
         q_rope = apply_rope(q_nope, cos, sin)
         k_rope = apply_rope(k_nope, cos, sin)
 
