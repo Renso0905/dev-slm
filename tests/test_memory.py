@@ -68,6 +68,13 @@ def test_store_deduplication_symbol_retrieval_2hop_bridge_and_save_load(
     assert "park contains grove ." in pool_texts
     assert "grove contains tree ." in pool_texts
 
+    # Sparse CSR batch retrieval matches symbol and 2-hop bridge retrieval.
+    batch_pools = store.retrieve_two_hop_batch(["SAMPLE: >>", "SAMPLE: park"], hop1_k=2, hop2_k=2)
+    assert any(">>" in store.get(eid).text for eid in batch_pools[0])
+    batch_park_texts = [store.get(eid).text for eid in batch_pools[1]]
+    assert "park contains grove ." in batch_park_texts
+    assert "grove contains tree ." in batch_park_texts
+
     # Dense key + save/load round-trip
     store.set_dense_key(pool[0], np.ones(16, dtype=np.float32))
     store.save(tmp_path / "store")

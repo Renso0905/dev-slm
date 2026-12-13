@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import random
 import re
 from collections import Counter
 from collections.abc import Iterable, Sequence
@@ -11,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from scipy import sparse
 
 from dev_slm.tokenizer import DevelopmentalTokenizer
 from dev_slm.tokenizer.pretokenizer import PROTECTED_RELATIONAL_SYMBOLS
@@ -201,6 +203,12 @@ class TokenIdEpisodicStore:
         self._dense_keys: dict[int, np.ndarray] = {}
         self._total_term_len = 0
         self._next_id = 0
+        self._rng = random.Random(42)
+        self._dirty_sparse = True
+        self._term_to_col: dict[str, int] = {}
+        self._row_to_eid: list[int] = []
+        self._bm25_csr_t: sparse.csc_matrix | None = None
+        self._eid_top_bridge: dict[int, tuple[str, ...]] = {}
 
     def __len__(self) -> int:
         return len(self._records)
@@ -222,14 +230,19 @@ class TokenIdEpisodicStore:
         mean_idf = sum(self._idf(t) for t in rec.term_counts) / float(len(rec.term_counts))
         return rec.first_read_surprise * max(0.1, mean_idf)
 
-    def _evict_lowest(self) -> None:
+    def _evict_lowest(self, sample_k: int = 64) -> None:
         if not self._records:
             return
-        victim_id = min(self._records, key=lambda eid: self._retention_score(self._records[eid]))
+        if len(self._records) <= sample_k:
+            candidates = list(self._records.keys())
+        else:
+            candidates = self._rng.sample(list(self._records.keys()), sample_k)
+        victim_id = min(candidates, key=lambda eid: self._retention_score(self._records[eid]))
         rec = self._records.pop(victim_id)
         self._token_to_id.pop(rec.token_ids, None)
         self._dense_keys.pop(victim_id, None)
         self._total_term_len -= len(rec.terms)
+        self._dirty_sparse = True
         for term in rec.term_counts:
             bucket = self._postings.get(term)
             if bucket is not None:
@@ -277,11 +290,153 @@ class TokenIdEpisodicStore:
         self._records[eid] = rec
         self._token_to_id[tok_tuple] = eid
         self._total_term_len += len(terms)
+        self._dirty_sparse = True
         for term in term_counts:
             self._postings.setdefault(term, set()).add(eid)
         if dense_key is not None:
             self.set_dense_key(eid, dense_key)
         return eid
+
+    def _ensure_sparse_index(self) -> None:
+        """Build cached scipy.sparse BM25 matrix [V_terms, N_episodes] and bridge-term cache once."""
+        if not self._dirty_sparse and self._bm25_csr_t is not None:
+            return
+        self._row_to_eid = list(self._records.keys())
+        self._term_to_col = {term: col for col, term in enumerate(self._postings.keys())}
+        n_docs = len(self._row_to_eid)
+        n_terms = len(self._term_to_col)
+        if n_docs == 0 or n_terms == 0:
+            self._bm25_csr_t = sparse.csc_matrix((0, 0), dtype=np.float32)
+            self._eid_top_bridge = {}
+            self._dirty_sparse = False
+            return
+
+        avgdl = max(1.0, self._total_term_len / float(n_docs))
+        idfs = {term: self._idf(term) for term in self._term_to_col}
+
+        rows: list[int] = []
+        cols: list[int] = []
+        vals: list[float] = []
+        bridge_map: dict[int, tuple[str, ...]] = {}
+
+        for doc_row, eid in enumerate(self._row_to_eid):
+            rec = self._records[eid]
+            dl = max(1, len(rec.terms))
+            norm_len = self.bm25_k1 * (1.0 - self.bm25_b + self.bm25_b * (dl / avgdl))
+            bridge_terms: list[str] = []
+            for term, tf in rec.term_counts.items():
+                col = self._term_to_col.get(term)
+                if col is None:
+                    continue
+                weight = idfs[term] * (tf * (self.bm25_k1 + 1.0) / (tf + norm_len))
+                rows.append(col)
+                cols.append(doc_row)
+                vals.append(weight)
+                if term not in _BRIDGE_STOP_TERMS:
+                    bridge_terms.append(term)
+            bridge_terms.sort(key=lambda t: idfs.get(t, 0.0), reverse=True)
+            bridge_map[eid] = tuple(bridge_terms[:3])
+
+        # Shape [V_terms, N_docs] in CSR so Q[B, V_terms] @ M[V_terms, N_docs] returns sparse [B, N_docs].
+        self._bm25_csr_t = sparse.csr_matrix(
+            (np.asarray(vals, dtype=np.float32), (np.asarray(rows, dtype=np.int32), np.asarray(cols, dtype=np.int32))),
+            shape=(n_terms, n_docs),
+        )
+        self._eid_top_bridge = bridge_map
+        self._dirty_sparse = False
+
+    def retrieve_batch(
+        self,
+        query_texts: Sequence[str],
+        *,
+        top_k: int = 4,
+    ) -> list[list[int]]:
+        """Vectorized C-level scipy.sparse BM25 retrieval for hundreds of queries in milliseconds."""
+        if not query_texts or not self._records or top_k <= 0:
+            return [[] for _ in query_texts]
+        self._ensure_sparse_index()
+        assert self._bm25_csr_t is not None
+        if self._bm25_csr_t.shape[0] == 0 or self._bm25_csr_t.shape[1] == 0:
+            return [[] for _ in query_texts]
+
+        q_rows: list[int] = []
+        q_cols: list[int] = []
+        for q_idx, text in enumerate(query_texts):
+            if not text:
+                continue
+            for term in set(extract_index_terms(text, drop_stopwords=True)):
+                col = self._term_to_col.get(term)
+                if col is not None:
+                    q_rows.append(q_idx)
+                    q_cols.append(col)
+
+        if not q_rows:
+            return [[] for _ in query_texts]
+
+        q_mat = sparse.csr_matrix(
+            (
+                np.ones(len(q_rows), dtype=np.float32),
+                (np.asarray(q_rows, dtype=np.int32), np.asarray(q_cols, dtype=np.int32)),
+            ),
+            shape=(len(query_texts), self._bm25_csr_t.shape[0]),
+        )
+        scores_csr = (q_mat @ self._bm25_csr_t).tocsr()
+
+        indptr = scores_csr.indptr
+        indices = scores_csr.indices
+        data = scores_csr.data
+        row_to_eid = self._row_to_eid
+
+        results: list[list[int]] = []
+        for q_idx in range(len(query_texts)):
+            s, e = indptr[q_idx], indptr[q_idx + 1]
+            if s == e:
+                results.append([])
+                continue
+            row_idx = indices[s:e]
+            row_val = data[s:e]
+            if len(row_val) <= top_k:
+                order = np.argsort(-row_val)
+                top_cols = row_idx[order]
+            else:
+                part = np.argpartition(-row_val, top_k - 1)[:top_k]
+                order = part[np.argsort(-row_val[part])]
+                top_cols = row_idx[order]
+            results.append([row_to_eid[int(c)] for c in top_cols])
+        return results
+
+    def retrieve_two_hop_batch(
+        self,
+        query_texts: Sequence[str],
+        *,
+        hop1_k: int = 4,
+        hop2_k: int = 4,
+    ) -> list[list[int]]:
+        """Batch 2-hop sparse BM25 retrieval: hop1 + precomputed IDF bridge terms -> hop2."""
+        hop1_lists = self.retrieve_batch(query_texts, top_k=hop1_k)
+        if hop2_k <= 0 or not self._records:
+            return hop1_lists
+
+        hop2_queries: list[str] = []
+        for q_text, h1 in zip(query_texts, hop1_lists, strict=True):
+            if not h1:
+                hop2_queries.append("")
+                continue
+            orig = set(extract_index_terms(q_text, drop_stopwords=True))
+            bridges: list[str] = []
+            for eid in h1[:2]:
+                for term in self._eid_top_bridge.get(eid, ()):
+                    if term not in orig:
+                        bridges.append(term)
+            hop2_queries.append(" ".join(bridges[:4]))
+
+        hop2_lists = self.retrieve_batch(hop2_queries, top_k=hop2_k + hop1_k)
+        merged: list[list[int]] = []
+        for h1, h2 in zip(hop1_lists, hop2_lists, strict=True):
+            seen = set(h1)
+            extra = [eid for eid in h2 if eid not in seen][:hop2_k]
+            merged.append([*h1, *extra])
+        return merged
 
     def ingest_texts(
         self,

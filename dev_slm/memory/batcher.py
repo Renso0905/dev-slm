@@ -128,28 +128,38 @@ def build_training_memory_batch(
     n_chunks = (seq_len + chunk_size - 1) // chunk_size
     chunk_ep_ids: list[list[list[int]]] = [[[] for _ in range(n_chunks)] for _ in range(bsz)]
 
+    # Collect all non-empty chunk/prefix queries once, then run ONE vectorized sparse 2-hop batch!
+    unique_queries: list[str] = []
+    # Map each (b, c) to index into unique_queries (-1 means empty / chunk 0 causal NTP).
+    query_slot_map: list[list[int]] = [[-1 for _ in range(n_chunks)] for _ in range(bsz)]
+
     for b in range(bsz):
         seq = input_ids[b].tolist()
-        prefix_pool: list[int] | None = None
+        prefix_q_idx = -1
         if prefix_len is not None and prefix_len > 0:
             tail_start = max(0, prefix_len - 48)
             q_text = tokenizer.decode(seq[tail_start:prefix_len], skip_special_tokens=True)
-            prefix_pool = store.retrieve_two_hop_pool(
-                q_text, hop1_k=hop1_k, hop2_k=hop2_k, bm25_weight=bm25_weight
-            )
+            prefix_q_idx = len(unique_queries)
+            unique_queries.append(q_text)
 
         for c in range(n_chunks):
             c_start = c * chunk_size
-            if prefix_pool is not None and c_start < (prefix_len or 0) + 4:
-                chunk_ep_ids[b][c] = list(prefix_pool)
+            if prefix_q_idx >= 0 and c_start < (prefix_len or 0) + 4:
+                query_slot_map[b][c] = prefix_q_idx
                 continue
             if c == 0:
-                chunk_ep_ids[b][c] = []
                 continue
             win_start = max(0, c_start - chunk_size)
             q_text = tokenizer.decode(seq[win_start:c_start], skip_special_tokens=True)
-            chunk_ep_ids[b][c] = store.retrieve_two_hop_pool(
-                q_text, hop1_k=hop1_k, hop2_k=hop2_k, bm25_weight=bm25_weight
-            )
+            query_slot_map[b][c] = len(unique_queries)
+            unique_queries.append(q_text)
+
+    if unique_queries:
+        retrieved = store.retrieve_two_hop_batch(unique_queries, hop1_k=hop1_k, hop2_k=hop2_k)
+        for b in range(bsz):
+            for c in range(n_chunks):
+                q_idx = query_slot_map[b][c]
+                if q_idx >= 0:
+                    chunk_ep_ids[b][c] = retrieved[q_idx]
 
     return pack_chunk_episodes(store, chunk_ep_ids, chunk_size=chunk_size, k_mem=k_mem, pad_id=tokenizer.pad_id)
