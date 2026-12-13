@@ -24,6 +24,7 @@ from dev_slm.eval.prompts import (
     select_vpmts_shots,
 )
 from dev_slm.eval.scorecard import compute_isolated_entailment_metrics, run_five_pillar_eval
+from dev_slm.eval.teach_adapt import TeachAdaptConfig, adapt_model_on_teach_pairs, extract_teach_pairs
 from dev_slm.eval.torch_backend import TorchSlmEvalBackend
 
 __all__ = [
@@ -33,11 +34,14 @@ __all__ = [
     "ModeBChoiceAdapter",
     "ModeBIntraverbalAdapter",
     "SlmEvalBackend",
+    "TeachAdaptConfig",
     "TorchSlmEvalBackend",
+    "adapt_model_on_teach_pairs",
     "balanced_kmeans_partition",
     "build_few_shot_prompt",
     "build_mode_a_diagnostic_cloze",
     "compute_isolated_entailment_metrics",
+    "extract_teach_pairs",
     "format_choice_continuations",
     "retrieve_entailment_premises",
     "run_five_pillar_eval",

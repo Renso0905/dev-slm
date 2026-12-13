@@ -129,6 +129,11 @@ class DevelopmentalCollator:
         ntp_labels = np.full((bsz, t_len), IGNORE_INDEX, dtype=np.int64)
         mtp_labels = np.full((bsz, n_aux, t_len), IGNORE_INDEX, dtype=np.int64)
 
+        reg_arr = np.asarray(self.reg_ids, dtype=np.int64)
+        non_final_regs = (
+            np.asarray(self.reg_ids[:-1], dtype=np.int64) if len(self.reg_ids) > 1 else np.empty(0, dtype=np.int64)
+        )
+
         for b, win in enumerate(raw_windows):
             seq = _insert_causal_reg_tokens(
                 win,
@@ -139,22 +144,23 @@ class DevelopmentalCollator:
                 max_insertions=self.max_reg_insertions,
                 rng=self._rng,
             )
-            input_ids[b] = seq[:t_len]
-            # Mask target positions that are <reg_i> so the model never wastes mass predicting <reg>.
-            # <reg_3> predicts the next real token (target not in reg_id_set).
-            for pos in range(t_len):
-                tgt = int(seq[pos + 1])
-                if tgt not in self.reg_id_set:
-                    ntp_labels[b, pos] = tgt
-                # Aux MTP horizons j = 2..mtp_k (skip predicting <reg> targets and non-final <reg_0..2> inputs).
-                if int(seq[pos]) in self.reg_id_set and int(seq[pos]) != self.reg_ids[-1]:
+            inp = seq[:t_len]
+            input_ids[b] = inp
+            is_reg_seq = np.isin(seq, reg_arr)
+            # Vectorized NTP masking: ignore targets that are <reg_0..3>; <reg_3> predicts next real token.
+            ntp_tgt = seq[1 : t_len + 1]
+            ntp_labels[b] = np.where(is_reg_seq[1 : t_len + 1], IGNORE_INDEX, ntp_tgt)
+
+            # Vectorized MTP masking: skip non-final <reg_0..2> inputs and any <reg> targets.
+            non_final_mask = np.isin(inp, non_final_regs) if non_final_regs.size > 0 else np.zeros(t_len, dtype=bool)
+            for h_idx in range(n_aux):
+                horizon = h_idx + 2
+                valid_len = t_len + 1 - horizon
+                if valid_len <= 0:
                     continue
-                for h_idx in range(n_aux):
-                    horizon = h_idx + 2
-                    if pos + horizon < len(seq):
-                        mtgt = int(seq[pos + horizon])
-                        if mtgt not in self.reg_id_set:
-                            mtp_labels[b, h_idx, pos] = mtgt
+                mtgt = seq[horizon : horizon + valid_len]
+                bad = non_final_mask[:valid_len] | is_reg_seq[horizon : horizon + valid_len]
+                mtp_labels[b, h_idx, :valid_len] = np.where(bad, IGNORE_INDEX, mtgt)
 
         return CollatedBatch(
             mode="causal_ntp",

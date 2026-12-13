@@ -10,7 +10,8 @@ import torch
 import torch.nn.functional as F
 
 from dev_slm.data.collator import build_prefix_lm_allow_mask
-from dev_slm.model import DenseBaselineLM, DenseKVCache, RecursiveKVCache, RecursiveSLM
+from dev_slm.memory import TokenIdEpisodicStore, pack_chunk_episodes
+from dev_slm.model import DenseBaselineLM, DenseKVCache, EncodedEpisodicMemory, RecursiveKVCache, RecursiveSLM
 from dev_slm.tokenizer import DevelopmentalTokenizer
 
 
@@ -38,6 +39,9 @@ class TorchSlmEvalBackend:
         adaptive_eps: float | None = None,
         use_prefix_lm: bool = True,
         use_amp_bf16: bool = True,
+        episodic_store: TokenIdEpisodicStore | None = None,
+        mem_bm25_weight: float = 0.6,
+        mem_k_tokens: int = 96,
     ) -> None:
         self.model = model
         self.tokenizer = tokenizer
@@ -46,11 +50,42 @@ class TorchSlmEvalBackend:
         self.adaptive_eps = adaptive_eps
         self.use_prefix_lm = use_prefix_lm
         self.use_amp_bf16 = use_amp_bf16 and self.device.type == "cuda"
+        self.episodic_store = episodic_store
+        self.mem_bm25_weight = mem_bm25_weight
+        self.mem_k_tokens = mem_k_tokens
         self.last_loops_run: int = 0
 
         self.model.eval()
         if isinstance(self.model, RecursiveSLM):
             self.model.core.merge_entry_lora_for_inference()
+
+    def _encode_prompt_episodic_memory(self, prompt_ids: list[int]) -> EncodedEpisodicMemory | None:
+        if (
+            not isinstance(self.model, RecursiveSLM)
+            or not self.model.cfg.use_episodic_memory
+            or self.episodic_store is None
+            or len(self.episodic_store) == 0
+        ):
+            return None
+        # Query strictly from the trailing <= 48 prompt tokens so 5-shot demos don't drown out SAMPLE/CUE.
+        tail_ids = prompt_ids[-48:]
+        q_text = self.tokenizer.decode(tail_ids, skip_special_tokens=True)
+        ep_ids = self.episodic_store.retrieve_two_hop_pool(
+            q_text, hop1_k=3, hop2_k=3, bm25_weight=self.mem_bm25_weight
+        )
+        if not ep_ids:
+            return None
+        batch = pack_chunk_episodes(
+            self.episodic_store,
+            [[ep_ids]],
+            chunk_size=max(1, len(prompt_ids) + len(self.tokenizer.reg_ids)),
+            k_mem=self.mem_k_tokens,
+            pad_id=self.tokenizer.pad_id,
+        )
+        if batch is None:
+            return None
+        with self._amp_ctx():
+            return self.model.encode_episodic_memory(batch.to(self.device))
 
     def _amp_ctx(self):
         return torch.amp.autocast("cuda", dtype=torch.bfloat16) if self.use_amp_bf16 else nullcontext()
@@ -76,16 +111,21 @@ class TorchSlmEvalBackend:
         prompt_ids = self.tokenizer.encode(prompt)
         cont_id_lists: list[list[int]] = []
         for cont in continuations:
-            full = self.tokenizer.encode(prompt + cont)
+            append_eos = cont.endswith("<eos>")
+            clean_cont = cont[:-5] if append_eos else cont
+            full = self.tokenizer.encode(prompt + clean_cont)
             if full[: len(prompt_ids)] == prompt_ids:
                 cont_ids = full[len(prompt_ids) :]
             else:
-                cont_ids = self.tokenizer.encode(cont)
+                cont_ids = self.tokenizer.encode(clean_cont)
+            if append_eos:
+                cont_ids = [*cont_ids, self.tokenizer.eos_id]
             if not cont_ids:
                 cont_ids = [self.tokenizer.eos_id]
             cont_id_lists.append(cont_ids)
 
         prefix_t, prefix_mask = self._build_prefix_ids_and_mask(prompt_ids)
+        enc_mem = self._encode_prompt_episodic_memory(prompt_ids)
         with self._amp_ctx():
             if isinstance(self.model, RecursiveSLM):
                 r_max = self.eval_loops if self.eval_loops is not None else self.model.cfg.r_eval_max
@@ -95,6 +135,7 @@ class TorchSlmEvalBackend:
                     attention_allow_mask=prefix_mask,
                     use_cache=True,
                     adaptive_eps=self.adaptive_eps,
+                    encoded_mem=enc_mem,
                 )
                 self.last_loops_run = loops_run
             else:
@@ -126,11 +167,13 @@ class TorchSlmEvalBackend:
             if isinstance(self.model, RecursiveSLM):
                 assert isinstance(cache, RecursiveKVCache)
                 exp_cache = cache.expand_batch(n_choices)
+                exp_mem = enc_mem.expand_batch(n_choices) if enc_mem is not None else None
                 tail_logits, _, _ = self.model.forward_logits(
                     tail_inputs,
                     num_loops=loops_run,
                     past_cache=exp_cache,
                     use_cache=False,
+                    encoded_mem=exp_mem,
                 )
             else:
                 assert isinstance(cache, list)
@@ -151,6 +194,7 @@ class TorchSlmEvalBackend:
     def generate(self, prompt: str, *, max_new_tokens: int = 32) -> str:
         prompt_ids = self.tokenizer.encode(prompt)
         prefix_t, prefix_mask = self._build_prefix_ids_and_mask(prompt_ids)
+        enc_mem = self._encode_prompt_episodic_memory(prompt_ids)
         stop_ids = {self.tokenizer.eos_id}
         nl_id = self.tokenizer.token_to_id("\n")
         if nl_id is not None:
@@ -165,6 +209,7 @@ class TorchSlmEvalBackend:
                     attention_allow_mask=prefix_mask,
                     use_cache=True,
                     adaptive_eps=self.adaptive_eps,
+                    encoded_mem=enc_mem,
                 )
                 self.last_loops_run = loops_run
             else:
@@ -193,6 +238,7 @@ class TorchSlmEvalBackend:
                         num_loops=loops_run,
                         past_cache=cache,
                         use_cache=True,
+                        encoded_mem=enc_mem,
                     )
                 else:
                     assert isinstance(cache, list)

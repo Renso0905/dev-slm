@@ -7,7 +7,7 @@ import json
 import random
 from collections.abc import Sequence
 from contextlib import nullcontext
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from time import perf_counter
 
@@ -15,6 +15,7 @@ import torch
 
 from dev_slm.config import DENSE_BASELINES, RECURSIVE_TIERS
 from dev_slm.data import DevelopmentalCollator, MemmapShardDataset
+from dev_slm.memory import TokenIdEpisodicStore, build_training_memory_batch
 from dev_slm.model import DenseBaselineLM, RecursiveSLM
 from dev_slm.tokenizer import DevelopmentalTokenizer
 from dev_slm.train.optim import CooldownEMA, HybridMuonAdamW, WSDSchedule
@@ -22,7 +23,7 @@ from dev_slm.train.optim import CooldownEMA, HybridMuonAdamW, WSDSchedule
 
 @dataclass(frozen=True)
 class TrainConfig:
-    arch: str = "m1"  # "m0" or "m1"
+    arch: str = "m1"  # "m0", "m1", or "m2"
     tier: str = "2M"  # "2M" / "5M" / "10M" (or "M0-2M" etc.)
     seq_len: int = 1024
     batch_size: int = 32
@@ -38,6 +39,10 @@ class TrainConfig:
     ce_chunk_tokens: int = 4096
     r_train_min: int = 2
     r_train_max: int = 8
+    mem_warmup_frac: float = 0.15
+    mem_dropout: float = 0.35
+    mem_k_tokens: int = 96
+    mem_refresh_every: int = 2_000
     use_amp_bf16: bool = True
     ema_decay: float = 0.995
     log_every: int = 20
@@ -55,8 +60,12 @@ def build_model_from_tier(arch: str, tier: str) -> DenseBaselineLM | RecursiveSL
     if arch_norm == "m1":
         if tier not in RECURSIVE_TIERS:
             raise ValueError(f"Unknown M1 recursive tier: {tier}")
-        return RecursiveSLM(RECURSIVE_TIERS[tier])
-    raise ValueError(f"Unsupported arch '{arch}'; choose 'm0' or 'm1'")
+        return RecursiveSLM(replace(RECURSIVE_TIERS[tier], use_episodic_memory=False))
+    if arch_norm == "m2":
+        if tier not in RECURSIVE_TIERS:
+            raise ValueError(f"Unknown M2 recursive tier: {tier}")
+        return RecursiveSLM(replace(RECURSIVE_TIERS[tier], use_episodic_memory=True))
+    raise ValueError(f"Unsupported arch '{arch}'; choose 'm0', 'm1', or 'm2'")
 
 
 def train_loop(
@@ -68,6 +77,8 @@ def train_loop(
     val_dataset: MemmapShardDataset | None = None,
     device: torch.device | str | None = None,
     out_dir: str | Path | None = None,
+    episodic_store: TokenIdEpisodicStore | None = None,
+    tokenizer: DevelopmentalTokenizer | None = None,
 ) -> dict[str, object]:
     """Run full-BPTT fp32-master / bf16-autocast training with Muon + AdamW, WSD, and CooldownEMA."""
     torch.manual_seed(cfg.seed)
@@ -88,6 +99,15 @@ def train_loop(
     if n_windows < 1:
         raise ValueError("train_dataset contains zero complete windows.")
 
+    mem_warmup_steps = int(cfg.total_steps * cfg.mem_warmup_frac)
+    use_mem = (
+        isinstance(model, RecursiveSLM)
+        and model.cfg.use_episodic_memory
+        and episodic_store is not None
+        and tokenizer is not None
+        and len(episodic_store) > 0
+    )
+
     started = perf_counter()
     total_tokens_seen = 0
     history: list[dict[str, float]] = []
@@ -98,13 +118,41 @@ def train_loop(
         optim.set_lr_multiplier(mult)
         optim.zero_grad(set_to_none=True)
 
+        # Periodic k_ep_index refresh during Phase 1b (after equal-budget plain-NTP warmup).
+        if (
+            use_mem
+            and isinstance(model, RecursiveSLM)
+            and episodic_store is not None
+            and tokenizer is not None
+            and step >= mem_warmup_steps
+            and (step == mem_warmup_steps or (cfg.mem_refresh_every > 0 and step % cfg.mem_refresh_every == 0))
+        ):
+            model.refresh_store_dense_keys(episodic_store, device=dev, pad_id=tokenizer.pad_id)
+
         step_loss = 0.0
         sampled_r = rng.randint(cfg.r_train_min, cfg.r_train_max) if isinstance(model, RecursiveSLM) else 0
+        mem_active_step = use_mem and step >= mem_warmup_steps and (rng.random() >= cfg.mem_dropout)
+        # Anneal BM25 weight from 0.7 -> 0.5 across episodic-active training steps.
+        ep_progress = max(0.0, float(step - mem_warmup_steps) / float(max(1, cfg.total_steps - mem_warmup_steps)))
+        bm25_w = 0.7 - 0.2 * ep_progress
 
         for _ in range(cfg.grad_accum_steps):
             indices = [rng.randrange(n_windows) for _ in range(cfg.batch_size)]
             windows = [train_dataset[i] for i in indices]
             batch = collator.collate_batch(windows)
+
+            mem_batch = None
+            if mem_active_step and episodic_store is not None and tokenizer is not None:
+                built = build_training_memory_batch(
+                    batch.input_ids,
+                    episodic_store,
+                    tokenizer,
+                    chunk_size=model.cfg.mem_chunk_size if isinstance(model, RecursiveSLM) else 64,
+                    k_mem=cfg.mem_k_tokens,
+                    prefix_len=batch.prefix_len,
+                    bm25_weight=bm25_w,
+                )
+                mem_batch = built.to(dev) if built is not None else None
 
             inp = torch.from_numpy(batch.input_ids).to(dev, non_blocking=True)
             ntp_lbl = torch.from_numpy(batch.ntp_labels).to(dev, non_blocking=True)
@@ -127,6 +175,7 @@ def train_loop(
                         mtp_weight=cfg.mtp_weight,
                         chunk_tokens=cfg.ce_chunk_tokens,
                         checkpoint_loops=True,
+                        mem_batch=mem_batch,
                     )
                 else:
                     loss, _ = model.compute_loss(
@@ -213,8 +262,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Train M0 dense or M1 recursive dev-slm on uint16 shards.")
     parser.add_argument("--shards-dir", type=Path, required=True, help="Directory with manifest.json & .bin shards")
     parser.add_argument("--out-dir", type=Path, required=True, help="Output directory for checkpoints & metrics")
-    parser.add_argument("--arch", choices=("m0", "m1"), default="m1")
+    parser.add_argument("--arch", choices=("m0", "m1", "m2"), default="m1")
     parser.add_argument("--tier", default="2M")
+    parser.add_argument("--store-dir", type=Path, default=None, help="Optional pre-populated episodic store dir for M2")
     parser.add_argument("--total-steps", type=int, default=1_000)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--grad-accum-steps", type=int, default=1)
@@ -244,7 +294,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         seed=args.seed,
     )
     model = build_model_from_tier(cfg.arch, cfg.tier)
-    summary = train_loop(model, train_ds, collator, cfg, val_dataset=val_ds, out_dir=args.out_dir)
+    store = TokenIdEpisodicStore.load(args.store_dir) if args.store_dir is not None else None
+    summary = train_loop(
+        model,
+        train_ds,
+        collator,
+        cfg,
+        val_dataset=val_ds,
+        out_dir=args.out_dir,
+        episodic_store=store,
+        tokenizer=tok,
+    )
     print(json.dumps({k: v for k, v in summary.items() if k != "history"}, indent=2))
     return 0
 

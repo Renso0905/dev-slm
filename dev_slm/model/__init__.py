@@ -10,12 +10,13 @@ from dev_slm.model.layers import (
     TransformerBlock,
     checkpointed_mtp_ce_loss,
 )
-from dev_slm.model.recursive import CUDAGraphCoreRunner, RecursiveKVCache, RecursiveSLM
+from dev_slm.model.recursive import CUDAGraphCoreRunner, EncodedEpisodicMemory, RecursiveKVCache, RecursiveSLM
 
 __all__ = [
     "CUDAGraphCoreRunner",
     "DenseBaselineLM",
     "DenseKVCache",
+    "EncodedEpisodicMemory",
     "FastRMSNorm",
     "RecursiveKVCache",
     "RecursiveSLM",
