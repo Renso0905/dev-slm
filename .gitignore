@@ -7,11 +7,11 @@ __pycache__/
 *.egg-info/
 
 # ML datasets, shards, checkpoints, and episodic stores
-data/
-shards/
-checkpoints/
-stores/
-runs/
+/data/
+/shards/
+/checkpoints/
+/stores/
+/runs/
 *.pt
 *.pth
 *.safetensors
