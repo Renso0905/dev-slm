@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 from collections.abc import Sequence
 from contextlib import nullcontext
@@ -40,13 +41,16 @@ class TrainConfig:
     r_train_min: int = 2
     r_train_max: int = 8
     mem_warmup_frac: float = 0.15
-    mem_dropout: float = 0.35
+    mem_dropout: float = 0.50
     mem_k_tokens: int = 96
     mem_refresh_every: int = 2_000
     use_amp_bf16: bool = True
     ema_decay: float = 0.995
     log_every: int = 20
     eval_every: int = 200
+    save_every: int = 0
+    resume: bool = False
+    print_progress: bool = False
     seed: int = 42
 
 
@@ -108,12 +112,80 @@ def train_loop(
         and len(episodic_store) > 0
     )
 
+    out_path = Path(out_dir) if out_dir is not None else None
+    if out_path is not None:
+        out_path.mkdir(parents=True, exist_ok=True)
+
     started = perf_counter()
+    elapsed_offset = 0.0
+    start_step = 0
     total_tokens_seen = 0
     history: list[dict[str, float]] = []
 
+    latest_ckpt_path = (out_path / "checkpoint_latest.pt") if out_path is not None else None
+    if cfg.resume and latest_ckpt_path is not None and latest_ckpt_path.exists():
+        ckpt = torch.load(latest_ckpt_path, map_location=dev, weights_only=False)
+        model.load_state_dict(ckpt["model_state_dict"])
+        optim.load_state_dict(ckpt["optim_state_dict"])
+        ema.load_state_dict(ckpt["ema_state_dict"], device=dev)
+        start_step = int(ckpt["next_step"])
+        total_tokens_seen = int(ckpt.get("total_tokens_seen", 0))
+        elapsed_offset = float(ckpt.get("elapsed_seconds", 0.0))
+        history = list(ckpt.get("history", []))
+        if "py_rng_state" in ckpt:
+            rng.setstate(ckpt["py_rng_state"])
+        if "torch_rng_state" in ckpt:
+            torch.set_rng_state(ckpt["torch_rng_state"].cpu())
+        if dev.type == "cuda" and "cuda_rng_state" in ckpt and ckpt["cuda_rng_state"] is not None:
+            torch.cuda.set_rng_state(ckpt["cuda_rng_state"].cpu(), dev)
+        if cfg.print_progress:
+            print(
+                f"Resumed {cfg.arch.upper()}-{cfg.tier} from step {start_step}/{cfg.total_steps} "
+                f"({total_tokens_seen / 1e6:.1f}M tok, {elapsed_offset:.1f}s elapsed)",
+                flush=True,
+            )
+
+    def _atomic_save(obj: object, target: Path) -> None:
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        torch.save(obj, tmp)
+        os.replace(tmp, target)
+
+    def _atomic_write_json(data: dict[str, object], target: Path) -> None:
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        os.replace(tmp, target)
+
+    def _build_summary(*, status: str, val_loss: float | None = None) -> dict[str, object]:
+        elapsed_total = elapsed_offset + (perf_counter() - started)
+        peak_vram_gb = (torch.cuda.max_memory_allocated(dev) / 1e9) if dev.type == "cuda" else 0.0
+        return {
+            "status": status,
+            "config": asdict(cfg),
+            "device": str(dev),
+            "inference_params": sum(p.numel() for p in model.inference_parameters()),
+            "total_tokens_seen": total_tokens_seen,
+            "elapsed_seconds": round(elapsed_total, 3),
+            "gpu_hours": round(elapsed_total / 3600.0, 5),
+            "avg_tok_per_sec": round(total_tokens_seen / max(1e-6, elapsed_total), 1),
+            "peak_vram_gb": round(peak_vram_gb, 3),
+            "final_train_loss": history[-1]["loss"] if history else None,
+            "val_loss": round(val_loss, 5) if val_loss is not None else None,
+            "optim_param_counts": optim.param_counts,
+            "history": history,
+        }
+
+    # If resuming inside Phase 1b for M2, ensure dense keys are refreshed before continuing.
+    if (
+        start_step > mem_warmup_steps
+        and use_mem
+        and isinstance(model, RecursiveSLM)
+        and episodic_store is not None
+        and tokenizer is not None
+    ):
+        model.refresh_store_dense_keys(episodic_store, device=dev, pad_id=tokenizer.pad_id)
+
     model.train()
-    for step in range(cfg.total_steps):
+    for step in range(start_step, cfg.total_steps):
         mult = sched.lr_multiplier(step)
         optim.set_lr_multiplier(mult)
         optim.zero_grad(set_to_none=True)
@@ -198,7 +270,7 @@ def train_loop(
         ema.update(model, step=step)
 
         if step == 0 or (step + 1) % cfg.log_every == 0 or step == cfg.total_steps - 1:
-            elapsed = max(1e-6, perf_counter() - started)
+            elapsed = max(1e-6, elapsed_offset + (perf_counter() - started))
             rec = {
                 "step": float(step + 1),
                 "loss": round(step_loss, 5),
@@ -208,10 +280,46 @@ def train_loop(
                 "num_loops": float(sampled_r),
             }
             history.append(rec)
+            if out_path is not None:
+                _atomic_write_json(_build_summary(status="running"), out_path / "train_summary.json")
+            if cfg.print_progress:
+                rem_steps = cfg.total_steps - (step + 1)
+                sec_per_step = elapsed / float(step + 1)
+                eta_min = (rem_steps * sec_per_step) / 60.0
+                print(
+                    f"[{cfg.arch.upper()}-{cfg.tier} step {step + 1}/{cfg.total_steps}] "
+                    f"loss={step_loss:.4f} lr={cfg.lr * mult:.2e} "
+                    f"tok={total_tokens_seen / 1e6:.1f}M ({total_tokens_seen / elapsed / 1e3:.1f}k/s) "
+                    f"eta={eta_min:.1f}m",
+                    flush=True,
+                )
+
+        if (
+            latest_ckpt_path is not None
+            and cfg.save_every > 0
+            and (step + 1) % cfg.save_every == 0
+            and (step + 1) < cfg.total_steps
+        ):
+            _atomic_save(
+                {
+                    "arch": cfg.arch,
+                    "tier": cfg.tier,
+                    "next_step": step + 1,
+                    "total_tokens_seen": total_tokens_seen,
+                    "elapsed_seconds": elapsed_offset + (perf_counter() - started),
+                    "model_state_dict": model.state_dict(),
+                    "optim_state_dict": optim.state_dict(),
+                    "ema_state_dict": ema.state_dict(),
+                    "history": history,
+                    "py_rng_state": rng.getstate(),
+                    "torch_rng_state": torch.get_rng_state(),
+                    "cuda_rng_state": torch.cuda.get_rng_state(dev) if dev.type == "cuda" else None,
+                    "summary": _build_summary(status="running"),
+                },
+                latest_ckpt_path,
+            )
 
     ema.apply_to(model)
-    elapsed_total = perf_counter() - started
-    peak_vram_gb = (torch.cuda.max_memory_allocated(dev) / 1e9) if dev.type == "cuda" else 0.0
 
     val_loss: float | None = None
     if val_dataset is not None and len(val_dataset) > 0:
@@ -231,29 +339,14 @@ def train_loop(
                     vl, _ = model.compute_loss(v_inp, v_ntp, None, mtp_weight=0.0)
             val_loss = float(vl.item())
 
-    summary: dict[str, object] = {
-        "config": asdict(cfg),
-        "device": str(dev),
-        "inference_params": sum(p.numel() for p in model.inference_parameters()),
-        "total_tokens_seen": total_tokens_seen,
-        "elapsed_seconds": round(elapsed_total, 3),
-        "gpu_hours": round(elapsed_total / 3600.0, 5),
-        "avg_tok_per_sec": round(total_tokens_seen / max(1e-6, elapsed_total), 1),
-        "peak_vram_gb": round(peak_vram_gb, 3),
-        "final_train_loss": history[-1]["loss"] if history else None,
-        "val_loss": round(val_loss, 5) if val_loss is not None else None,
-        "optim_param_counts": optim.param_counts,
-        "history": history,
-    }
+    summary = _build_summary(status="completed", val_loss=val_loss)
 
-    if out_dir is not None:
-        out = Path(out_dir)
-        out.mkdir(parents=True, exist_ok=True)
-        torch.save(
+    if out_path is not None:
+        _atomic_save(
             {"arch": cfg.arch, "tier": cfg.tier, "model_state_dict": model.state_dict(), "summary": summary},
-            out / "checkpoint_final.pt",
+            out_path / "checkpoint_final.pt",
         )
-        (out / "train_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        _atomic_write_json(summary, out_path / "train_summary.json")
 
     return summary
 
@@ -266,9 +359,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--tier", default="2M")
     parser.add_argument("--store-dir", type=Path, default=None, help="Optional pre-populated episodic store dir for M2")
     parser.add_argument("--total-steps", type=int, default=1_000)
+    parser.add_argument("--warmup-steps", type=int, default=None)
+    parser.add_argument("--decay-steps", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--grad-accum-steps", type=int, default=1)
     parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--mem-dropout", type=float, default=0.50)
+    parser.add_argument("--log-every", type=int, default=100)
+    parser.add_argument("--save-every", type=int, default=1_000)
+    parser.add_argument("--resume", action="store_true", help="Resume from out-dir/checkpoint_latest.pt if present")
+    parser.add_argument("--print-progress", action="store_true", help="Print live step progress to stdout")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args(argv)
 
@@ -282,15 +382,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         boundary_token_ids=tok.boundary_token_ids,
         seed=args.seed,
     )
+    warmup = args.warmup_steps if args.warmup_steps is not None else min(400, max(1, args.total_steps // 20))
+    decay = args.decay_steps if args.decay_steps is not None else max(1, int(round(args.total_steps * 0.20)))
     cfg = TrainConfig(
         arch=args.arch,
         tier=args.tier,
         total_steps=args.total_steps,
-        warmup_steps=min(100, max(1, args.total_steps // 10)),
-        decay_steps=min(200, max(1, args.total_steps // 5)),
+        warmup_steps=warmup,
+        decay_steps=decay,
         batch_size=args.batch_size,
         grad_accum_steps=args.grad_accum_steps,
         lr=args.lr,
+        mem_dropout=args.mem_dropout,
+        log_every=args.log_every,
+        save_every=args.save_every,
+        resume=args.resume,
+        print_progress=args.print_progress,
         seed=args.seed,
     )
     model = build_model_from_tier(cfg.arch, cfg.tier)

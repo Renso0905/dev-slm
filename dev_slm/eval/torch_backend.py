@@ -27,6 +27,39 @@ def _expand_dense_cache(cache: DenseKVCache, batch_size: int) -> DenseKVCache:
     return [(k.expand(batch_size, -1, -1, -1), v.expand(batch_size, -1, -1, -1)) for k, v in cache]
 
 
+def extract_episodic_query_text(prompt_text: str, *, max_chars: int = 240) -> str:
+    """Extract a clean retrieval query from the active prompt block, stripping ARRAY: distractors."""
+    text = prompt_text.strip()
+    if not text:
+        return ""
+    # Focus on the trailing episode after any few-shot examples separated by blank lines.
+    if "\n\n" in text:
+        text = text.rsplit("\n\n", 1)[-1].strip()
+    # Strip multiple-choice ARRAY: distractor block so BM25/dense queries target SAMPLE/PREMISE/CUE.
+    for marker in ("\nARRAY:", "ARRAY:"):
+        idx = text.find(marker)
+        if idx != -1:
+            head = text[:idx].strip()
+            if head:
+                text = head
+            break
+    if len(text) > max_chars:
+        text = text[-max_chars:].strip()
+    return text
+
+
+def _sample_next_token(logits: torch.Tensor, *, temperature: float = 0.0, top_k: int = 0) -> int:
+    if temperature <= 0.0:
+        return int(torch.argmax(logits).item())
+    scaled = logits.float() / float(temperature)
+    if top_k > 0 and top_k < scaled.shape[-1]:
+        vals, _ = torch.topk(scaled, k=top_k)
+        cutoff = vals[-1]
+        scaled = torch.where(scaled < cutoff, torch.full_like(scaled, float("-inf")), scaled)
+    probs = F.softmax(scaled, dim=-1)
+    return int(torch.multinomial(probs, num_samples=1).item())
+
+
 class TorchSlmEvalBackend:
     """Evaluates any DenseBaselineLM (M0) or RecursiveSLM (M1) via Stage 1 Mode B/A adapters.
 
@@ -64,6 +97,8 @@ class TorchSlmEvalBackend:
         self.mem_bm25_weight = mem_bm25_weight
         self.mem_k_tokens = mem_k_tokens
         self.last_loops_run: int = 0
+        self.last_query_text: str = ""
+        self.last_retrieved_episodes: list[dict[str, object]] = []
 
         self.model.eval()
         if isinstance(self.model, RecursiveSLM):
@@ -77,7 +112,11 @@ class TorchSlmEvalBackend:
             else None
         )
 
-    def _encode_prompt_episodic_memory(self, prompt_ids: list[int]) -> EncodedEpisodicMemory | None:
+    def _encode_prompt_episodic_memory(
+        self, prompt_ids: list[int], prompt_text: str | None = None
+    ) -> EncodedEpisodicMemory | None:
+        self.last_query_text = ""
+        self.last_retrieved_episodes = []
         if (
             not isinstance(self.model, RecursiveSLM)
             or not self.model.cfg.use_episodic_memory
@@ -85,14 +124,21 @@ class TorchSlmEvalBackend:
             or len(self.episodic_store) == 0
         ):
             return None
-        # Query strictly from the trailing <= 48 prompt tokens so 5-shot demos don't drown out SAMPLE/CUE.
-        tail_ids = prompt_ids[-48:]
-        q_text = self.tokenizer.decode(tail_ids, skip_special_tokens=True)
+        if prompt_text is not None:
+            q_text = extract_episodic_query_text(prompt_text)
+        else:
+            q_text = extract_episodic_query_text(self.tokenizer.decode(prompt_ids[-96:], skip_special_tokens=True))
+        self.last_query_text = q_text
+        if not q_text:
+            return None
         ep_ids = self.episodic_store.retrieve_two_hop_pool(
             q_text, hop1_k=3, hop2_k=3, bm25_weight=self.mem_bm25_weight
         )
         if not ep_ids:
             return None
+        self.last_retrieved_episodes = [
+            {"id": int(eid), "text": self.episodic_store.get(eid).text} for eid in ep_ids
+        ]
         batch = pack_chunk_episodes(
             self.episodic_store,
             [[ep_ids]],
@@ -322,7 +368,7 @@ class TorchSlmEvalBackend:
 
         prompt_ids = self.tokenizer.encode(prompt)
         cont_id_lists = self._encode_continuations(prompt, prompt_ids, continuations)
-        enc_mem = self._encode_prompt_episodic_memory(prompt_ids)
+        enc_mem = self._encode_prompt_episodic_memory(prompt_ids, prompt_text=prompt)
 
         if self._graph_runner is not None and isinstance(self.model, RecursiveSLM):
             graphed = self._score_continuations_cuda_graph(prompt_ids, cont_id_lists, enc_mem)
@@ -395,14 +441,23 @@ class TorchSlmEvalBackend:
         return scores
 
     @torch.no_grad()
-    def generate(self, prompt: str, *, max_new_tokens: int = 32) -> str:
+    def generate(
+        self,
+        prompt: str,
+        *,
+        max_new_tokens: int = 32,
+        temperature: float = 0.0,
+        top_k: int = 0,
+        stop_on_newline: bool = True,
+    ) -> str:
         prompt_ids = self.tokenizer.encode(prompt)
         prefix_t, prefix_mask = self._build_prefix_ids_and_mask(prompt_ids)
-        enc_mem = self._encode_prompt_episodic_memory(prompt_ids)
+        enc_mem = self._encode_prompt_episodic_memory(prompt_ids, prompt_text=prompt)
         stop_ids = {self.tokenizer.eos_id}
-        nl_id = self.tokenizer.token_to_id("\n")
-        if nl_id is not None:
-            stop_ids.add(nl_id)
+        if stop_on_newline:
+            nl_id = self.tokenizer.token_to_id("\n")
+            if nl_id is not None:
+                stop_ids.add(nl_id)
 
         with self._amp_ctx():
             if isinstance(self.model, RecursiveSLM):
@@ -423,9 +478,10 @@ class TorchSlmEvalBackend:
                     use_cache=True,
                 )
                 loops_run = 0
+                self.last_loops_run = 0
 
         generated: list[int] = []
-        next_tok = int(torch.argmax(logits[0, -1, :]).item())
+        next_tok = _sample_next_token(logits[0, -1, :], temperature=temperature, top_k=top_k)
         for _ in range(max_new_tokens):
             if next_tok in stop_ids and generated:
                 break
@@ -451,7 +507,7 @@ class TorchSlmEvalBackend:
                         past_kvs=cache,
                         use_cache=True,
                     )
-            next_tok = int(torch.argmax(step_logits[0, -1, :]).item())
+            next_tok = _sample_next_token(step_logits[0, -1, :], temperature=temperature, top_k=top_k)
 
         return self.tokenizer.decode(generated, skip_special_tokens=True).strip()
 

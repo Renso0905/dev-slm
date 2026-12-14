@@ -15,6 +15,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from dev_slm.data.collator import IGNORE_INDEX, build_prefix_lm_allow_mask
+from dev_slm.eval.torch_backend import extract_episodic_query_text
 from dev_slm.memory import TokenIdEpisodicStore, pack_chunk_episodes
 from dev_slm.model import DenseBaselineLM, RecursiveSLM, TransformerBlock
 from dev_slm.tokenizer import DevelopmentalTokenizer
@@ -208,8 +209,8 @@ def adapt_model_on_teach_choices(
             and episodic_store is not None
             and len(episodic_store) > 0
         ):
-            q_text = tokenizer.decode(p_ids[-48:], skip_special_tokens=True)
-            ep_ids = episodic_store.retrieve_two_hop_pool(q_text, hop1_k=3, hop2_k=3)
+            q_text = extract_episodic_query_text(ep.prompt)
+            ep_ids = episodic_store.retrieve_two_hop_pool(q_text, hop1_k=3, hop2_k=3) if q_text else []
             if ep_ids:
                 mem_batch = pack_chunk_episodes(
                     episodic_store,
