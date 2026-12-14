@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dev-SLM Workbench & Monitor</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #121722;
+      --surface-2: #182030;
+      --border: #263147;
+      --text: #e6edf7;
+      --muted: #8ea0bc;
+      --accent: #6366f1;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: 0.02em; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill.ok { color: #86efac; border-color: #166534; background: #052e16; }
+    .pill.running { color: #fde68a; border-color: #92400e; background: #451a03; }
+    .tabs { display: flex; gap: 6px; }
+    .tab-btn {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 7px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--surface-2); }
+    .tab-btn.active { color: #fff; background: var(--accent); border-color: var(--accent); }
+    main { max-width: 1380px; margin: 0 auto; padding: 20px 24px 48px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    .model-list { display: flex; flex-direction: column; gap: 8px; }
+    .model-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px; border-radius: 8px; background: var(--surface-2);
+      border: 1px solid var(--border); cursor: pointer;
+    }
+    .model-item input { margin-top: 3px; accent-color: var(--accent); }
+    .model-meta { font-size: 12px; color: var(--muted); }
+    .model-title { font-weight: 700; font-size: 13px; font-family: var(--mono); }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+    label.ctrl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    input[type="range"] { accent-color: var(--accent); }
+    select, input[type="text"], textarea {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 11px; font-family: var(--sans); font-size: 13px;
+    }
+    textarea { width: 100%; min-height: 110px; resize: vertical; font-family: var(--mono); line-height: 1.5; }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: #c7d2fe; }
+    .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 8px;
+      padding: 9px 16px; font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .outputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; }
+    .out-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .out-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .out-text {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+      font-family: var(--mono); font-size: 13px; white-space: pre-wrap; word-break: break-word;
+    }
+    .out-prompt { color: var(--muted); }
+    .out-gen { color: #a5f3fc; font-weight: 500; }
+    .mem-box {
+      border-top: 1px solid var(--border); padding-top: 8px; font-size: 12px; color: var(--muted);
+    }
+    .mem-ep {
+      background: var(--bg); border-left: 3px solid var(--accent-2); padding: 6px 8px;
+      margin-top: 6px; border-radius: 4px; font-family: var(--mono); font-size: 11.5px; color: var(--text);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: right; font-family: var(--mono); }
+    th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+    th { color: var(--muted); font-family: var(--sans); font-size: 11.5px; text-transform: uppercase; }
+    tr:hover td { background: rgba(99, 102, 241, 0.08); }
+    .chart-wrap { width: 100%; overflow-x: auto; }
+    svg.loss-chart { width: 100%; height: 320px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12px; font-family: var(--mono); }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .stat-val { font-size: 19px; font-weight: 700; font-family: var(--mono); margin-top: 4px; }
+    .err-msg { color: #fca5a5; font-family: var(--mono); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Dev-SLM Workbench</h1>
+      <span id="gpu-pill" class="pill">Checking device...</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="playground">Playground</button>
+      <button class="tab-btn" data-tab="monitor">Training Monitor</button>
+      <button class="tab-btn" data-tab="scorecards">Benchmark Scorecards</button>
+      <button class="tab-btn" data-tab="memory">Memory Explorer</button>
+    </nav>
+    <div class="row">
+      <button id="refresh-btn" class="btn secondary">Refresh Runs</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: PLAYGROUND -->
+    <section id="tab-playground" class="panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Select Models (Compare Side-by-Side)</h2>
+          <div id="model-list" class="model-list">Loading checkpoints...</div>
+          <div style="margin-top: 12px; font-size: 11.5px; color: var(--muted);">
+            Tip: Use <b>CPU</b> if a training run is actively using your GPU so you never contend for VRAM.
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <h2>Prompt & Controls</h2>
+            <div class="presets">
+              <button class="chip" data-preset="story">Story Starter</button>
+              <button class="chip" data-preset="fact">Factual Completion</button>
+              <button class="chip" data-preset="logic">Relational Logic</button>
+              <button class="chip" data-preset="qa">Few-Shot Q&A</button>
+              <button class="chip" data-preset="reading">Reading Letter</button>
+            </div>
+            <textarea id="prompt-input" placeholder="Type a story starter, fact completion, or few-shot Q&A...">Once upon a time, a curious little fox walked into the quiet forest and found</textarea>
+            <div class="controls">
+              <label class="ctrl">
+                <span>Thinking Loops (R): <b id="val-loops">8</b></span>
+                <input id="ctrl-loops" type="range" min="2" max="16" step="1" value="8" />
+              </label>
+              <label class="ctrl">
+                <span>Max Tokens: <b id="val-tokens">80</b></span>
+                <input id="ctrl-tokens" type="range" min="16" max="200" step="8" value="80" />
+              </label>
+              <label class="ctrl">
+                <span>Temperature: <b id="val-temp">0.4</b></span>
+                <input id="ctrl-temp" type="range" min="0" max="1.2" step="0.1" value="0.4" />
+              </label>
+              <label class="ctrl">
+                <span>Top-K: <b id="val-topk">40</b></span>
+                <input id="ctrl-topk" type="range" min="0" max="100" step="5" value="40" />
+              </label>
+              <label class="ctrl">
+                <span>Device</span>
+                <select id="ctrl-device">
+                  <option value="auto">Auto (GPU if free)</option>
+                  <option value="cpu">CPU (Safe during train)</option>
+                  <option value="cuda">CUDA (RTX 3080)</option>
+                </select>
+              </label>
+              <label class="ctrl">
+                <span>M2 Episodic Memory</span>
+                <select id="ctrl-mem">
+                  <option value="on">ON (Retrieve from store)</option>
+                  <option value="off">OFF (Parametric only)</option>
+                </select>
+              </label>
+            </div>
+            <div class="row" style="margin-top: 14px;">
+              <button id="gen-btn" class="btn">Generate</button>
+              <label style="font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px;">
+                <input id="ctrl-stop-nl" type="checkbox" /> Stop on first newline
+              </label>
+              <span id="gen-status" style="font-size: 12px; color: var(--muted);"></span>
+            </div>
+          </div>
+
+          <div id="outputs" class="outputs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TRAINING MONITOR -->
+    <section id="tab-monitor" class="panel">
+      <div class="card">
+        <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+          <h2 style="margin: 0;">Live Training Monitor</h2>
+          <label class="row" style="font-size: 12px; color: var(--muted); cursor: pointer;">
+            <input id="auto-refresh" type="checkbox" checked /> Auto-refresh every 5s
+          </label>
+        </div>
+        <div id="monitor-cards" class="stat-grid"></div>
+        <div class="chart-wrap">
+          <svg id="loss-chart" class="loss-chart" viewBox="0 0 920 320" preserveAspectRatio="none"></svg>
+        </div>
+        <div id="chart-legend" class="legend"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SCORECARDS -->
+    <section id="tab-scorecards" class="panel">
+      <div class="card">
+        <h2>entailment-lab 5-Pillar Scorecards (Zero-Adapt & Stabilized LoRA)</h2>
+        <div style="overflow-x: auto;">
+          <table id="scorecard-table">
+            <thead>
+              <tr>
+                <th>Run</th>
+                <th>Track</th>
+                <th>Val PPL</th>
+                <th>VP-MTS</th>
+                <th>Sort (ctx)</th>
+                <th>Sort (stat)</th>
+                <th>LRFFC</th>
+                <th>IV</th>
+                <th>Reading</th>
+                <th>Ent -p (53/Iso48)</th>
+                <th>Ent +p (53/Iso48)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MEMORY EXPLORER -->
+    <section id="tab-memory" class="panel">
+      <div class="card">
+        <h2>Episodic Memory Store Explorer (2-Hop BM25 + Dense)</h2>
+        <div class="row" style="margin-bottom: 12px;">
+          <select id="mem-store-select" style="min-width: 240px;"></select>
+          <input id="mem-query-input" type="text" style="flex: 1;" placeholder="Search episodes, e.g. 'double-u letter' or 'wolf bear forest'..." />
+          <button id="mem-search-btn" class="btn">Search Store</button>
+        </div>
+        <div id="mem-results"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PRESETS = {
+      story: "Once upon a time, a curious little fox walked into the quiet forest and found",
+      fact: "A hammer is a tool that people use to",
+      logic: "PREMISE: A whale is bigger than a shark. A shark is bigger than a minnow.\nQUESTION: Which animal is smaller than a shark?\nANSWER:",
+      qa: "Q: What color is the sky on a clear day?\nA: blue\n\nQ: What animal barks and likes to play fetch?\nA: dog\n\nQ: What hot star shines in the daytime sky?\nA:",
+      reading: "TASK: READING\nCUE: double-u\nANSWER:"
+    };
+    const COLORS = ["#818cf8", "#34d399", "#fbbf24", "#f472b6", "#38bdf8", "#a78bfa", "#fb7185", "#4ade80"];
+    let runsData = [];
+    let selectedRunIds = new Set();
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    document.querySelectorAll(".chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        document.getElementById("prompt-input").value = PRESETS[chip.dataset.preset] || "";
+      });
+    });
+
+    [["ctrl-loops", "val-loops"], ["ctrl-tokens", "val-tokens"], ["ctrl-temp", "val-temp"], ["ctrl-topk", "val-topk"]].forEach(([id, out]) => {
+      const el = document.getElementById(id);
+      el.addEventListener("input", () => { document.getElementById(out).textContent = el.value; });
+    });
+
+    function fmtPct(v) { return (v === null || v === undefined) ? "—" : (v * 100).toFixed(1) + "%"; }
+    function fmtPair(a, b) { return (a === null || a === undefined) ? "—" : `${(a*100).toFixed(1)}% / ${(b*100).toFixed(1)}%`; }
+    function esc(s) {
+      return String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    }
+
+    async function loadRuns() {
+      const [rRes, sRes] = await Promise.all([fetch("/api/runs"), fetch("/api/stores")]);
+      const rJson = await rRes.json();
+      const sJson = await sRes.json();
+      runsData = rJson.runs || [];
+
+      const gpuPill = document.getElementById("gpu-pill");
+      gpuPill.textContent = rJson.cuda_available ? "CUDA GPU Ready" : "CPU Mode";
+      gpuPill.className = "pill " + (rJson.cuda_available ? "ok" : "");
+
+      // Default-select the newest 500m models on first load.
+      if (selectedRunIds.size === 0) {
+        const preferred = runsData.filter(r => r.has_checkpoint && r.id.includes("500m"));
+        const picks = preferred.length ? preferred.slice(0, 3) : runsData.filter(r => r.has_checkpoint).slice(0, 3);
+        picks.forEach(r => selectedRunIds.add(r.id));
+      }
+
+      renderModelList();
+      renderMonitor();
+      renderScorecards();
+      renderStoreSelect(sJson.stores || []);
+    }
+
+    function renderModelList() {
+      const wrap = document.getElementById("model-list");
+      const withCkpt = runsData.filter(r => r.has_checkpoint);
+      if (!withCkpt.length) {
+        wrap.innerHTML = `<div class="model-meta">No checkpoints found in <code>runs/</code>.</div>`;
+        return;
+      }
+      wrap.innerHTML = withCkpt.map(r => {
+        const checked = selectedRunIds.has(r.id) ? "checked" : "";
+        const ppl = r.summary?.val_ppl_1m ?? (r.summary?.val_loss ? Math.exp(r.summary.val_loss).toFixed(2) : "—");
+        const tokM = r.summary?.total_tokens_seen ? (r.summary.total_tokens_seen / 1e6).toFixed(0) + "M tok" : "";
+        const badge = r.status === "running"
+          ? `<span class="pill running">RUNNING</span>`
+          : `<span class="pill ok">${esc(r.checkpoint_kind || "final")}</span>`;
+        return `
+          <label class="model-item">
+            <input type="checkbox" value="${esc(r.id)}" ${checked} />
+            <div style="flex:1">
+              <div class="row" style="justify-content:space-between;">
+                <span class="model-title">${esc(r.id)}</span>
+                ${badge}
+              </div>
+              <div class="model-meta">${esc(r.arch.toUpperCase())}-${esc(r.tier)} · ${tokM} · PPL ${ppl}${r.default_store ? " · store: " + esc(r.default_store) : ""}</div>
+            </div>
+          </label>`;
+      }).join("");
+      wrap.querySelectorAll("input[type=checkbox]").forEach(cb => {
+        cb.addEventListener("change", () => {
+          if (cb.checked) selectedRunIds.add(cb.value); else selectedRunIds.delete(cb.value);
+        });
+      });
+    }
+
+    function renderMonitor() {
+      const cards = document.getElementById("monitor-cards");
+      const withHist = runsData.filter(r => r.summary && (r.summary.history || []).length > 0);
+      cards.innerHTML = withHist.map((r, i) => {
+        const s = r.summary;
+        const last = s.history[s.history.length - 1];
+        const totalSteps = s.config?.total_steps || last.step;
+        const pct = Math.min(100, Math.round((last.step / Math.max(1, totalSteps)) * 100));
+        const ppl = s.val_ppl_1m ?? (s.val_loss ? Math.exp(s.val_loss).toFixed(2) : "—");
+        const badge = r.status === "running"
+          ? `<span class="pill running">RUNNING ${pct}%</span>`
+          : `<span class="pill ok">DONE</span>`;
+        return `
+          <div class="stat-card" style="border-top: 3px solid ${COLORS[i % COLORS.length]};">
+            <div class="row" style="justify-content: space-between;">
+              <span class="model-title">${esc(r.id)}</span>
+              ${badge}
+            </div>
+            <div class="stat-val">loss ${Number(last.loss).toFixed(3)} · ppl ${ppl}</div>
+            <div class="model-meta">step ${Math.round(last.step)}/${totalSteps} · ${(s.total_tokens_seen/1e6).toFixed(1)}M tok · ${(s.avg_tok_per_sec/1e3).toFixed(1)}k/s · ${s.peak_vram_gb} GB</div>
+          </div>`;
+      }).join("") || `<div class="model-meta">No training histories found yet.</div>`;
+
+      // Draw SVG loss chart
+      const svg = document.getElementById("loss-chart");
+      const legend = document.getElementById("chart-legend");
+      if (!withHist.length) { svg.innerHTML = ""; legend.innerHTML = ""; return; }
+
+      let maxTok = 1, minLoss = Infinity, maxLoss = -Infinity;
+      withHist.forEach(r => r.summary.history.forEach(pt => {
+        maxTok = Math.max(maxTok, pt.tokens_seen || 1);
+        minLoss = Math.min(minLoss, pt.loss);
+        maxLoss = Math.max(maxLoss, pt.loss);
+      }));
+      minLoss = Math.max(0, Math.floor((minLoss - 0.2) * 2) / 2);
+      maxLoss = Math.ceil((maxLoss + 0.2) * 2) / 2;
+      const W = 920, H = 320, padL = 52, padR = 18, padT = 16, padB = 32;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+
+      let grid = "";
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (plotH * g) / 4;
+        const val = (maxLoss - ((maxLoss - minLoss) * g) / 4).toFixed(2);
+        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1f2937" stroke-dasharray="3,3" />`;
+        grid += `<text x="${padL - 8}" y="${y + 4}" fill="#8ea0bc" font-size="11" text-anchor="end" font-family="monospace">${val}</text>`;
+      }
+      for (let g = 0; g <= 4; g++) {
+        const x = padL + (plotW * g) / 4;
+        const tokLbl = ((maxTok * g) / 4 / 1e6).toFixed(0) + "M";
+        grid += `<text x="${x}" y="${H - 10}" fill="#8ea0bc" font-size="11" text-anchor="middle" font-family="monospace">${tokLbl}</text>`;
+      }
+
+      const paths = withHist.map((r, idx) => {
+        const col = COLORS[idx % COLORS.length];
+        const pts = r.summary.history.map(pt => {
+          const x = padL + (pt.tokens_seen / maxTok) * plotW;
+          const y = padT + ((maxLoss - pt.loss) / Math.max(1e-6, maxLoss - minLoss)) * plotH;
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+        return `<polyline fill="none" stroke="${col}" stroke-width="2.2" points="${pts}" />`;
+      }).join("");
+      svg.innerHTML = grid + paths;
+
+      legend.innerHTML = withHist.map((r, idx) =>
+        `<span><span class="legend-dot" style="background:${COLORS[idx % COLORS.length]}"></span>${esc(r.id)}</span>`
+      ).join("");
+    }
+
+    function renderScorecards() {
+      const tbody = document.querySelector("#scorecard-table tbody");
+      const rows = [];
+      runsData.forEach(r => {
+        const ev = r.eval_compact;
+        if (!ev) return;
+        const ppl = r.summary?.val_ppl_1m ?? (r.summary?.val_loss ? Math.exp(r.summary.val_loss).toFixed(2) : "—");
+        Object.entries(ev.zero_adapt || {}).forEach(([lbl, m]) => {
+          rows.push(`<tr>
+            <td><b>${esc(r.id)}</b></td>
+            <td>Zero-Adapt (${esc(lbl)})</td>
+            <td>${ppl}</td>
+            <td>${fmtPct(m.vpmts)}</td>
+            <td>${fmtPct(m.sort_ctx)}</td>
+            <td>${fmtPct(m.sort_stat)}</td>
+            <td>${fmtPct(m.lrffc)}</td>
+            <td>${fmtPct(m.iv)}</td>
+            <td>${fmtPct(m.reading)}</td>
+            <td>${fmtPair(m.ent_np_53, m.ent_np_iso48)}</td>
+            <td>${fmtPair(m.ent_p_53, m.ent_p_iso48)}</td>
+          </tr>`);
+        });
+        const tl = ev.teach_lora || {};
+        if (Object.keys(tl).length) {
+          rows.push(`<tr>
+            <td><b>${esc(r.id)}</b></td>
+            <td>Choice-Set LoRA</td>
+            <td>${ppl}</td>
+            <td>${fmtPct(tl.vpmts)}</td>
+            <td>—</td><td>—</td>
+            <td>${fmtPct(tl.lrffc)}</td>
+            <td>—</td>
+            <td>${fmtPct(tl.reading)}</td>
+            <td>${fmtPair(tl.ent_np_53, tl.ent_np_iso48)}</td>
+            <td>${fmtPair(tl.ent_p_53, tl.ent_p_iso48)}</td>
+          </tr>`);
+        }
+      });
+      tbody.innerHTML = rows.join("") || `<tr><td colspan="11" style="text-align:center;color:var(--muted);">No eval_full.json scorecards found yet.</td></tr>`;
+    }
+
+    function renderStoreSelect(stores) {
+      const sel = document.getElementById("mem-store-select");
+      const cur = sel.value;
+      sel.innerHTML = stores.map(s => `<option value="${esc(s.id)}">${esc(s.id)} (${s.num_episodes} eps, d=${s.key_dim})</option>`).join("");
+      if (cur && stores.some(s => s.id === cur)) sel.value = cur;
+    }
+
+    document.getElementById("gen-btn").addEventListener("click", async () => {
+      const runIds = Array.from(selectedRunIds);
+      const prompt = document.getElementById("prompt-input").value;
+      const status = document.getElementById("gen-status");
+      if (!runIds.length) { status.textContent = "Select at least one model on the left."; return; }
+      if (!prompt.trim()) { status.textContent = "Enter a prompt first."; return; }
+
+      const btn = document.getElementById("gen-btn");
+      btn.disabled = true;
+      status.textContent = `Generating across ${runIds.length} model(s)...`;
+      try {
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            run_ids: runIds,
+            prompt,
+            num_loops: Number(document.getElementById("ctrl-loops").value),
+            max_new_tokens: Number(document.getElementById("ctrl-tokens").value),
+            temperature: Number(document.getElementById("ctrl-temp").value),
+            top_k: Number(document.getElementById("ctrl-topk").value),
+            device: document.getElementById("ctrl-device").value,
+            use_memory: document.getElementById("ctrl-mem").value === "on",
+            stop_on_newline: document.getElementById("ctrl-stop-nl").checked
+          })
+        });
+        const data = await res.json();
+        const out = document.getElementById("outputs");
+        out.innerHTML = (data.results || []).map(r => {
+          if (r.error) {
+            return `<div class="out-card"><div class="out-header"><b>${esc(r.run_id)}</b></div><div class="err-msg">${esc(r.error)}</div></div>`;
+          }
+          const memHtml = (r.retrieved_episodes && r.retrieved_episodes.length)
+            ? `<div class="mem-box">
+                <div><b>M2 Retrieved (${r.retrieved_episodes.length})</b> from <code>${esc(r.store_used)}</code> · query: <code>${esc(r.query_text)}</code></div>
+                ${r.retrieved_episodes.map(e => `<div class="mem-ep">#${e.id}: ${esc(e.text)}</div>`).join("")}
+               </div>`
+            : "";
+          return `
+            <div class="out-card">
+              <div class="out-header">
+                <span class="model-title">${esc(r.run_id)}</span>
+                <span class="pill">${esc((r.arch || "").toUpperCase())}-${esc(r.tier)} · R=${r.loops_run} · ${r.latency_ms} ms · ${esc(r.device)}</span>
+              </div>
+              <div class="out-text"><span class="out-prompt">${esc(prompt)}</span> <span class="out-gen">${esc(r.output)}</span></div>
+              ${memHtml}
+            </div>`;
+        }).join("");
+        status.textContent = "Done.";
+      } catch (e) {
+        status.textContent = "Error: " + e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("mem-search-btn").addEventListener("click", async () => {
+      const storeId = document.getElementById("mem-store-select").value;
+      const query = document.getElementById("mem-query-input").value.trim();
+      if (!storeId || !query) return;
+      const res = await fetch("/api/memory_search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ store_id: storeId, query, hop1_k: 6, hop2_k: 4 })
+      });
+      const data = await res.json();
+      const wrap = document.getElementById("mem-results");
+      if (data.error) { wrap.innerHTML = `<div class="err-msg">${esc(data.error)}</div>`; return; }
+      wrap.innerHTML = (data.results || []).map(e =>
+        `<div class="mem-ep">#${e.id}: ${esc(e.text)}</div>`
+      ).join("") || `<div class="model-meta">No matching episodes found.</div>`;
+    });
+
+    document.getElementById("refresh-btn").addEventListener("click", loadRuns);
+    setInterval(() => {
+      if (document.getElementById("auto-refresh").checked) loadRuns();
+    }, 5000);
+    loadRuns();
+  </script>
+</body>
+</html>

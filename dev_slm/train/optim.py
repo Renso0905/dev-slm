@@ -148,3 +148,21 @@ class CooldownEMA:
             for k, v in self.shadow.items():
                 if k in state:
                     state[k].copy_(v.to(device=state[k].device, dtype=state[k].dtype))
+
+    def state_dict(self) -> dict[str, object]:
+        return {
+            "start_step": self.start_step,
+            "decay": self.decay,
+            "num_updates": self.num_updates,
+            "shadow": {k: v.detach().cpu() for k, v in self.shadow.items()},
+        }
+
+    def load_state_dict(self, state: dict[str, object], *, device: torch.device | str | None = None) -> None:
+        self.start_step = int(state["start_step"])  # type: ignore[arg-type]
+        self.decay = float(state["decay"])  # type: ignore[arg-type]
+        self.num_updates = int(state["num_updates"])  # type: ignore[arg-type]
+        raw_shadow = state.get("shadow", {})
+        assert isinstance(raw_shadow, dict)
+        self.shadow = {
+            str(k): (v.to(device=device) if device is not None else v.clone()) for k, v in raw_shadow.items()
+        }
