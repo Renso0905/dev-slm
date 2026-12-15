@@ -161,7 +161,8 @@ def test_workbench_http_server_endpoints_and_generation(tmp_path: Path) -> None:
     model = build_model_from_tier("m2", "2M")
     summary = {
         "status": "completed",
-        "config": {"arch": "m2", "tier": "2M", "total_steps": 10},
+        "vocab_size": 4096,
+        "config": {"arch": "m2", "tier": "2M", "total_steps": 10, "shards_dir": "shards/dev50m"},
         "total_tokens_seen": 10240,
         "avg_tok_per_sec": 5000.0,
         "peak_vram_gb": 1.2,
@@ -177,6 +178,15 @@ def test_workbench_http_server_endpoints_and_generation(tmp_path: Path) -> None:
     store = TokenIdEpisodicStore(max_episodes=64, key_dim=128)
     store.ingest_texts(["bear is bigger than wolf .", "The letter W is spelled double-u ."], tok)
     store.save(stores_dir)
+    # Also persist run-local episodic_keys.npz to verify WorkbenchRegistry loads it over the shared store.
+    import numpy as np
+
+    eids = store.all_episode_ids()
+    np.savez(
+        runs_dir / "episodic_keys.npz",
+        ids=np.asarray(eids, dtype=np.int64),
+        keys=np.ones((len(eids), 128), dtype=np.float16),
+    )
 
     reg = WorkbenchRegistry(runs_dir=tmp_path / "runs", shards_dir=tmp_path / "shards", stores_dir=tmp_path / "stores")
     server = create_workbench_server(reg, host="127.0.0.1", port=0)
@@ -225,6 +235,8 @@ def test_workbench_http_server_endpoints_and_generation(tmp_path: Path) -> None:
             assert r0["loops_run"] == 2
             assert isinstance(r0["output"], str)
             assert len(r0["retrieved_episodes"]) >= 1
+            # Verify WorkbenchRegistry loaded the run-local episodic_keys.npz automatically.
+            assert any(st.num_dense_keys == len(eids) for st in reg._store_cache.values())
 
         req_mem = urllib.request.Request(
             f"{base}/api/memory_search",

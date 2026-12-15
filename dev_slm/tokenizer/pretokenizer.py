@@ -7,6 +7,7 @@ import string
 from collections.abc import Sequence
 
 ONSET_MARKER = "\u2581"  # '▁'
+CAPS_TOKEN = "<caps>"
 
 # All 10 entailment-lab relational symbols (longest-match-first order in regex).
 PROTECTED_RELATIONAL_SYMBOLS: tuple[str, ...] = (
@@ -36,7 +37,7 @@ CONTROL_TOKENS: tuple[str, ...] = (
     "<mem_end>",
     "<prefix_end>",
     "<ctrl_10>",
-    "<ctrl_11>",
+    CAPS_TOKEN,
     "<ctrl_12>",
     "<ctrl_13>",
     "<ctrl_14>",
@@ -47,6 +48,7 @@ PINNED_ONSET_SYMBOLS: tuple[str, ...] = tuple(f"{ONSET_MARKER}{sym}" for sym in 
 PINNED_ONSET_LETTERS: tuple[str, ...] = tuple(
     f"{ONSET_MARKER}{ch}" for ch in (string.ascii_uppercase + string.ascii_lowercase)
 )
+PINNED_EXTRA_DELIMITERS: tuple[str, ...] = ("--", "//", "  ", "   ", "    ")
 PINNED_DIGITS: tuple[str, ...] = tuple(string.digits)
 
 _TOKEN_RE = re.compile(
@@ -58,11 +60,15 @@ def _is_alpha_word(tok: str) -> bool:
     return bool(tok) and tok[0].isascii() and tok[0].isalpha()
 
 
+def _is_all_caps_word(tok: str) -> bool:
+    return len(tok) >= 2 and tok.isascii() and tok.isalpha() and tok.isupper()
+
+
 def _is_onset_target(tok: str) -> bool:
     return _is_alpha_word(tok) or tok in ONSET_SYMBOL_SET
 
 
-def pretokenize_pieces(text: str) -> list[str]:
+def pretokenize_pieces(text: str, *, use_caps_shift: bool = True) -> list[str]:
     """Split text into onset-invariant pieces before intra-piece BPE.
 
     Invariants:
@@ -70,7 +76,10 @@ def pretokenize_pieces(text: str) -> list[str]:
       symbol (`'The cat'` -> `['▁The', '▁cat']`, zero wasted standalone space tokens).
     - Emits identical `▁`-prefixed word/symbol pieces after BOF, `' '`, `'\\n'`,
       multi-space runs (`'   wolf'` -> `['  ', '▁wolf']`), or non-joining punctuation
-      (`'ANSWER:wolf'` -> `['▁ANSWER', ':', '▁wolf']`).
+      (`'ANSWER:wolf'` -> `['<caps>', '▁answer', ':', '▁wolf']`).
+    - When `use_caps_shift=True`, factorizes multi-letter ALL-CAPS words (`len >= 2`)
+      into `[CAPS_TOKEN, lowercase_piece]` (`'ANSWER'` -> `['<caps>', '▁answer']`),
+      keeping single uppercase letters (`'A'..'Z'`) untouched as pinned atomic tokens.
     - Keeps internal `alpha'alpha` and `alpha-alpha` trailing segments bare
       (`"can't"` -> `['▁can', "'", 't']`, `'double-u'` -> `['▁double', '-', 'u']`)
       so `'u'` in `'double-u'` never collides with standalone `'▁u'`.
@@ -91,7 +100,12 @@ def pretokenize_pieces(text: str) -> list[str]:
         if tok[0] == " " and i + 1 < n and _is_onset_target(raw[i + 1]):
             if len(tok) > 1:
                 out.append(" " * (len(tok) - 1))
-            out.append(f"{ONSET_MARKER}{raw[i + 1]}")
+            nxt = raw[i + 1]
+            if use_caps_shift and _is_all_caps_word(nxt):
+                out.append(CAPS_TOKEN)
+                out.append(f"{ONSET_MARKER}{nxt.lower()}")
+            else:
+                out.append(f"{ONSET_MARKER}{nxt}")
             i += 2
             continue
 
@@ -103,7 +117,13 @@ def pretokenize_pieces(text: str) -> list[str]:
                 and raw[i - 1] in ("'", "-")
                 and _is_alpha_word(raw[i - 2])
             )
-            if is_internal_alpha_join:
+            if use_caps_shift and _is_all_caps_word(tok):
+                out.append(CAPS_TOKEN)
+                if is_internal_alpha_join:
+                    out.append(tok.lower())
+                else:
+                    out.append(f"{ONSET_MARKER}{tok.lower()}")
+            elif is_internal_alpha_join:
                 out.append(tok)
             else:
                 out.append(f"{ONSET_MARKER}{tok}")
@@ -115,17 +135,38 @@ def pretokenize_pieces(text: str) -> list[str]:
 
 
 def detokenize_pieces(pieces: Sequence[str]) -> str:
-    """Reconstruct readable plain text from onset-normalized pieces."""
+    """Reconstruct readable plain text from onset-normalized pieces (including `<caps>` shifts)."""
     parts: list[str] = []
+    caps_active = False
+    caps_word_started = False
+
     for piece in pieces:
         if not piece:
             continue
+        if piece == CAPS_TOKEN:
+            caps_active = True
+            caps_word_started = False
+            continue
         if piece.startswith(ONSET_MARKER):
             body = piece[len(ONSET_MARKER) :]
+            if caps_active:
+                if caps_word_started:
+                    caps_active = False
+                    caps_word_started = False
+                else:
+                    body = body.upper()
+                    caps_word_started = True
             if not parts or parts[-1].endswith("\n"):
                 parts.append(body)
             else:
                 parts.append(" " + body)
         else:
+            if caps_active:
+                if piece.isascii() and piece.isalpha():
+                    piece = piece.upper()
+                    caps_word_started = True
+                else:
+                    caps_active = False
+                    caps_word_started = False
             parts.append(piece)
     return "".join(parts)

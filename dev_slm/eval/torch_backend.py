@@ -1,16 +1,21 @@
-"""PyTorch SlmEvalBackend connecting M0 Dense and M1 Recursive SLMs to unmodified entailment-lab."""
+"""PyTorch SlmEvalBackend connecting M0 Dense and M1/M2/M3 Recursive SLMs to unmodified entailment-lab."""
 
 from __future__ import annotations
 
+import math
+import re
 from collections.abc import Sequence
 from contextlib import nullcontext
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 import torch
 import torch.nn.functional as F
 
+from dev_slm.config import DenseBaselineConfig, RecursiveSlmConfig
 from dev_slm.data.collator import build_prefix_lm_allow_mask
-from dev_slm.memory import TokenIdEpisodicStore, pack_chunk_episodes
+from dev_slm.memory import TokenIdEpisodicStore, extract_index_terms, pack_chunk_episodes
 from dev_slm.model import (
     CUDAGraphEvalRunner,
     DenseBaselineLM,
@@ -22,30 +27,125 @@ from dev_slm.model import (
 from dev_slm.model.layers import allow_mask_to_additive
 from dev_slm.tokenizer import DevelopmentalTokenizer
 
+_BOILERPLATE_PHRASE_RE = re.compile(
+    r"\b("
+    r"find the uppercase letter for|find the lowercase letter for|find the spoken name for|"
+    r"which letter matches|what letter matches|choose the matching|select the matching|"
+    r"which word matches|which item belongs|which one is|what comes next|answer with one word"
+    r")\b",
+    re.IGNORECASE,
+)
+
 
 def _expand_dense_cache(cache: DenseKVCache, batch_size: int) -> DenseKVCache:
     return [(k.expand(batch_size, -1, -1, -1), v.expand(batch_size, -1, -1, -1)) for k, v in cache]
 
 
 def extract_episodic_query_text(prompt_text: str, *, max_chars: int = 240) -> str:
-    """Extract a clean retrieval query from the active prompt block, stripping ARRAY: distractors."""
+    """Extract a clean, entity-focused retrieval query from the active prompt block.
+
+    Strips few-shot preamble, ARRAY:/ANSWER: distractor blocks, and TASK:/FRAME:/RELATION:
+    boilerplate headers so BM25/dense queries target the actual SAMPLE entity (boosted 3x),
+    PREMISE entities, or CUE/QUESTION/PASSAGE content terms.
+    """
     text = prompt_text.strip()
     if not text:
         return ""
-    # Focus on the trailing episode after any few-shot examples separated by blank lines.
     if "\n\n" in text:
         text = text.rsplit("\n\n", 1)[-1].strip()
-    # Strip multiple-choice ARRAY: distractor block so BM25/dense queries target SAMPLE/PREMISE/CUE.
-    for marker in ("\nARRAY:", "ARRAY:"):
+    for marker in ("\nARRAY:", "ARRAY:", "\nANSWER:", "ANSWER:"):
         idx = text.find(marker)
         if idx != -1:
             head = text[:idx].strip()
             if head:
                 text = head
             break
-    if len(text) > max_chars:
-        text = text[-max_chars:].strip()
-    return text
+
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    sample_vals: list[str] = []
+    premise_vals: list[str] = []
+    content_vals: list[str] = []
+    has_structured_header = False
+
+    for ln in lines:
+        upper = ln.upper()
+        if upper.startswith(("TASK:", "FRAME:", "RELATION:", "ARRAY:", "ANSWER:", "CHOICES:", "OPTIONS:")):
+            has_structured_header = True
+            continue
+        if upper.startswith("SAMPLE:"):
+            has_structured_header = True
+            val = ln.split(":", 1)[1].strip()
+            if val:
+                sample_vals.append(val)
+            continue
+        if upper.startswith(("PREMISE:", "PREMISES:", "FACT:", "FACTS:")):
+            has_structured_header = True
+            val = ln.split(":", 1)[1].strip()
+            if val:
+                premise_vals.append(val)
+            continue
+        if upper.startswith(("CUE:", "PROMPT:", "QUESTION:", "PASSAGE:", "SPOKEN:", "LETTER:")):
+            has_structured_header = True
+            val = ln.split(":", 1)[1].strip()
+            val = _BOILERPLATE_PHRASE_RE.sub(" ", val).strip(" :?.!,")
+            if val:
+                content_vals.append(val)
+            continue
+        cleaned = _BOILERPLATE_PHRASE_RE.sub(" ", ln).strip()
+        if cleaned:
+            content_vals.append(cleaned)
+
+    if sample_vals:
+        sample_parts = [f"SAMPLE: {v} {v} {v}" for v in sample_vals]
+        premise_parts = [f"PREMISE: {v}" for v in premise_vals]
+        parts = [*premise_parts, *sample_parts]
+        out = " ".join(parts).strip()
+    elif has_structured_header:
+        premise_parts = [f"PREMISE: {v}" for v in premise_vals]
+        out = " ".join([*premise_parts, *content_vals]).strip()
+    else:
+        out = " ".join(content_vals).strip() or text
+
+    out = re.sub(r"\s+", " ", out).strip()
+    if len(out) > max_chars:
+        out = out[-max_chars:].strip()
+    return out
+
+
+def load_checkpoint_model(
+    checkpoint_path: str | Path,
+    *,
+    device: torch.device | str = "cpu",
+) -> tuple[DenseBaselineLM | RecursiveSLM, dict[str, Any]]:
+    """Load any M0 / M1 / M2 / M3 checkpoint with automatic config reconstruction."""
+    from dev_slm.train.trainer import build_model_from_tier
+
+    dev = torch.device(device)
+    ckpt: dict[str, Any] = torch.load(Path(checkpoint_path), map_location=dev, weights_only=False)
+    state = ckpt["model_state_dict"]
+    arch = str(ckpt.get("arch", "m1")).lower()
+    tier = str(ckpt.get("tier", "2M"))
+
+    model_cfg_dict = ckpt.get("model_cfg")
+    if isinstance(model_cfg_dict, dict):
+        if arch == "m0":
+            model: DenseBaselineLM | RecursiveSLM = DenseBaselineLM(DenseBaselineConfig(**model_cfg_dict))
+        else:
+            model = RecursiveSLM(RecursiveSlmConfig(**model_cfg_dict))
+    else:
+        use_null_mem_bias = "null_mem_bias" in state
+        use_reg_jepa = "jepa_pred.weight" in state
+        model = build_model_from_tier(
+            arch,
+            tier,
+            use_null_mem_bias=use_null_mem_bias,
+            use_reg_jepa=use_reg_jepa,
+        )
+
+    model.load_state_dict(state, strict=True)
+    model.to(dev)
+    model.eval()
+    return model, ckpt
 
 
 def _sample_next_token(logits: torch.Tensor, *, temperature: float = 0.0, top_k: int = 0) -> int:
@@ -61,13 +161,15 @@ def _sample_next_token(logits: torch.Tensor, *, temperature: float = 0.0, top_k:
 
 
 class TorchSlmEvalBackend:
-    """Evaluates any DenseBaselineLM (M0) or RecursiveSLM (M1) via Stage 1 Mode B/A adapters.
+    """Evaluates any DenseBaselineLM (M0) or RecursiveSLM (M1/M2/M3) via Stage 1 Mode B/A adapters.
 
-    Enforces v1.2 invariants:
+    Enforces v1.2/v1.3 invariants:
     - Prefix-LM prompt prefill (`0..P-1` bidirectional + `<reg_0..3>` causal).
     - Synchronous prompt prefill to `R_stop` with shared KV cache broadcast across all choices
       at identical loop depth `R_stop`.
     - Exact unnormalized chain-rule log-probability sum over full candidate + boundary tokens.
+    - Hybrid BM25 + live dense query retrieval + cumulative multi-hop expansion (for R >= 4).
+    - Prelude semantic layer pooling (`embed_layer="prelude"`) for contextual sorting/clustering.
     """
 
     def __init__(
@@ -84,7 +186,12 @@ class TorchSlmEvalBackend:
         episodic_store: TokenIdEpisodicStore | None = None,
         mem_bm25_weight: float = 0.6,
         mem_k_tokens: int = 96,
+        embed_layer: str = "prelude",
+        use_dense_retrieval: bool = True,
+        use_cumulative_multihop: bool = True,
     ) -> None:
+        if embed_layer not in ("prelude", "coda"):
+            raise ValueError(f"embed_layer must be 'prelude' or 'coda', got '{embed_layer}'")
         self.model = model
         self.tokenizer = tokenizer
         self.device = torch.device(device) if device is not None else next(model.parameters()).device
@@ -96,6 +203,9 @@ class TorchSlmEvalBackend:
         self.episodic_store = episodic_store
         self.mem_bm25_weight = mem_bm25_weight
         self.mem_k_tokens = mem_k_tokens
+        self.embed_layer = embed_layer
+        self.use_dense_retrieval = use_dense_retrieval
+        self.use_cumulative_multihop = use_cumulative_multihop
         self.last_loops_run: int = 0
         self.last_query_text: str = ""
         self.last_retrieved_episodes: list[dict[str, object]] = []
@@ -111,6 +221,20 @@ class TorchSlmEvalBackend:
             if self.use_cuda_graph and isinstance(self.model, RecursiveSLM)
             else None
         )
+
+    def _compute_dense_query(self, prompt_ids: list[int]) -> np.ndarray | None:
+        if (
+            not self.use_dense_retrieval
+            or not isinstance(self.model, RecursiveSLM)
+            or not self.model.cfg.use_episodic_memory
+            or self.episodic_store is None
+            or self.episodic_store.num_dense_keys == 0
+        ):
+            return None
+        prefix_t, prefix_mask = self._build_prefix_ids_and_mask(prompt_ids)
+        with self._amp_ctx():
+            q_vec = self.model.encode_query_vector(prefix_t, attention_allow_mask=prefix_mask)
+        return q_vec[0].cpu().numpy()
 
     def _encode_prompt_episodic_memory(
         self, prompt_ids: list[int], prompt_text: str | None = None
@@ -131,11 +255,50 @@ class TorchSlmEvalBackend:
         self.last_query_text = q_text
         if not q_text:
             return None
+
+        dense_q = self._compute_dense_query(prompt_ids)
+        min_bm25 = (
+            1.2 * math.log(max(2, len(self.episodic_store)))
+            if len(self.episodic_store) >= 1_000
+            else 0.0
+        )
         ep_ids = self.episodic_store.retrieve_two_hop_pool(
-            q_text, hop1_k=3, hop2_k=3, bm25_weight=self.mem_bm25_weight
+            q_text,
+            dense_query=dense_q,
+            hop1_k=3,
+            hop2_k=3,
+            bm25_weight=self.mem_bm25_weight,
+            min_bm25_score=min_bm25,
         )
         if not ep_ids:
             return None
+
+        # Cumulative 3rd-hop expansion for multi-hop reasoning when eval depth >= 4.
+        r_max = self.eval_loops if self.eval_loops is not None else self.model.cfg.r_eval_max
+        if self.use_cumulative_multihop and r_max >= 4:
+            seen_terms = set(extract_index_terms(q_text, drop_stopwords=True))
+            # Prefer bridge expansion from the top hop-2 hits (indices 3..) plus hop-1 anchors.
+            prior_weights = [1.0 / float(idx + 1) for idx in range(len(ep_ids))]
+            if len(ep_ids) > 3:
+                for idx in range(3, len(ep_ids)):
+                    prior_weights[idx] += 0.6
+            cum_ids = self.episodic_store.retrieve_cumulative_next_hop(
+                ep_ids,
+                prior_weights,
+                query_terms_seen=seen_terms,
+                dense_query=dense_q,
+                keep_prior=min(3, len(ep_ids)),
+                fetch_new=3,
+                bm25_weight=self.mem_bm25_weight,
+                min_bm25_score=min_bm25,
+            )
+            seen_eids = set(ep_ids)
+            for eid in cum_ids:
+                if eid not in seen_eids:
+                    ep_ids.append(eid)
+                    seen_eids.add(eid)
+            ep_ids = ep_ids[:8]
+
         self.last_retrieved_episodes = [
             {"id": int(eid), "text": self.episodic_store.get(eid).text} for eid in ep_ids
         ]
@@ -154,15 +317,25 @@ class TorchSlmEvalBackend:
     def _amp_ctx(self):
         return torch.amp.autocast("cuda", dtype=torch.bfloat16) if self.use_amp_bf16 else nullcontext()
 
-    def _build_prefix_ids_and_mask(self, prompt_ids: list[int]) -> tuple[torch.Tensor, torch.Tensor | None]:
-        max_prompt = self.model.cfg.max_seq_len - len(self.tokenizer.reg_ids) - 16
+    def _build_prefix_ids_and_mask(
+        self,
+        prompt_ids: list[int],
+        *,
+        append_reg: bool = True,
+        use_prefix_lm: bool | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor | None]:
+        reg_reserve = len(self.tokenizer.reg_ids) if append_reg else 0
+        max_prompt = self.model.cfg.max_seq_len - reg_reserve - 16
         if len(prompt_ids) > max_prompt:
             prompt_ids = prompt_ids[-max_prompt:]
+        if not prompt_ids and not append_reg:
+            prompt_ids = [self.tokenizer.bos_id]
         p_len = len(prompt_ids)
-        full_prefix = [*prompt_ids, *self.tokenizer.reg_ids]
+        full_prefix = [*prompt_ids, *self.tokenizer.reg_ids] if append_reg else list(prompt_ids)
         ids_t = torch.tensor([full_prefix], dtype=torch.long, device=self.device)
+        eff_prefix_lm = self.use_prefix_lm if use_prefix_lm is None else bool(use_prefix_lm)
         mask_t: torch.Tensor | None = None
-        if self.use_prefix_lm and p_len > 0:
+        if eff_prefix_lm and 0 < p_len < len(full_prefix):
             allow_np = build_prefix_lm_allow_mask(len(full_prefix), p_len)
             mask_t = torch.from_numpy(allow_np).to(self.device)
         return ids_t, mask_t
@@ -252,12 +425,18 @@ class TorchSlmEvalBackend:
 
         with self._amp_ctx():
             x0 = self.model.embedder.embed(prefix_pad)
-            x_pre, v0, pre_kv = self.model.prelude(
-                x0, self.model.rope, attn_mask=add_mask, is_causal=False, return_v0=True, use_cache=True
+            x_pre, v0, pre_kv, pre_conv = self.model.prelude.forward_cached(
+                x0,
+                self.model.rope,
+                attn_mask=add_mask,
+                is_causal=False,
+                return_v0=True,
+                use_cache=True,
+                conv_end_pos=p_total,
             )
             assert v0 is not None and pre_kv is not None
             prefill_bucket = self._graph_runner.get_prefill_bucket(bucket_len, with_mem=with_mem, k_mem=k_mem)
-            h, core_kvs, loops_run = prefill_bucket.run(
+            h, core_kvs, core_convs, loops_run = prefill_bucket.run(
                 x_pre,
                 v0,
                 add_mask,
@@ -265,10 +444,16 @@ class TorchSlmEvalBackend:
                 adaptive_eps=self.adaptive_eps,
                 active_pos=p_total - 1,
                 enc_mem=enc_mem,
+                conv_end_pos=p_total,
             )
             self.last_loops_run = loops_run
-            out, _, coda_kv = self.model.coda(
-                h, self.model.rope, attn_mask=add_mask, is_causal=False, use_cache=True
+            out, _, coda_kv, coda_conv = self.model.coda.forward_cached(
+                h,
+                self.model.rope,
+                attn_mask=add_mask,
+                is_causal=False,
+                use_cache=True,
+                conv_end_pos=p_total,
             )
             assert coda_kv is not None
             last_h = self.model.final_norm(out[:, p_total - 1 : p_total, :])
@@ -293,6 +478,16 @@ class TorchSlmEvalBackend:
 
             tail_mask = self._build_padded_tail_mask(p_total, bucket_len, t_tail, dtype)
             cos, sin = self.model.rope.get_cos_sin(t_tail, offset=p_total, dtype=dtype)
+            pre_conv_exp = (
+                (pre_conv[0].expand(b_tail, -1, -1), pre_conv[1].expand(b_tail, -1, -1))
+                if pre_conv is not None
+                else None
+            )
+            coda_conv_exp = (
+                (coda_conv[0].expand(b_tail, -1, -1), coda_conv[1].expand(b_tail, -1, -1))
+                if coda_conv is not None
+                else None
+            )
             with self._amp_ctx():
                 tx0 = self.model.embedder.embed(tail_pad)
                 tx_pre, tv0, _ = self.model.prelude(
@@ -302,6 +497,7 @@ class TorchSlmEvalBackend:
                     is_causal=False,
                     return_v0=True,
                     past_kv=(pre_kv[0].expand(b_tail, -1, -1, -1), pre_kv[1].expand(b_tail, -1, -1, -1)),
+                    past_conv=pre_conv_exp,
                     use_cache=False,
                     rope_cos_sin=(cos, sin),
                 )
@@ -318,6 +514,7 @@ class TorchSlmEvalBackend:
                     sin,
                     num_loops=loops_run,
                     enc_mem=enc_mem,
+                    core_convs=core_convs,
                 )
                 tout, _, _ = self.model.coda(
                     th,
@@ -325,6 +522,7 @@ class TorchSlmEvalBackend:
                     attn_mask=tail_mask,
                     is_causal=False,
                     past_kv=(coda_kv[0].expand(b_tail, -1, -1, -1), coda_kv[1].expand(b_tail, -1, -1, -1)),
+                    past_conv=coda_conv_exp,
                     use_cache=False,
                     rope_cos_sin=(cos, sin),
                 )
@@ -332,12 +530,14 @@ class TorchSlmEvalBackend:
                     self.model.final_norm(tout[:n_choices, :max_tail, :])
                 )
         else:
-            # Fallback for unusually wide choice sets (>8) or long tails (>8): slice cache to exact p_total.
             sliced_cache = RecursiveKVCache(
                 prelude_kv=(pre_kv[0][:, :, :p_total, :], pre_kv[1][:, :, :p_total, :]),
                 core_kvs=[(k[:, :, :p_total, :], v[:, :, :p_total, :]) for k, v in core_kvs],
                 coda_kv=(coda_kv[0][:, :, :p_total, :], coda_kv[1][:, :, :p_total, :]),
                 num_loops=loops_run,
+                prelude_conv=pre_conv,
+                core_convs=core_convs,
+                coda_conv=coda_conv,
             )
             tail_inputs = torch.full((n_choices, max_tail), self.tokenizer.pad_id, dtype=torch.long, device=self.device)
             for i, ids in enumerate(cont_id_lists):
@@ -404,7 +604,6 @@ class TorchSlmEvalBackend:
         if max_tail == 0 or cache is None:
             return scores
 
-        # Batched suffix pass over shared prompt KV cache at identical depth `loops_run`.
         n_choices = len(cont_id_lists)
         pad_id = self.tokenizer.pad_id
         tail_inputs = torch.full((n_choices, max_tail), pad_id, dtype=torch.long, device=self.device)
@@ -449,9 +648,15 @@ class TorchSlmEvalBackend:
         temperature: float = 0.0,
         top_k: int = 0,
         stop_on_newline: bool = True,
+        append_reg: bool = True,
+        use_prefix_lm: bool | None = None,
     ) -> str:
         prompt_ids = self.tokenizer.encode(prompt)
-        prefix_t, prefix_mask = self._build_prefix_ids_and_mask(prompt_ids)
+        prefix_t, prefix_mask = self._build_prefix_ids_and_mask(
+            prompt_ids,
+            append_reg=append_reg,
+            use_prefix_lm=use_prefix_lm,
+        )
         enc_mem = self._encode_prompt_episodic_memory(prompt_ids, prompt_text=prompt)
         stop_ids = {self.tokenizer.eos_id}
         if stop_on_newline:
@@ -513,7 +718,11 @@ class TorchSlmEvalBackend:
 
     @torch.no_grad()
     def embed_words(self, words: Sequence[str], *, prompt: str | None = None) -> np.ndarray:
-        """Return [N, d_model] subword-pooled embeddings (static E@P or contextual inside prompt)."""
+        """Return [N, d_model] subword-pooled embeddings (static E@P or contextual inside prompt).
+
+        For RecursiveSLM contextual embeddings, defaults to Prelude semantic hidden states
+        (`embed_layer="prelude"`) rather than post-Coda next-token logit space.
+        """
         if not words:
             return np.zeros((0, self.model.cfg.d_model), dtype=np.float32)
 
@@ -526,26 +735,29 @@ class TorchSlmEvalBackend:
                 vecs.append(e.cpu().numpy())
             return np.stack(vecs, axis=0)
 
-        # Contextual in-prompt embeddings: encode prompt once via Prefix-LM and pool each word's span.
         prompt_ids = self.tokenizer.encode(prompt)
         prefix_t, prefix_mask = self._build_prefix_ids_and_mask(prompt_ids)
         with self._amp_ctx():
             if isinstance(self.model, RecursiveSLM):
-                r_max = self.eval_loops if self.eval_loops is not None else self.model.cfg.r_eval_max
-                hidden, _, _ = self.model.forward_hidden(
-                    prefix_t,
-                    num_loops=r_max,
-                    attention_allow_mask=prefix_mask,
-                    use_cache=False,
-                )
+                if self.embed_layer == "prelude":
+                    hidden = self.model.forward_prelude_hidden(prefix_t, attention_allow_mask=prefix_mask)
+                else:
+                    r_max = self.eval_loops if self.eval_loops is not None else self.model.cfg.r_eval_max
+                    hidden, _, _ = self.model.forward_hidden(
+                        prefix_t,
+                        num_loops=r_max,
+                        attention_allow_mask=prefix_mask,
+                        use_cache=False,
+                    )
             else:
                 hidden, _ = self.model.forward_hidden(
                     prefix_t,
                     attention_allow_mask=prefix_mask,
                     use_cache=False,
                 )
-        h_prompt = hidden[0, : len(prompt_ids), :].float().cpu().numpy()
-        prompt_seq = prompt_ids[: h_prompt.shape[0]]
+        n_prompt = prefix_t.shape[1] - len(self.tokenizer.reg_ids)
+        h_prompt = hidden[0, :n_prompt, :].float().cpu().numpy()
+        prompt_seq = prompt_ids[-n_prompt:] if n_prompt > 0 else []
 
         vecs = []
         for w in words:
@@ -558,7 +770,6 @@ class TorchSlmEvalBackend:
                         matched = h_prompt[idx : idx + w_len].mean(axis=0)
                         break
             if matched is None:
-                # Fallback to static embedding if prompt was truncated past max_seq_len.
                 ids = w_ids or [self.tokenizer.pad_id]
                 t = torch.tensor([ids], dtype=torch.long, device=self.device)
                 matched = self.model.embedder.embed(t)[0].float().mean(dim=0).cpu().numpy()

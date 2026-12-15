@@ -11,6 +11,12 @@ from dev_slm.eval.adapters import (
     SlmEvalBackend,
     balanced_kmeans_partition,
 )
+from dev_slm.eval.capabilities import (
+    CapabilitiesConfig,
+    compute_fluency_metrics,
+    format_capabilities_transcript,
+    run_capabilities_probe,
+)
 from dev_slm.eval.prompts import (
     build_few_shot_prompt,
     build_mode_a_diagnostic_cloze,
@@ -31,10 +37,11 @@ from dev_slm.eval.teach_adapt import (
     extract_teach_choice_episodes,
     extract_teach_pairs,
 )
-from dev_slm.eval.torch_backend import TorchSlmEvalBackend
+from dev_slm.eval.torch_backend import TorchSlmEvalBackend, extract_episodic_query_text, load_checkpoint_model
 
 __all__ = [
     "BalancedClusteringSortAdapter",
+    "CapabilitiesConfig",
     "DeterministicDryRunBackend",
     "GenerativeSortAdapter",
     "ModeBChoiceAdapter",
@@ -47,11 +54,16 @@ __all__ = [
     "balanced_kmeans_partition",
     "build_few_shot_prompt",
     "build_mode_a_diagnostic_cloze",
+    "compute_fluency_metrics",
     "compute_isolated_entailment_metrics",
+    "extract_episodic_query_text",
     "extract_teach_choice_episodes",
     "extract_teach_pairs",
+    "format_capabilities_transcript",
     "format_choice_continuations",
+    "load_checkpoint_model",
     "retrieve_entailment_premises",
+    "run_capabilities_probe",
     "run_five_pillar_eval",
     "select_entailment_shots",
     "select_intraverbal_shots",

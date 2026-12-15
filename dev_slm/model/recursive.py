@@ -1,8 +1,9 @@
-"""M1/M2 Recursive SLM (Prelude -> Looped Core x R -> Coda) with Entry-Only LoRA, V_0, Lerp & Episodic Memory."""
+"""M1/M2/M3 Recursive SLM (Prelude -> Looped Core x R -> Coda) with Entry/Gated LoRA, V_0, Lerp, JEPA & Memory."""
 
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import torch
@@ -24,14 +25,33 @@ from dev_slm.model.layers import (
 )
 
 
+def _depth_attn_mix(
+    stacked: torch.Tensor,
+    depth_norm: FastRMSNorm,
+    w_depth_q: torch.Tensor,
+    *,
+    mask_add: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """Compute fp32 depth-wise softmax attention over [B, T, M, D] loop states."""
+    keys = depth_norm(stacked)
+    scores = torch.matmul(keys.float(), w_depth_q.float())
+    if mask_add is not None:
+        scores = scores + mask_add
+    weights = F.softmax(scores, dim=-1).unsqueeze(-1)
+    return (stacked.float() * weights).sum(dim=2).to(dtype=stacked.dtype)
+
+
 @dataclass
 class RecursiveKVCache:
-    """Per-loop KV caches for synchronous prompt prefill + equal-depth candidate choice scoring."""
+    """Per-loop KV caches (+ optional Canon conv rolling states) for prompt prefill + decoding."""
 
     prelude_kv: tuple[torch.Tensor, torch.Tensor]
     core_kvs: list[tuple[torch.Tensor, torch.Tensor]]  # length == num_loops
     coda_kv: tuple[torch.Tensor, torch.Tensor]
     num_loops: int
+    prelude_conv: tuple[torch.Tensor, torch.Tensor] | None = None
+    core_convs: list[tuple[torch.Tensor, torch.Tensor]] | None = None
+    coda_conv: tuple[torch.Tensor, torch.Tensor] | None = None
 
     def expand_batch(self, batch_size: int) -> RecursiveKVCache:
         """Broadcast a BS=1 prompt cache across N_choices candidates without copying underlying storage."""
@@ -39,11 +59,17 @@ class RecursiveKVCache:
         def _exp(kv: tuple[torch.Tensor, torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
             return (kv[0].expand(batch_size, -1, -1, -1), kv[1].expand(batch_size, -1, -1, -1))
 
+        def _exp_conv(conv: tuple[torch.Tensor, torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
+            return (conv[0].expand(batch_size, -1, -1), conv[1].expand(batch_size, -1, -1))
+
         return RecursiveKVCache(
             prelude_kv=_exp(self.prelude_kv),
             core_kvs=[_exp(kv) for kv in self.core_kvs],
             coda_kv=_exp(self.coda_kv),
             num_loops=self.num_loops,
+            prelude_conv=_exp_conv(self.prelude_conv) if self.prelude_conv is not None else None,
+            core_convs=[_exp_conv(c) for c in self.core_convs] if self.core_convs is not None else None,
+            coda_conv=_exp_conv(self.coda_conv) if self.coda_conv is not None else None,
         )
 
 
@@ -79,7 +105,7 @@ class EncodedEpisodicMemory:
 
 
 class RecursiveSLM(nn.Module):
-    """Locked M1/M2 Prelude -> Looped Core x R -> Coda architecture (2M / 5M / 10M)."""
+    """Locked M1/M2/M3 Prelude -> Looped Core x R -> Coda architecture (2M / 5M / 10M)."""
 
     def __init__(self, cfg: RecursiveSlmConfig) -> None:
         super().__init__()
@@ -87,7 +113,11 @@ class RecursiveSLM(nn.Module):
         self.cfg = cfg
 
         self.embedder = TiedFactorizedEmbedding(cfg.vocab_size, cfg.d_emb, cfg.d_model)
-        self.rope = RotaryEmbedding(cfg.head_dim, max_seq_len=cfg.max_seq_len)
+        self.rope = RotaryEmbedding(
+            cfg.head_dim,
+            max_seq_len=cfg.max_seq_len,
+            rope_fraction=cfg.rope_fraction,
+        )
 
         self.prelude = TransformerBlock(
             d_model=cfg.d_model,
@@ -96,6 +126,9 @@ class RecursiveSLM(nn.Module):
             n_kv_heads=cfg.n_kv_heads,
             head_dim=cfg.head_dim,
             lora_rank=0,
+            use_gated_attention=cfg.use_gated_attention,
+            use_canon_layers=cfg.use_canon_layers,
+            canon_kernel_size=cfg.canon_kernel_size,
         )
         self.core = TransformerBlock(
             d_model=cfg.d_model,
@@ -104,6 +137,12 @@ class RecursiveSLM(nn.Module):
             n_kv_heads=cfg.n_kv_heads,
             head_dim=cfg.head_dim,
             lora_rank=cfg.lora_rank,
+            relational_kv_heads=cfg.relational_kv_heads,
+            relational_num_symbols=cfg.relational_num_symbols,
+            use_context_gated_lora=cfg.use_context_gated_lora,
+            use_gated_attention=cfg.use_gated_attention,
+            use_canon_layers=cfg.use_canon_layers,
+            canon_kernel_size=cfg.canon_kernel_size,
         )
         self.coda = TransformerBlock(
             d_model=cfg.d_model,
@@ -112,14 +151,25 @@ class RecursiveSLM(nn.Module):
             n_kv_heads=cfg.n_kv_heads,
             head_dim=cfg.head_dim,
             lora_rank=0,
+            use_gated_attention=cfg.use_gated_attention,
+            use_canon_layers=cfg.use_canon_layers,
+            canon_kernel_size=cfg.canon_kernel_size,
         )
 
-        # Bounded Value Residual gate: alpha_h = sigmoid(g_alpha) in (0, 1).
-        self.g_alpha = nn.Parameter(torch.zeros(cfg.n_kv_heads))
-        # Per-channel contractive lerp anchor: beta = 0.25 * sigmoid(g_beta) in (0, 0.25), init ~0.10.
-        self.g_beta = nn.Parameter(torch.full((cfg.d_model,), -0.4))
+        # Bounded Value Residual gate for sensory KV heads only: alpha_h = sigmoid(g_alpha) in (0, 1).
+        n_sensory_kv = cfg.n_kv_heads - cfg.relational_kv_heads
+        self.g_alpha = nn.Parameter(torch.zeros(n_sensory_kv))
+        # Loop-AttnRes (depth-wise softmax attention over [h_0] + recent_loop_states[-W:]) or static g_beta lerp.
+        if cfg.use_loop_attn_res:
+            self.g_beta: nn.Parameter | None = None
+            self.w_depth_q: nn.Parameter | None = nn.Parameter(torch.zeros(cfg.d_model))
+            self.depth_norm: FastRMSNorm | None = FastRMSNorm(cfg.d_model)
+        else:
+            self.g_beta = nn.Parameter(torch.full((cfg.d_model,), -0.4))
+            self.w_depth_q = None
+            self.depth_norm = None
 
-        # Optional M2 Token-ID Episodic Memory parameters (exact match to estimate_recursive_params).
+        # Optional M2/M3 Token-ID Episodic Memory parameters (exact match to estimate_recursive_params).
         if cfg.use_episodic_memory:
             self.w_q_mem: nn.Linear | None = nn.Linear(cfg.d_model, cfg.mem_key_dim, bias=False)
             self.w_k_mem: nn.Linear | None = nn.Linear(cfg.d_model, cfg.mem_key_dim, bias=False)
@@ -130,12 +180,17 @@ class RecursiveSLM(nn.Module):
                 torch.randn(cfg.n_kv_heads, cfg.head_dim) * (1.0 / math.sqrt(cfg.head_dim))
             )
             self.g_tau: nn.Parameter | None = nn.Parameter(torch.tensor(-0.4))
+            # Optional learnable [NULL_MEM] attention logit bias (init +2.0 -> silent by default until useful).
+            self.null_mem_bias: nn.Parameter | None = (
+                nn.Parameter(torch.tensor(2.0)) if cfg.use_null_mem_bias else None
+            )
         else:
             self.w_q_mem = None
             self.w_k_mem = None
             self.mem_seg_emb = None
             self.k_null = None
             self.g_tau = None
+            self.null_mem_bias = None
 
         self.final_norm = FastRMSNorm(cfg.d_model)
         self.mtp_heads = nn.ModuleList(
@@ -144,10 +199,19 @@ class RecursiveSLM(nn.Module):
         for head in self.mtp_heads:
             nn.init.normal_(head.weight, mean=0.0, std=1.0 / math.sqrt(cfg.d_model))
 
+        # Optional train-only <reg_0..2> Pre-Coda JEPA predictor (excluded from inference_parameters()).
+        if cfg.use_reg_jepa:
+            self.jepa_pred: nn.Linear | None = nn.Linear(cfg.d_model, cfg.d_model, bias=False)
+            nn.init.normal_(self.jepa_pred.weight, mean=0.0, std=1.0 / math.sqrt(cfg.d_model))
+        else:
+            self.jepa_pred = None
+
     def inference_parameters(self) -> list[nn.Parameter]:
-        """All parameters retained at inference (excludes train-only MTP heads)."""
-        mtp_ids = {id(p) for p in self.mtp_heads.parameters()}
-        return [p for p in self.parameters() if id(p) not in mtp_ids]
+        """All parameters retained at inference (excludes train-only MTP heads and JEPA predictor)."""
+        train_only_ids = {id(p) for p in self.mtp_heads.parameters()}
+        if self.jepa_pred is not None:
+            train_only_ids.update(id(p) for p in self.jepa_pred.parameters())
+        return [p for p in self.parameters() if id(p) not in train_only_ids]
 
     def parameter_groups_for_optim(self) -> tuple[list[nn.Parameter], list[nn.Parameter], list[nn.Parameter]]:
         """Return (muon_params, adamw_decay_params, adamw_no_decay_params)."""
@@ -158,9 +222,14 @@ class RecursiveSLM(nn.Module):
         ]
         adamw_decay: list[nn.Parameter] = [
             self.embedder.p_in.weight,
+            *self.prelude.adamw_decay_parameters(),
             *self.core.adamw_decay_parameters(),
+            *self.coda.adamw_decay_parameters(),
             *[h.weight for h in self.mtp_heads],
         ]
+        if self.jepa_pred is not None:
+            adamw_decay.append(self.jepa_pred.weight)
+
         adamw_no_decay: list[nn.Parameter] = [
             self.embedder.emb.weight,
             self.embedder.emb_norm.weight,
@@ -169,17 +238,23 @@ class RecursiveSLM(nn.Module):
             *self.core.adamw_no_decay_parameters(),
             *self.coda.adamw_no_decay_parameters(),
             self.g_alpha,
-            self.g_beta,
             self.final_norm.weight,
         ]
+        if self.g_beta is not None:
+            adamw_no_decay.append(self.g_beta)
+        if self.w_depth_q is not None and self.depth_norm is not None:
+            adamw_no_decay.extend([self.w_depth_q, self.depth_norm.weight])
         if self.cfg.use_episodic_memory:
             assert self.w_q_mem is not None and self.w_k_mem is not None
             assert self.mem_seg_emb is not None and self.k_null is not None and self.g_tau is not None
             adamw_decay.extend([self.w_q_mem.weight, self.w_k_mem.weight])
             adamw_no_decay.extend([self.mem_seg_emb, self.k_null, self.g_tau])
+            if self.null_mem_bias is not None:
+                adamw_no_decay.append(self.null_mem_bias)
         return muon, adamw_decay, adamw_no_decay
 
     def contractive_beta(self, dtype: torch.dtype) -> torch.Tensor:
+        assert self.g_beta is not None, "contractive_beta is disabled when use_loop_attn_res=True"
         return (0.25 * torch.sigmoid(self.g_beta)).to(dtype=dtype)
 
     def value_residual_alpha(self, dtype: torch.dtype) -> torch.Tensor:
@@ -189,8 +264,19 @@ class RecursiveSLM(nn.Module):
         assert self.g_tau is not None
         return 10.0 * torch.sigmoid(self.g_tau.float())
 
-    def encode_episodic_memory(self, mem_batch: EpisodicMemoryBatch) -> EncodedEpisodicMemory:
-        """Re-encode unique episodes ONCE via bidir Prelude and precompute K_mem/V_mem + [NULL_MEM]."""
+    def clamp_null_mem_bias(self, min_val: float = -2.5, max_val: float = 1.5) -> None:
+        """Clamp learnable [NULL_MEM] attention logit bias to prevent gate starvation."""
+        if self.null_mem_bias is not None:
+            with torch.no_grad():
+                self.null_mem_bias.clamp_(min=min_val, max=max_val)
+
+    def encode_episodic_memory(
+        self,
+        mem_batch: EpisodicMemoryBatch,
+        *,
+        ep_chunk_size: int = 256,
+    ) -> EncodedEpisodicMemory:
+        """Re-encode unique episodes ONCE via chunked/checkpointed bidir Prelude and precompute K/V + [NULL_MEM]."""
         if not self.cfg.use_episodic_memory:
             raise RuntimeError("encode_episodic_memory called on an M1 model with use_episodic_memory=False.")
         assert self.w_k_mem is not None and self.mem_seg_emb is not None and self.k_null is not None
@@ -199,12 +285,36 @@ class RecursiveSLM(nn.Module):
         u_mask = mem_batch.unique_ep_mask  # [U, L_ep]
         u_count, ep_len = u_ids.shape
 
-        # Intra-episode bidirectional Prelude pass (pad rows keep self-attention to avoid NaN softmax).
+        # Intra-episode bidirectional Prelude pass.
+        # During training, slice U into chunks of <= ep_chunk_size under activation checkpointing
+        # so large U never triggers WDDM VRAM spikes on a 10 GB RTX 3080.
         eye = torch.eye(ep_len, device=u_ids.device, dtype=torch.bool).unsqueeze(0)
-        bidir_allow = (u_mask.unsqueeze(2) & u_mask.unsqueeze(1)) | eye
-        x0_ep = self.embedder.embed(u_ids)
-        bidir_add = allow_mask_to_additive(bidir_allow, dtype=x0_ep.dtype)
-        x_ep, _, _ = self.prelude(x0_ep, self.rope, attn_mask=bidir_add, is_causal=False)
+
+        def _encode_ep_slice(ids_s: torch.Tensor, mask_s: torch.Tensor) -> torch.Tensor:
+            x0_s = self.embedder.embed(ids_s)
+            bidir_allow_s = (mask_s.unsqueeze(2) & mask_s.unsqueeze(1)) | eye
+            bidir_add_s = allow_mask_to_additive(bidir_allow_s, dtype=x0_s.dtype)
+            x_ep_s, _, _ = self.prelude(
+                x0_s,
+                self.rope,
+                attn_mask=bidir_add_s,
+                is_causal=False,
+                token_mask=mask_s,
+            )
+            return x_ep_s * mask_s.unsqueeze(-1).to(x_ep_s.dtype)
+
+        if self.training and u_count > ep_chunk_size:
+            parts: list[torch.Tensor] = []
+            for start in range(0, u_count, ep_chunk_size):
+                end = min(u_count, start + ep_chunk_size)
+                ids_s = u_ids[start:end]
+                mask_s = u_mask[start:end]
+                parts.append(checkpoint(_encode_ep_slice, ids_s, mask_s, use_reentrant=False))
+            x_ep = torch.cat(parts, dim=0)
+        elif self.training and u_count > 0:
+            x_ep = checkpoint(_encode_ep_slice, u_ids, u_mask, use_reentrant=False)
+        else:
+            x_ep = _encode_ep_slice(u_ids, u_mask)
 
         # Live normalized episode keys in fp32 for stable cosine similarity gradients.
         mask_f = u_mask.unsqueeze(-1).float()
@@ -249,10 +359,50 @@ class RecursiveSLM(nn.Module):
             n_chunks=n_chunks,
         )
 
+    @torch.no_grad()
+    def encode_query_vector(
+        self,
+        input_ids: torch.Tensor,
+        *,
+        attention_allow_mask: torch.Tensor | None = None,
+        tail_tokens: int = 16,
+    ) -> torch.Tensor:
+        """Compute L2-normalized [B, mem_key_dim] fp32 dense retrieval query from Prelude states."""
+        if not self.cfg.use_episodic_memory or self.w_q_mem is None:
+            raise RuntimeError("encode_query_vector requires use_episodic_memory=True.")
+        x_pre = self.forward_prelude_hidden(input_ids, attention_allow_mask=attention_allow_mask)
+        take = min(x_pre.shape[1], max(1, tail_tokens))
+        pooled = x_pre[:, -take:, :].float().mean(dim=1)
+        return F.normalize(F.linear(pooled, self.w_q_mem.weight.float()), dim=-1)
+
+    def compute_mem_infonce_loss(
+        self,
+        q_states: torch.Tensor,
+        k_ep_live: torch.Tensor,
+        target_pos_ep_idx: torch.Tensor,
+        *,
+        temperature: float = 0.1,
+        uniformity_weight: float = 0.05,
+    ) -> torch.Tensor:
+        """Contrastive InfoNCE + hypersphere uniformity regularizer preventing dense-key cone collapse."""
+        assert self.w_q_mem is not None
+        valid = target_pos_ep_idx >= 0
+        if not bool(valid.any().item()):
+            return torch.zeros((), device=q_states.device, dtype=torch.float32)
+        q_norm = F.normalize(F.linear(q_states[valid].float(), self.w_q_mem.weight.float()), dim=-1)
+        k_f = k_ep_live.float()
+        logits = (q_norm @ k_f.t()) / max(temperature, 1e-3)
+        loss = F.cross_entropy(logits, target_pos_ep_idx[valid])
+        if uniformity_weight > 0.0 and k_f.shape[0] >= 2:
+            sim_mat = k_f @ k_f.t()
+            off_diag = ~torch.eye(k_f.shape[0], device=k_f.device, dtype=torch.bool)
+            loss = loss + uniformity_weight * sim_mat[off_diag].pow(2).mean()
+        return loss
+
     def _compute_mem_bias_static(
         self, h_in: torch.Tensor, k_tok: torch.Tensor, tok_valid: torch.Tensor
     ) -> torch.Tensor:
-        """Single-chunk causal score(q_live, k_tok) bias with 0.0 on [NULL_MEM] (CUDA-graph safe)."""
+        """Single-chunk causal score(q_live, k_tok) bias with learnable/0.0 [NULL_MEM] (CUDA-graph safe)."""
         assert self.w_q_mem is not None
         bsz, q_len, _ = h_in.shape
         q_live = F.normalize(F.linear(h_in.float(), self.w_q_mem.weight.float()), dim=-1)  # [B, Q, D_key]
@@ -263,10 +413,12 @@ class RecursiveSLM(nn.Module):
         invalid = ~tok_valid.unsqueeze(1)  # [1 or B, 1, K_mem]
         bias_mem = bias_mem.masked_fill(invalid, float("-inf"))
         null_col = torch.zeros((bsz, q_len, 1), device=h_in.device, dtype=bias_mem.dtype)
+        if self.null_mem_bias is not None:
+            null_col = null_col + self.null_mem_bias.float()
         return torch.cat([bias_mem, null_col], dim=-1).unsqueeze(1).to(h_in.dtype)
 
     def _compute_mem_bias(self, h_in: torch.Tensor, enc_mem: EncodedEpisodicMemory) -> torch.Tensor:
-        """Compute per-token causal score(q_live, k_ep_live) bias with 0.0 on [NULL_MEM] slot."""
+        """Compute per-token causal score(q_live, k_ep_live) bias with learnable/0.0 [NULL_MEM] slot."""
         assert self.w_q_mem is not None
         bsz, q_len, _ = h_in.shape
         n_chunks = enc_mem.n_chunks
@@ -292,6 +444,8 @@ class RecursiveSLM(nn.Module):
         invalid = ~enc_mem.chunk_tok_valid.unsqueeze(1)  # [bn, 1, K_mem]
         bias_mem = bias_mem.masked_fill(invalid, float("-inf"))
         null_col = torch.zeros((bn, c_eff, 1), device=h_in.device, dtype=bias_mem.dtype)
+        if self.null_mem_bias is not None:
+            null_col = null_col + self.null_mem_bias.float()
         return torch.cat([bias_mem, null_col], dim=-1).unsqueeze(1).to(h_in.dtype)
 
     @torch.no_grad()
@@ -322,7 +476,9 @@ class RecursiveSLM(nn.Module):
                 self.rope,
                 attn_mask=allow_mask_to_additive(bidir_allow, dtype=x0.dtype),
                 is_causal=False,
+                token_mask=mask_t,
             )
+            x_ep = x_ep * mask_t.unsqueeze(-1).to(x_ep.dtype)
             mf = mask_t.unsqueeze(-1).float()
             ep_mean = (x_ep.float() * mf).sum(dim=1) / mf.sum(dim=1).clamp(min=1.0)
             keys = F.normalize(F.linear(ep_mean, self.w_k_mem.weight.float()), dim=-1).cpu().numpy()
@@ -331,6 +487,87 @@ class RecursiveSLM(nn.Module):
         if was_training:
             self.train()
         return len(eids)
+
+    def forward_prelude_hidden(
+        self,
+        input_ids: torch.Tensor,
+        *,
+        attention_allow_mask: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        """Run Embedder -> Prelude only (ideal semantic representation space for sorting/clustering)."""
+        x0 = self.embedder.embed(input_ids)
+        add_mask = (
+            allow_mask_to_additive(attention_allow_mask, dtype=x0.dtype) if attention_allow_mask is not None else None
+        )
+        x_pre, _, _ = self.prelude(
+            x0,
+            self.rope,
+            attn_mask=add_mask,
+            is_causal=(add_mask is None),
+            return_v0=False,
+            use_cache=False,
+        )
+        return x_pre
+
+    def _compute_loop_input(
+        self,
+        x_pre: torch.Tensor,
+        recent_states: Sequence[torch.Tensor],
+    ) -> torch.Tensor:
+        """Compute Core Loop r input from [h_0] + recent_loop_states[-W:] (Loop-AttnRes) or g_beta lerp."""
+        if not recent_states:
+            return x_pre
+        if self.cfg.use_loop_attn_res:
+            assert self.w_depth_q is not None and self.depth_norm is not None
+            sources = [x_pre, *recent_states[-self.cfg.loop_attn_res_window :]]
+            stacked = torch.stack(sources, dim=2)  # [B, T, M, D]
+            return _depth_attn_mix(stacked, self.depth_norm, self.w_depth_q)
+        h_cur = recent_states[-1]
+        beta = self.contractive_beta(h_cur.dtype).view(1, 1, -1)
+        return (1.0 - beta) * h_cur + beta * x_pre
+
+    def _core_loop_step_cached(
+        self,
+        h: torch.Tensor,
+        x_pre: torch.Tensor,
+        v0: torch.Tensor,
+        add_mask: torch.Tensor | None,
+        *,
+        loop_idx: int,
+        past_kv: tuple[torch.Tensor, torch.Tensor] | None = None,
+        past_conv: tuple[torch.Tensor, torch.Tensor] | None = None,
+        use_cache: bool = False,
+        enc_mem: EncodedEpisodicMemory | None = None,
+        recent_states: Sequence[torch.Tensor] | None = None,
+    ) -> tuple[torch.Tensor, tuple[torch.Tensor, torch.Tensor] | None, tuple[torch.Tensor, torch.Tensor] | None]:
+        if loop_idx == 0:
+            h_in = x_pre
+        else:
+            history = recent_states if recent_states is not None else (h,)
+            h_in = self._compute_loop_input(x_pre, history)
+
+        mem_kv_bias: tuple[torch.Tensor, torch.Tensor, torch.Tensor, int] | None = None
+        if enc_mem is not None:
+            k_m = enc_mem.k_mem_entry if loop_idx == 0 else enc_mem.k_mem_core
+            v_m = enc_mem.v_mem_entry if loop_idx == 0 else enc_mem.v_mem_core
+            bias = self._compute_mem_bias(h_in, enc_mem)
+            mem_kv_bias = (k_m, v_m, bias, enc_mem.chunk_size)
+
+        alpha = self.value_residual_alpha(h_in.dtype)
+        h_out, _, present_kv, present_conv = self.core.forward_cached(
+            h_in,
+            self.rope,
+            attn_mask=add_mask,
+            is_causal=(add_mask is None),
+            use_entry_lora=(loop_idx == 0),
+            v0=v0,
+            v0_alpha=alpha,
+            past_kv=past_kv,
+            past_conv=past_conv,
+            use_cache=use_cache,
+            mem_kv_bias=mem_kv_bias,
+        )
+        return h_out, present_kv, present_conv
 
     def _core_loop_step(
         self,
@@ -344,34 +581,17 @@ class RecursiveSLM(nn.Module):
         use_cache: bool = False,
         enc_mem: EncodedEpisodicMemory | None = None,
     ) -> tuple[torch.Tensor, tuple[torch.Tensor, torch.Tensor] | None]:
-        # Skip contractive lerp on loop 0 (exact identity since h^(0) == x_pre).
-        if loop_idx == 0:
-            h_in = x_pre
-        else:
-            beta = self.contractive_beta(h.dtype).view(1, 1, -1)
-            h_in = (1.0 - beta) * h + beta * x_pre
-
-        mem_kv_bias: tuple[torch.Tensor, torch.Tensor, torch.Tensor, int] | None = None
-        if enc_mem is not None:
-            k_m = enc_mem.k_mem_entry if loop_idx == 0 else enc_mem.k_mem_core
-            v_m = enc_mem.v_mem_entry if loop_idx == 0 else enc_mem.v_mem_core
-            bias = self._compute_mem_bias(h_in, enc_mem)
-            mem_kv_bias = (k_m, v_m, bias, enc_mem.chunk_size)
-
-        alpha = self.value_residual_alpha(h_in.dtype)
-        h_out, _, present = self.core(
-            h_in,
-            self.rope,
-            attn_mask=add_mask,
-            is_causal=(add_mask is None),
-            use_entry_lora=(loop_idx == 0),
-            v0=v0,
-            v0_alpha=alpha,
+        h_out, present_kv, _ = self._core_loop_step_cached(
+            h,
+            x_pre,
+            v0,
+            add_mask,
+            loop_idx=loop_idx,
             past_kv=past_kv,
             use_cache=use_cache,
-            mem_kv_bias=mem_kv_bias,
+            enc_mem=enc_mem,
         )
-        return h_out, present
+        return h_out, present_kv
 
     def forward_hidden(
         self,
@@ -403,48 +623,73 @@ class RecursiveSLM(nn.Module):
             allow_mask_to_additive(attention_allow_mask, dtype=x0.dtype) if attention_allow_mask is not None else None
         )
 
-        x_pre, v0, pre_kv = self.prelude(
+        x_pre, v0, pre_kv, pre_conv = self.prelude.forward_cached(
             x0,
             self.rope,
             attn_mask=add_mask,
             is_causal=(add_mask is None),
             return_v0=True,
             past_kv=past_cache.prelude_kv if past_cache is not None else None,
+            past_conv=past_cache.prelude_conv if past_cache is not None else None,
             use_cache=use_cache,
         )
         assert v0 is not None
 
         h = x_pre
+        recent_states: list[torch.Tensor] = []
+        max_hist = self.cfg.loop_attn_res_window if self.cfg.use_loop_attn_res else 1
         core_kvs: list[tuple[torch.Tensor, torch.Tensor]] = []
+        core_convs: list[tuple[torch.Tensor, torch.Tensor]] = []
         min_loops = r_min if r_min is not None else self.cfg.r_eval_min
         loops_run = 0
 
         for r in range(r_max):
             prev_active = h[:, active_pos, :] if adaptive_eps is not None else None
-            past_core = past_cache.core_kvs[r] if past_cache is not None else None
+            past_core_kv = past_cache.core_kvs[r] if past_cache is not None else None
+            past_core_conv = (
+                past_cache.core_convs[r]
+                if (past_cache is not None and past_cache.core_convs is not None)
+                else None
+            )
 
             if checkpoint_loops and self.training and not use_cache and r_max > 2:
+                w_states = recent_states[-max_hist:]
 
-                def _fn(h_cur: torch.Tensor, xp: torch.Tensor, v_init: torch.Tensor, r_i: int = r) -> torch.Tensor:
-                    out_h, _ = self._core_loop_step(h_cur, xp, v_init, add_mask, loop_idx=r_i, enc_mem=enc_mem)
+                def _fn(xp: torch.Tensor, v_init: torch.Tensor, *states: torch.Tensor, r_i: int = r) -> torch.Tensor:
+                    out_h, _, _ = self._core_loop_step_cached(
+                        states[-1] if states else xp,
+                        xp,
+                        v_init,
+                        add_mask,
+                        loop_idx=r_i,
+                        enc_mem=enc_mem,
+                        recent_states=states,
+                    )
                     return out_h
 
-                h = checkpoint(_fn, h, x_pre, v0, use_reentrant=False)
-                present_core = None
+                h = checkpoint(_fn, x_pre, v0, *w_states, use_reentrant=False)
+                present_core_kv, present_core_conv = None, None
             else:
-                h, present_core = self._core_loop_step(
+                h, present_core_kv, present_core_conv = self._core_loop_step_cached(
                     h,
                     x_pre,
                     v0,
                     add_mask,
                     loop_idx=r,
-                    past_kv=past_core,
+                    past_kv=past_core_kv,
+                    past_conv=past_core_conv,
                     use_cache=use_cache,
                     enc_mem=enc_mem,
+                    recent_states=recent_states,
                 )
 
-            if use_cache and present_core is not None:
-                core_kvs.append(present_core)
+            recent_states.append(h)
+            if len(recent_states) > max_hist:
+                recent_states = recent_states[-max_hist:]
+            if use_cache and present_core_kv is not None:
+                core_kvs.append(present_core_kv)
+                if present_core_conv is not None:
+                    core_convs.append(present_core_conv)
             loops_run = r + 1
 
             # Scale-invariant cosine convergence early exit strictly on active position(s).
@@ -454,16 +699,25 @@ class RecursiveSLM(nn.Module):
                 if bool(torch.all((1.0 - cos_sim) < adaptive_eps).item()):
                     break
 
-        out, _, coda_kv = self.coda(
+        out, _, coda_kv, coda_conv = self.coda.forward_cached(
             h,
             self.rope,
             attn_mask=add_mask,
             is_causal=(add_mask is None),
             past_kv=past_cache.coda_kv if past_cache is not None else None,
+            past_conv=past_cache.coda_conv if past_cache is not None else None,
             use_cache=use_cache,
         )
         next_cache = (
-            RecursiveKVCache(prelude_kv=pre_kv, core_kvs=core_kvs, coda_kv=coda_kv, num_loops=loops_run)
+            RecursiveKVCache(
+                prelude_kv=pre_kv,
+                core_kvs=core_kvs,
+                coda_kv=coda_kv,
+                num_loops=loops_run,
+                prelude_conv=pre_conv,
+                core_convs=(core_convs if core_convs else None),
+                coda_conv=coda_conv,
+            )
             if (use_cache and pre_kv is not None and coda_kv is not None)
             else None
         )
@@ -510,15 +764,97 @@ class RecursiveSLM(nn.Module):
         chunk_tokens: int = 4096,
         checkpoint_loops: bool = True,
         mem_batch: EpisodicMemoryBatch | None = None,
+        deep_supervision: bool = False,
+        deep_sup_weight: float = 0.30,
+        jepa_weight: float = 0.0,
+        prefix_len: int | None = None,
+        fixed_point_weight: float = 0.0,
+        infonce_weight: float = 0.0,
+        ntp_ref_nll: torch.Tensor | None = None,
+        mtp_ref_nll: torch.Tensor | None = None,
+        ntp_weight_floor: torch.Tensor | None = None,
+        mtp_weight_floor: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, dict[str, float]]:
-        hidden, _, loops_run = self.forward_hidden(
-            input_ids,
-            num_loops=num_loops,
-            attention_allow_mask=attention_allow_mask,
-            checkpoint_loops=checkpoint_loops and self.training,
-            mem_batch=mem_batch,
+        """Compute NTP + MTP k=4 CE with optional DeepSup, Pre-Coda <reg> JEPA, InfoNCE, & Self-RHO-1."""
+        r_max = num_loops
+        enc_mem: EncodedEpisodicMemory | None = None
+        if mem_batch is not None and self.cfg.use_episodic_memory:
+            enc_mem = self.encode_episodic_memory(mem_batch)
+
+        x0 = self.embedder.embed(input_ids)
+        add_mask = (
+            allow_mask_to_additive(attention_allow_mask, dtype=x0.dtype) if attention_allow_mask is not None else None
         )
-        loss, metrics = checkpointed_mtp_ce_loss(
+
+        x_pre, v0, _ = self.prelude(
+            x0,
+            self.rope,
+            attn_mask=add_mask,
+            is_causal=(add_mask is None),
+            return_v0=True,
+            use_cache=False,
+        )
+        assert v0 is not None
+
+        h = x_pre
+        recent_states: list[torch.Tensor] = []
+        max_hist = self.cfg.loop_attn_res_window if self.cfg.use_loop_attn_res else 1
+        use_ckpt = checkpoint_loops and self.training and r_max > 2
+        # Midpoint loop index (0-based): always >= 1 (i.e. >= Loop 2) so Loop 1 LoRA_entry stays specialized.
+        mid_loop_idx = (max(2, min(r_max - 1, r_max // 2)) - 1) if (deep_supervision and r_max >= 4) else -1
+        h_mid: torch.Tensor | None = None
+        h_prev_last: torch.Tensor | None = None
+
+        for r in range(r_max):
+            if fixed_point_weight > 0.0 and r_max >= 6 and r == r_max - 1:
+                h_prev_last = h
+
+            if use_ckpt:
+                w_states = recent_states[-max_hist:]
+
+                def _fn(xp: torch.Tensor, v_init: torch.Tensor, *states: torch.Tensor, r_i: int = r) -> torch.Tensor:
+                    out_h, _, _ = self._core_loop_step_cached(
+                        states[-1] if states else xp,
+                        xp,
+                        v_init,
+                        add_mask,
+                        loop_idx=r_i,
+                        enc_mem=enc_mem,
+                        recent_states=states,
+                    )
+                    return out_h
+
+                h = checkpoint(_fn, x_pre, v0, *w_states, use_reentrant=False)
+            else:
+                h, _, _ = self._core_loop_step_cached(
+                    h,
+                    x_pre,
+                    v0,
+                    add_mask,
+                    loop_idx=r,
+                    use_cache=False,
+                    enc_mem=enc_mem,
+                    recent_states=recent_states,
+                )
+
+            recent_states.append(h)
+            if len(recent_states) > max_hist:
+                recent_states = recent_states[-max_hist:]
+
+            if r == mid_loop_idx:
+                h_mid = h
+
+        h_core_final = h
+        out_final, _, _ = self.coda(
+            h_core_final,
+            self.rope,
+            attn_mask=add_mask,
+            is_causal=(add_mask is None),
+            use_cache=False,
+        )
+        hidden = self.final_norm(out_final)
+
+        main_loss, metrics = checkpointed_mtp_ce_loss(
             hidden,
             self.embedder,
             self.mtp_heads,
@@ -527,9 +863,147 @@ class RecursiveSLM(nn.Module):
             mtp_weight=mtp_weight,
             chunk_tokens=chunk_tokens,
             use_checkpoint=self.training,
+            ntp_ref_nll=ntp_ref_nll,
+            mtp_ref_nll=mtp_ref_nll,
+            ntp_weight_floor=ntp_weight_floor,
+            mtp_weight_floor=mtp_weight_floor,
         )
-        metrics["num_loops"] = float(loops_run)
-        return loss, metrics
+        total_loss = main_loss
+
+        # P4a: Loop-wise deep supervision at r_mid >= 2 (NTP-only for low overhead).
+        if h_mid is not None and deep_sup_weight > 0.0:
+
+            def _coda_norm(h_in: torch.Tensor) -> torch.Tensor:
+                o_m, _, _ = self.coda(
+                    h_in,
+                    self.rope,
+                    attn_mask=add_mask,
+                    is_causal=(add_mask is None),
+                    use_cache=False,
+                )
+                return self.final_norm(o_m)
+
+            hidden_mid = checkpoint(_coda_norm, h_mid, use_reentrant=False) if self.training else _coda_norm(h_mid)
+            mid_loss, _ = checkpointed_mtp_ce_loss(
+                hidden_mid,
+                self.embedder,
+                self.mtp_heads,
+                ntp_labels,
+                mtp_labels=None,
+                mtp_weight=0.0,
+                chunk_tokens=chunk_tokens,
+                use_checkpoint=self.training,
+                ntp_ref_nll=ntp_ref_nll,
+                ntp_weight_floor=ntp_weight_floor,
+            )
+            w_ds = min(max(deep_sup_weight, 0.0), 0.5)
+            total_loss = (1.0 - w_ds) * total_loss + w_ds * mid_loss
+            metrics["deep_sup_loss"] = float(mid_loss.detach().item())
+
+        # P4b: Pre-Coda <reg_0..1> JEPA predicting detached Prelude suffix latent (keeping <reg_2..3> sharp for NTP).
+        if (
+            self.jepa_pred is not None
+            and jepa_weight > 0.0
+            and prefix_len is not None
+            and prefix_len + self.cfg.num_register_slots < input_ids.shape[1]
+        ):
+            reg_count = min(2, max(1, self.cfg.num_register_slots - 2)) if self.cfg.num_register_slots >= 4 else 1
+            h_reg = h_core_final[:, prefix_len : prefix_len + reg_count, :].mean(dim=1)
+            suffix_start = prefix_len + self.cfg.num_register_slots
+            suffix_end = min(input_ids.shape[1], suffix_start + 32)
+            z_tgt = x_pre[:, suffix_start:suffix_end, :].detach().float().mean(dim=1)
+            z_hat = self.jepa_pred(h_reg.float())
+            cos_loss = (1.0 - F.cosine_similarity(z_hat, z_tgt, dim=-1)).mean()
+            var_loss = (
+                F.relu(1.0 - z_hat.std(dim=0, unbiased=False)).mean()
+                if z_hat.shape[0] >= 2
+                else torch.zeros((), device=z_hat.device, dtype=torch.float32)
+            )
+            jepa_loss = cos_loss + 0.05 * var_loss
+            total_loss = total_loss + jepa_weight * jepa_loss
+            metrics["jepa_loss"] = float(jepa_loss.detach().item())
+
+        # Optional deep-loop fixed-point contraction (strictly gated to r_max >= 6).
+        if h_prev_last is not None and fixed_point_weight > 0.0:
+            fp_loss = (1.0 - F.cosine_similarity(h_core_final.float(), h_prev_last.detach().float(), dim=-1)).mean()
+            total_loss = total_loss + fixed_point_weight * fp_loss
+            metrics["fixed_point_loss"] = float(fp_loss.detach().item())
+
+        # P1 Sleep / Memory-Copy InfoNCE dense key alignment when target_pos_ep_idx is supplied.
+        # Align h_core_final (Loops 2..R), x_pre[:, q_pos, :] (Loop-0 cross-attention), and the
+        # trailing Prelude prompt pool (exact match to encode_query_vector dense retrieval).
+        if (
+            infonce_weight > 0.0
+            and enc_mem is not None
+            and mem_batch is not None
+            and mem_batch.target_pos_ep_idx is not None
+        ):
+            q_pos = (
+                min(input_ids.shape[1] - 1, prefix_len + self.cfg.num_register_slots - 1)
+                if prefix_len is not None
+                else (input_ids.shape[1] - 1)
+            )
+            nce_core = self.compute_mem_infonce_loss(
+                h_core_final[:, q_pos, :],
+                enc_mem.k_ep_live,
+                mem_batch.target_pos_ep_idx,
+            )
+            pre_end = (
+                min(input_ids.shape[1], prefix_len)
+                if (prefix_len is not None and prefix_len > 0)
+                else (q_pos + 1)
+            )
+            pre_start = max(0, pre_end - 16)
+            x_pre_pool = x_pre[:, pre_start:pre_end, :].mean(dim=1)
+            nce_pre_pool = self.compute_mem_infonce_loss(
+                x_pre_pool,
+                enc_mem.k_ep_live,
+                mem_batch.target_pos_ep_idx,
+            )
+            nce_pre_qpos = self.compute_mem_infonce_loss(
+                x_pre[:, q_pos, :],
+                enc_mem.k_ep_live,
+                mem_batch.target_pos_ep_idx,
+            )
+            nce_loss = 0.50 * nce_core + 0.25 * nce_pre_pool + 0.25 * nce_pre_qpos
+            total_loss = total_loss + infonce_weight * nce_loss
+            metrics["infonce_loss"] = float(nce_loss.detach().item())
+            metrics["infonce_pre_loss"] = float((0.5 * nce_pre_pool + 0.5 * nce_pre_qpos).detach().item())
+
+        metrics["num_loops"] = float(r_max)
+        metrics["loss"] = float(total_loss.detach().item())
+        return total_loss, metrics
+
+
+class _DepthAttnGraphBuffer:
+    """Fixed-shape ring buffer for Loop-AttnRes inside inference CUDA Graph buckets."""
+
+    def __init__(
+        self, model: RecursiveSLM, batch_size: int, seq_len: int, device: torch.device, dtype: torch.dtype
+    ) -> None:
+        w = model.cfg.loop_attn_res_window
+        self.window = w
+        self.states = torch.zeros((batch_size, seq_len, 1 + w, model.cfg.d_model), device=device, dtype=dtype)
+        self.mask = torch.full((1 + w,), float("-inf"), device=device, dtype=torch.float32)
+        # Keep slots 0..1 unmasked during CUDA graph warmup/capture so softmax never hits all -inf.
+        self.mask[:2].zero_()
+
+    def compute_h_in(self, model: RecursiveSLM) -> torch.Tensor:
+        assert model.depth_norm is not None and model.w_depth_q is not None
+        return _depth_attn_mix(self.states, model.depth_norm, model.w_depth_q, mask_add=self.mask)
+
+    def init_after_loop1(self, x_pre: torch.Tensor, h_out1: torch.Tensor) -> None:
+        self.states[:, :, 0, :].copy_(x_pre)
+        self.states[:, :, 1, :].copy_(h_out1)
+        self.mask[:2].zero_()
+        if self.window > 1:
+            self.mask[2:].fill_(float("-inf"))
+
+    def push_state(self, h_out: torch.Tensor, loop_completed_idx: int) -> None:
+        slot = 1 + ((loop_completed_idx - 1) % self.window)
+        self.states[:, :, slot, :].copy_(h_out)
+        if loop_completed_idx <= self.window:
+            self.mask[slot] = 0.0
 
 
 class CUDAGraphCoreRunner:
@@ -560,8 +1034,10 @@ class CUDAGraphCoreRunner:
         self._h_in = torch.empty((1, seq_len, d), device=self.device, dtype=dtype)
         self._x_pre = torch.empty((1, seq_len, d), device=self.device, dtype=dtype)
         self._v0 = torch.empty((1, n_kv, seq_len, dh), device=self.device, dtype=dtype)
+        self._depth_buf = (
+            _DepthAttnGraphBuffer(model, 1, seq_len, self.device, dtype) if model.cfg.use_loop_attn_res else None
+        )
 
-        # Warmup on side stream before capture
         stream = torch.cuda.Stream(device=self.device)
         stream.wait_stream(torch.cuda.current_stream(self.device))
         with torch.cuda.stream(stream), torch.no_grad():
@@ -583,6 +1059,19 @@ class CUDAGraphCoreRunner:
         return out
 
     def _step_loop_n(self) -> torch.Tensor:
+        if self._depth_buf is not None:
+            h_in = self._depth_buf.compute_h_in(self.model)
+            alpha = self.model.value_residual_alpha(h_in.dtype)
+            out, _, _ = self.model.core(
+                h_in,
+                self.model.rope,
+                attn_mask=None,
+                is_causal=True,
+                use_entry_lora=False,
+                v0=self._v0,
+                v0_alpha=alpha,
+            )
+            return out
         out, _ = self.model._core_loop_step(self._h_in, self._x_pre, self._v0, None, loop_idx=1)
         return out
 
@@ -594,14 +1083,18 @@ class CUDAGraphCoreRunner:
         self._v0.copy_(v0.to(self.dtype))
         self._g_loop1.replay()
         self._h_in.copy_(self._h_out1)
-        for _ in range(1, num_loops):
+        if self._depth_buf is not None:
+            self._depth_buf.init_after_loop1(self._x_pre, self._h_out1)
+        for r in range(1, num_loops):
             self._g_loop_n.replay()
             self._h_in.copy_(self._h_out_n)
+            if self._depth_buf is not None:
+                self._depth_buf.push_state(self._h_out_n, r + 1)
         return self._h_in.clone()
 
 
 class _PrefillGraphBucket:
-    """Captured BS=1 CUDA Graph bucket for Prefix-LM/causal Looped Core prefill with KV cache & optional M2 [MEM]."""
+    """Captured BS=1 CUDA Graph bucket for Prefix-LM/causal Looped Core prefill with KV cache & optional [MEM]."""
 
     def __init__(
         self,
@@ -620,10 +1113,24 @@ class _PrefillGraphBucket:
         self.device = next(model.parameters()).device
 
         cfg = model.cfg
+        self.with_canon = cfg.use_canon_layers
+        self.canon_k = cfg.canon_kernel_size
         self._x_pre = torch.empty((1, seq_len, cfg.d_model), device=self.device, dtype=dtype)
         self._h_in = torch.empty((1, seq_len, cfg.d_model), device=self.device, dtype=dtype)
         self._v0 = torch.empty((1, cfg.n_kv_heads, seq_len, cfg.head_dim), device=self.device, dtype=dtype)
         self._add_mask = torch.zeros((1, 1, seq_len, seq_len), device=self.device, dtype=dtype)
+        self._depth_buf = (
+            _DepthAttnGraphBuffer(model, 1, seq_len, self.device, dtype) if cfg.use_loop_attn_res else None
+        )
+
+        if self.with_canon and self.canon_k > 1:
+            self._conv_offsets: torch.Tensor | None = torch.arange(
+                self.canon_k - 1, device=self.device, dtype=torch.long
+            )
+            self._conv_end_pos: torch.Tensor | None = self._conv_offsets.clone() + seq_len
+        else:
+            self._conv_offsets = None
+            self._conv_end_pos = None
 
         if with_mem:
             self._k_mem_entry = torch.zeros(
@@ -648,8 +1155,6 @@ class _PrefillGraphBucket:
             self._k_tok = None
             self._tok_valid = None
 
-        # Disable autocast during graph capture so PyTorch never bakes ephemeral autocast-cache
-        # weight pointers into the captured graph; static buffers already carry `self.dtype`.
         torch.cuda.synchronize(self.device)
         no_amp = torch.amp.autocast("cuda", enabled=False)
         stream = torch.cuda.Stream(device=self.device)
@@ -663,16 +1168,20 @@ class _PrefillGraphBucket:
 
         self._g_loop1 = torch.cuda.CUDAGraph()
         with torch.cuda.graph(self._g_loop1), torch.no_grad(), no_amp:
-            self._h_out1, self._k_out1, self._v_out1 = self._step(loop_idx=0)
+            self._h_out1, self._k_out1, self._v_out1, self._ca_out1, self._cc_out1 = self._step(loop_idx=0)
 
         self._g_loop_n = torch.cuda.CUDAGraph()
         with torch.cuda.graph(self._g_loop_n), torch.no_grad(), no_amp:
-            self._h_out_n, self._k_out_n, self._v_out_n = self._step(loop_idx=1)
+            self._h_out_n, self._k_out_n, self._v_out_n, self._ca_out_n, self._cc_out_n = self._step(loop_idx=1)
         torch.cuda.synchronize(self.device)
 
-    def _step(self, *, loop_idx: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    def _step(
+        self, *, loop_idx: int
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor | None, torch.Tensor | None]:
         if loop_idx == 0:
             h_in = self._x_pre
+        elif self._depth_buf is not None:
+            h_in = self._depth_buf.compute_h_in(self.model)
         else:
             beta = self.model.contractive_beta(self._h_in.dtype).view(1, 1, -1)
             h_in = (1.0 - beta) * self._h_in + beta * self._x_pre
@@ -693,7 +1202,7 @@ class _PrefillGraphBucket:
             mem_kv_bias = (k_m, v_m, bias, self.seq_len)
 
         alpha = self.model.value_residual_alpha(h_in.dtype)
-        h_out, _, present = self.model.core(
+        h_out, _, present, present_conv = self.model.core.forward_cached(
             h_in,
             self.model.rope,
             attn_mask=self._add_mask,
@@ -704,9 +1213,12 @@ class _PrefillGraphBucket:
             past_kv=None,
             use_cache=True,
             mem_kv_bias=mem_kv_bias,
+            conv_end_pos=self._conv_end_pos,
         )
         assert present is not None
-        return h_out, present[0], present[1]
+        ca = present_conv[0] if present_conv is not None else None
+        cc = present_conv[1] if present_conv is not None else None
+        return h_out, present[0], present[1], ca, cc
 
     @torch.no_grad()
     def run(
@@ -720,10 +1232,19 @@ class _PrefillGraphBucket:
         r_min: int | None = None,
         active_pos: int = -1,
         enc_mem: EncodedEpisodicMemory | None = None,
-    ) -> tuple[torch.Tensor, list[tuple[torch.Tensor, torch.Tensor]], int]:
+        conv_end_pos: int | None = None,
+    ) -> tuple[
+        torch.Tensor,
+        list[tuple[torch.Tensor, torch.Tensor]],
+        list[tuple[torch.Tensor, torch.Tensor]] | None,
+        int,
+    ]:
         self._x_pre.copy_(x_pre.to(self.dtype))
         self._v0.copy_(v0.to(self.dtype))
         self._add_mask.copy_(add_mask.to(self.dtype))
+        if self._conv_end_pos is not None and self._conv_offsets is not None:
+            eff_pos = self.seq_len if conv_end_pos is None else conv_end_pos
+            torch.add(self._conv_offsets, eff_pos, out=self._conv_end_pos)
         if self.with_mem:
             assert (
                 enc_mem is not None
@@ -745,30 +1266,39 @@ class _PrefillGraphBucket:
 
         min_loops = r_min if r_min is not None else self.model.cfg.r_eval_min
         core_kvs: list[tuple[torch.Tensor, torch.Tensor]] = []
+        core_convs: list[tuple[torch.Tensor, torch.Tensor]] | None = [] if self.with_canon else None
 
         prev_active = self._x_pre[:, active_pos, :].clone() if adaptive_eps is not None else None
         self._g_loop1.replay()
         core_kvs.append((self._k_out1.clone(), self._v_out1.clone()))
+        if core_convs is not None and self._ca_out1 is not None and self._cc_out1 is not None:
+            core_convs.append((self._ca_out1.clone(), self._cc_out1.clone()))
         self._h_in.copy_(self._h_out1)
+        if self._depth_buf is not None:
+            self._depth_buf.init_after_loop1(self._x_pre, self._h_out1)
         loops_run = 1
 
         if adaptive_eps is not None and loops_run >= min_loops and prev_active is not None:
             cos_sim = F.cosine_similarity(self._h_in[:, active_pos, :].float(), prev_active.float(), dim=-1)
             if bool(torch.all((1.0 - cos_sim) < adaptive_eps).item()):
-                return self._h_in.clone(), core_kvs, loops_run
+                return self._h_in.clone(), core_kvs, core_convs, loops_run
 
-        for _ in range(1, num_loops):
+        for r in range(1, num_loops):
             prev_active = self._h_in[:, active_pos, :].clone() if adaptive_eps is not None else None
             self._g_loop_n.replay()
             core_kvs.append((self._k_out_n.clone(), self._v_out_n.clone()))
+            if core_convs is not None and self._ca_out_n is not None and self._cc_out_n is not None:
+                core_convs.append((self._ca_out_n.clone(), self._cc_out_n.clone()))
             self._h_in.copy_(self._h_out_n)
+            if self._depth_buf is not None:
+                self._depth_buf.push_state(self._h_out_n, r + 1)
             loops_run += 1
             if adaptive_eps is not None and loops_run >= min_loops and prev_active is not None:
                 cos_sim = F.cosine_similarity(self._h_in[:, active_pos, :].float(), prev_active.float(), dim=-1)
                 if bool(torch.all((1.0 - cos_sim) < adaptive_eps).item()):
                     break
 
-        return self._h_in.clone(), core_kvs, loops_run
+        return self._h_in.clone(), core_kvs, core_convs, loops_run
 
 
 class _TailGraphBucket:
@@ -795,14 +1325,31 @@ class _TailGraphBucket:
         self.device = next(model.parameters()).device
 
         cfg = model.cfg
+        self.with_canon = cfg.use_canon_layers
+        rotary_half = model.rope.rotary_dim // 2
         self._x_pre = torch.empty((batch_size, tail_len, cfg.d_model), device=self.device, dtype=dtype)
         self._h_in = torch.empty((batch_size, tail_len, cfg.d_model), device=self.device, dtype=dtype)
         self._v0 = torch.empty((batch_size, cfg.n_kv_heads, tail_len, cfg.head_dim), device=self.device, dtype=dtype)
         self._past_k = torch.zeros((1, cfg.n_kv_heads, cache_len, cfg.head_dim), device=self.device, dtype=dtype)
         self._past_v = torch.zeros((1, cfg.n_kv_heads, cache_len, cfg.head_dim), device=self.device, dtype=dtype)
         self._add_mask = torch.zeros((1, 1, tail_len, cache_len + tail_len), device=self.device, dtype=dtype)
-        self._cos = torch.ones((tail_len, cfg.head_dim // 2), device=self.device, dtype=dtype)
-        self._sin = torch.zeros((tail_len, cfg.head_dim // 2), device=self.device, dtype=dtype)
+        self._cos = torch.ones((tail_len, rotary_half), device=self.device, dtype=dtype)
+        self._sin = torch.zeros((tail_len, rotary_half), device=self.device, dtype=dtype)
+        self._depth_buf = (
+            _DepthAttnGraphBuffer(model, batch_size, tail_len, self.device, dtype) if cfg.use_loop_attn_res else None
+        )
+
+        if self.with_canon:
+            conv_w = max(0, cfg.canon_kernel_size - 1)
+            self._past_conv_a: torch.Tensor | None = torch.zeros(
+                (1, cfg.d_model, conv_w), device=self.device, dtype=dtype
+            )
+            self._past_conv_c: torch.Tensor | None = torch.zeros(
+                (1, cfg.d_model, conv_w), device=self.device, dtype=dtype
+            )
+        else:
+            self._past_conv_a = None
+            self._past_conv_c = None
 
         if with_mem:
             self._k_mem_entry = torch.zeros(
@@ -827,7 +1374,6 @@ class _TailGraphBucket:
             self._k_tok = None
             self._tok_valid = None
 
-        # Disable autocast during graph capture (static buffers already carry `self.dtype`).
         torch.cuda.synchronize(self.device)
         no_amp = torch.amp.autocast("cuda", enabled=False)
         stream = torch.cuda.Stream(device=self.device)
@@ -851,6 +1397,8 @@ class _TailGraphBucket:
     def _step(self, *, loop_idx: int) -> torch.Tensor:
         if loop_idx == 0:
             h_in = self._x_pre
+        elif self._depth_buf is not None:
+            h_in = self._depth_buf.compute_h_in(self.model)
         else:
             beta = self.model.contractive_beta(self._h_in.dtype).view(1, 1, -1)
             h_in = (1.0 - beta) * self._h_in + beta * self._x_pre
@@ -875,6 +1423,14 @@ class _TailGraphBucket:
             self._past_k.expand(self.batch_size, -1, -1, -1),
             self._past_v.expand(self.batch_size, -1, -1, -1),
         )
+        past_conv = (
+            (
+                self._past_conv_a.expand(self.batch_size, -1, -1),
+                self._past_conv_c.expand(self.batch_size, -1, -1),
+            )
+            if (self._past_conv_a is not None and self._past_conv_c is not None)
+            else None
+        )
         h_out, _, _ = self.model.core(
             h_in,
             self.model.rope,
@@ -884,6 +1440,7 @@ class _TailGraphBucket:
             v0=self._v0,
             v0_alpha=alpha,
             past_kv=past_kv,
+            past_conv=past_conv,
             use_cache=False,
             mem_kv_bias=mem_kv_bias,
             rope_cos_sin=(self._cos, self._sin),
@@ -902,6 +1459,7 @@ class _TailGraphBucket:
         *,
         num_loops: int,
         enc_mem: EncodedEpisodicMemory | None = None,
+        core_convs: list[tuple[torch.Tensor, torch.Tensor]] | None = None,
     ) -> torch.Tensor:
         self._x_pre.copy_(x_pre.to(self.dtype))
         self._v0.copy_(v0.to(self.dtype))
@@ -929,20 +1487,30 @@ class _TailGraphBucket:
 
         self._past_k.copy_(core_kvs[0][0].to(self.dtype))
         self._past_v.copy_(core_kvs[0][1].to(self.dtype))
+        if self._past_conv_a is not None and self._past_conv_c is not None and core_convs is not None:
+            self._past_conv_a.copy_(core_convs[0][0].to(self.dtype))
+            self._past_conv_c.copy_(core_convs[0][1].to(self.dtype))
         self._g_loop1.replay()
         self._h_in.copy_(self._h_out1)
+        if self._depth_buf is not None:
+            self._depth_buf.init_after_loop1(self._x_pre, self._h_out1)
 
         for r in range(1, num_loops):
             self._past_k.copy_(core_kvs[r][0].to(self.dtype))
             self._past_v.copy_(core_kvs[r][1].to(self.dtype))
+            if self._past_conv_a is not None and self._past_conv_c is not None and core_convs is not None:
+                self._past_conv_a.copy_(core_convs[r][0].to(self.dtype))
+                self._past_conv_c.copy_(core_convs[r][1].to(self.dtype))
             self._g_loop_n.replay()
             self._h_in.copy_(self._h_out_n)
+            if self._depth_buf is not None:
+                self._depth_buf.push_state(self._h_out_n, r + 1)
 
         return self._h_in.clone()
 
 
 class CUDAGraphEvalRunner:
-    """Lazy fixed-bucket CUDA Graph manager for fast M1/M2 evaluation (Prefix-LM, KV cache, M2 [MEM])."""
+    """Lazy fixed-bucket CUDA Graph manager for fast M1/M2/M3 evaluation (Prefix-LM, KV cache, [MEM])."""
 
     PREFILL_BUCKETS: tuple[int, ...] = (128, 256, 512, 1024)
     TAIL_BATCH_BUCKETS: tuple[int, ...] = (4, 8)

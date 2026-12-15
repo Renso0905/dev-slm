@@ -15,11 +15,10 @@ from typing import Any
 
 import torch
 
-from dev_slm.eval.torch_backend import TorchSlmEvalBackend
+from dev_slm.eval.torch_backend import TorchSlmEvalBackend, load_checkpoint_model
 from dev_slm.memory import TokenIdEpisodicStore
 from dev_slm.model import DenseBaselineLM, RecursiveSLM
 from dev_slm.tokenizer import DevelopmentalTokenizer
-from dev_slm.train.trainer import build_model_from_tier
 
 _INDEX_HTML_PATH = Path(__file__).with_name("index.html")
 
@@ -56,13 +55,52 @@ class WorkbenchRegistry:
             return latest_p, "latest"
         return None, None
 
-    def _resolve_tokenizer_path(self, run_id: str) -> Path | None:
-        # Match corpus hint (e.g. *_500m -> dev500m, *_50m -> dev50m), else pick newest tokenizer.json.
+    def _resolve_tokenizer_path(self, run_id: str, summary: dict[str, Any] | None = None) -> Path | None:
+        # 1. Exact metadata recorded in train_summary.json (prevents V=4096/V=8192 mismatch).
+        if summary is None:
+            sp = self.runs_dir / run_id / "train_summary.json"
+            if sp.exists():
+                try:
+                    summary = json.loads(sp.read_text(encoding="utf-8"))
+                except Exception:
+                    summary = None
+        if isinstance(summary, dict):
+            cfg_dict = summary.get("config") or {}
+            raw_sdir = cfg_dict.get("shards_dir") if isinstance(cfg_dict, dict) else None
+            if raw_sdir:
+                raw_path = Path(raw_sdir)
+                cand = raw_path / "tokenizer.json"
+                if not cand.is_absolute():
+                    for base in (self.runs_dir.parent, self.shards_dir.parent, Path.cwd()):
+                        rel_cand = base / cand
+                        if rel_cand.exists():
+                            return rel_cand
+                    by_name = self.shards_dir / raw_path.name / "tokenizer.json"
+                    if by_name.exists():
+                        return by_name
+                elif cand.exists():
+                    return cand
+
+        # 2. Match explicit version/vocab tags (v3/v8k/v2) before generic corpus size hints.
         run_lower = run_id.lower()
         candidates: list[Path] = []
         if self.shards_dir.exists():
             for p in sorted(self.shards_dir.glob("*/tokenizer.json")):
                 candidates.append(p)
+        expected_v = summary.get("vocab_size") if isinstance(summary, dict) else None
+        if expected_v is not None:
+            for p in reversed(candidates):
+                try:
+                    v_cand = DevelopmentalTokenizer.load(p).vocab_size
+                    if v_cand == int(expected_v):
+                        return p
+                except Exception:
+                    continue
+        for ver_tag in ("v3", "v8k", "v2"):
+            if ver_tag in run_lower:
+                for p in reversed(candidates):
+                    if ver_tag in p.parent.name.lower() or (ver_tag == "v8k" and "v3" in p.parent.name.lower()):
+                        return p
         for token_tag, shard_hint in (("500m", "dev500m"), ("50m", "dev50m"), ("1b", "dev1b"), ("2b", "dev2b")):
             if token_tag in run_lower:
                 for p in candidates:
@@ -70,21 +108,46 @@ class WorkbenchRegistry:
                         return p
         return candidates[-1] if candidates else None
 
-    def _resolve_default_store(self, run_id: str, arch: str | None) -> str | None:
-        if arch != "m2" or not self.stores_dir.exists():
+    def _resolve_default_store(
+        self, run_id: str, arch: str | None, summary: dict[str, Any] | None = None
+    ) -> str | None:
+        if arch not in ("m2", "m3") or not self.stores_dir.exists():
             return None
         stores = [
             p.name for p in sorted(self.stores_dir.iterdir()) if p.is_dir() and (p / "episodic_store.json").exists()
         ]
         if not stores:
             return None
+        if summary is None:
+            sp = self.runs_dir / run_id / "train_summary.json"
+            if sp.exists():
+                try:
+                    summary = json.loads(sp.read_text(encoding="utf-8"))
+                except Exception:
+                    summary = None
+        if isinstance(summary, dict):
+            cfg_dict = summary.get("config") or {}
+            raw_store = cfg_dict.get("store_dir") if isinstance(cfg_dict, dict) else None
+            if raw_store:
+                s_name = Path(raw_store).name
+                if s_name in stores:
+                    return s_name
         run_lower = run_id.lower()
-        # Prefer model-specific refreshed store (e.g. dev500m_store_m2_2m -> m2_2m_500m).
+        for ver_tag in ("v3", "v8k"):
+            if ver_tag in run_lower:
+                for s in reversed(stores):
+                    if "v3" in s.lower() or "v8k" in s.lower():
+                        return s
+        # Prefer model-specific refreshed store (e.g. dev500m_store_m2_2m -> m2_2m_500m) or v2 store for m3.
         for s in stores:
             s_low = s.lower()
             tier_match = any(t in run_lower and t in s_low for t in ("2m", "5m", "10m"))
             if "500m" in run_lower and "500m" in s_low and tier_match:
                 return s
+        if arch == "m3":
+            for s in stores:
+                if "v2" in s.lower():
+                    return s
         for tag in ("500m", "50m"):
             if tag in run_lower:
                 for s in stores:
@@ -174,14 +237,15 @@ class WorkbenchRegistry:
             self._tok_cache[key] = tok
         return tok
 
-    def _get_store(self, store_id: str) -> TokenIdEpisodicStore:
+    def _get_store(self, store_id: str, *, keys_path: Path | None = None) -> TokenIdEpisodicStore:
         store_path = self.stores_dir / store_id
         if not (store_path / "episodic_store.json").exists():
             raise FileNotFoundError(f"Episodic store not found: {store_id}")
-        key = str(store_path)
+        eff_keys = keys_path if (keys_path is not None and keys_path.exists()) else None
+        key = f"{store_path}|{eff_keys or ''}"
         st = self._store_cache.get(key)
         if st is None:
-            st = TokenIdEpisodicStore.load(store_path)
+            st = TokenIdEpisodicStore.load(store_path, keys_path=eff_keys)
             self._store_cache[key] = st
         return st
 
@@ -198,13 +262,9 @@ class WorkbenchRegistry:
             self._model_cache.move_to_end(cache_key)
             return cached[0], cached[1], cached[2]
 
-        dev = torch.device(device_str)
-        ckpt = torch.load(ckpt_path, map_location=dev, weights_only=False)
+        model, ckpt = load_checkpoint_model(ckpt_path, device=device_str)
         arch = str(ckpt["arch"])
         tier = str(ckpt["tier"])
-        model = build_model_from_tier(arch, tier).to(dev)
-        model.load_state_dict(ckpt["model_state_dict"])
-        model.eval()
 
         self._model_cache[cache_key] = (model, arch, tier, mtime)
         self._model_cache.move_to_end(cache_key)
@@ -250,10 +310,14 @@ class WorkbenchRegistry:
                     tok = self._get_tokenizer(run_id)
                     store: TokenIdEpisodicStore | None = None
                     store_name: str | None = None
-                    if arch == "m2" and use_memory:
+                    if arch in ("m2", "m3") and use_memory:
                         store_name = store_override or self._resolve_default_store(run_id, arch)
                         if store_name:
-                            store = self._get_store(store_name)
+                            run_keys = self.runs_dir / run_id / "episodic_keys.npz"
+                            store = self._get_store(
+                                store_name,
+                                keys_path=run_keys if (store_override is None and run_keys.exists()) else None,
+                            )
 
                     backend = TorchSlmEvalBackend(
                         model,

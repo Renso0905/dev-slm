@@ -14,8 +14,10 @@ from tokenizers.pre_tokenizers import Split
 from tokenizers.trainers import BpeTrainer
 
 from dev_slm.tokenizer.pretokenizer import (
+    CAPS_TOKEN,
     CONTROL_TOKENS,
     ONSET_MARKER,
+    PINNED_EXTRA_DELIMITERS,
     PINNED_ONSET_LETTERS,
     PINNED_ONSET_SYMBOLS,
     detokenize_pieces,
@@ -28,17 +30,32 @@ _BYTE_TOKENS: tuple[str, ...] = tuple(f"<0x{b:02X}>" for b in range(256))
 
 
 def _required_pinned_merges() -> list[tuple[str, str]]:
-    """Return ordered BPE merge pairs required to materialize all 10 symbols + 52 letters."""
+    """Return ordered BPE merge pairs required to materialize all pinned symbols, letters, and delimiters."""
     merges: list[tuple[str, str]] = []
     seen: set[tuple[str, str]] = set()
+
+    def _add(pair: tuple[str, str]) -> None:
+        if pair not in seen:
+            seen.add(pair)
+            merges.append(pair)
+
     for target in (*PINNED_ONSET_SYMBOLS, *PINNED_ONSET_LETTERS):
         cur = target[0]
         for ch in target[1:]:
-            pair = (cur, ch)
-            if pair not in seen:
-                seen.add(pair)
-                merges.append(pair)
+            _add((cur, ch))
             cur = cur + ch
+
+    # Exact BPE merge dependencies for messy delimiters & multi-space runs:
+    # BPE applies (' ', ' ') first across '    ' -> ['  ', '  '], so '    ' requires ('  ', '  ').
+    for delim in PINNED_EXTRA_DELIMITERS:
+        if delim == "    ":
+            _add((" ", " "))
+            _add(("  ", "  "))
+        else:
+            cur = delim[0]
+            for ch in delim[1:]:
+                _add((cur, ch))
+                cur = cur + ch
     return merges
 
 
@@ -105,12 +122,22 @@ def _ensure_pinned_merges(tok: Tokenizer, *, vocab_size: int, initial_alphabet: 
 
 
 class DevelopmentalTokenizer:
-    """Onset-invariant V=4096 BPE + ByteFallback tokenizer for dev-slm."""
+    """Onset-invariant BPE + ByteFallback tokenizer for dev-slm (supports V=4096 / V=8192 + `<caps>`)."""
 
     def __init__(self, backend: Tokenizer) -> None:
         self._tok = backend
+        self._caps_id: int | None = self._tok.token_to_id(CAPS_TOKEN)
+        self._use_caps_shift: bool = self._caps_id is not None
+        # Include legacy "<ctrl_11>" so old V=4096 tokenizers still skip ID 11 cleanly on decode.
+        control_names = (*CONTROL_TOKENS, "<ctrl_11>")
         self._control_id_set = frozenset(
-            tid for tok in CONTROL_TOKENS if (tid := self._tok.token_to_id(tok)) is not None
+            tid for tok in control_names if (tid := self._tok.token_to_id(tok)) is not None
+        )
+        # Never strip `<caps>` during decode(..., skip_special_tokens=True) so detokenize_pieces restores casing.
+        self._skip_control_id_set = (
+            self._control_id_set - frozenset((self._caps_id,))
+            if self._caps_id is not None
+            else self._control_id_set
         )
 
     @classmethod
@@ -125,8 +152,21 @@ class DevelopmentalTokenizer:
         backend = Tokenizer(BPE(byte_fallback=True))
         backend.pre_tokenizer = Split(_PIECE_SENTINEL, behavior="removed")
 
+        # Omit unused control whitespace (\t, \r, \x0b, \x0c) already covered by ByteFallback.
         initial_alphabet = list(
-            dict.fromkeys([ONSET_MARKER, "\n", " ", "·", "⊃", "⊂", *list(string.printable)])
+            dict.fromkeys(
+                [
+                    ONSET_MARKER,
+                    "\n",
+                    " ",
+                    "·",
+                    "⊃",
+                    "⊂",
+                    *list(string.digits),
+                    *list(string.ascii_letters),
+                    *list(string.punctuation),
+                ]
+            )
         )
         trainer = BpeTrainer(
             vocab_size=vocab_size,
@@ -134,8 +174,14 @@ class DevelopmentalTokenizer:
             special_tokens=[*CONTROL_TOKENS, *_BYTE_TOKENS],
             initial_alphabet=initial_alphabet,
         )
+        # Strip CAPS_TOKEN from BPE training stream (already registered via special_tokens) so
+        # BpeTrainer never splits "<caps>" into phantom character merges like ["<", "c"] / ["aps", ">"].
         backend.train_from_iterator(
-            (_PIECE_SENTINEL.join(pretokenize_pieces(t)) for t in texts if t),
+            (
+                _PIECE_SENTINEL.join(p for p in pretokenize_pieces(t, use_caps_shift=True) if p != CAPS_TOKEN)
+                for t in texts
+                if t
+            ),
             trainer=trainer,
         )
         backend = _ensure_pinned_merges(backend, vocab_size=vocab_size, initial_alphabet=initial_alphabet)
@@ -191,8 +237,12 @@ class DevelopmentalTokenizer:
         candidates = (".", "?", "!", "\n")
         return tuple(tid for tok in candidates if (tid := self._tok.token_to_id(tok)) is not None)
 
+    @property
+    def uses_caps_shift(self) -> bool:
+        return self._use_caps_shift
+
     def encode(self, text: str, *, add_bos: bool = False, add_eos: bool = False) -> list[int]:
-        pieces = pretokenize_pieces(text)
+        pieces = pretokenize_pieces(text, use_caps_shift=self._use_caps_shift)
         ids = self._tok.encode(_PIECE_SENTINEL.join(pieces)).ids if pieces else []
         if add_bos:
             ids = [self.bos_id, *ids]
@@ -201,7 +251,7 @@ class DevelopmentalTokenizer:
         return ids
 
     def encode_batch(self, texts: Sequence[str], *, add_bos: bool = False, add_eos: bool = False) -> list[list[int]]:
-        joined = [_PIECE_SENTINEL.join(pretokenize_pieces(t)) for t in texts]
+        joined = [_PIECE_SENTINEL.join(pretokenize_pieces(t, use_caps_shift=self._use_caps_shift)) for t in texts]
         encs = self._tok.encode_batch(joined)
         out: list[list[int]] = []
         for enc in encs:
@@ -214,11 +264,15 @@ class DevelopmentalTokenizer:
         return out
 
     def encode_word(self, word_or_symbol: str) -> tuple[int, ...]:
-        """Encode an isolated word/symbol (stripping leading whitespace/newline tokens if passed)."""
-        pieces = pretokenize_pieces(word_or_symbol)
+        """Encode an isolated word/symbol/compound (stripping leading whitespace/newline tokens if passed)."""
+        pieces = pretokenize_pieces(word_or_symbol, use_caps_shift=self._use_caps_shift)
+        while pieces and pieces[0].isspace():
+            pieces.pop(0)
+        while pieces and pieces[-1].isspace():
+            pieces.pop()
         if not pieces:
             return ()
-        return tuple(self._tok.encode(pieces[-1]).ids)
+        return tuple(self._tok.encode(_PIECE_SENTINEL.join(pieces)).ids)
 
     def decode(self, ids: Sequence[int], *, skip_special_tokens: bool = True) -> str:
         """Decode token IDs back into UTF-8 text with byte-fallback and onset reconstruction."""
@@ -231,7 +285,10 @@ class DevelopmentalTokenizer:
                 byte_buf.clear()
 
         for tid in ids:
-            if skip_special_tokens and tid in self._control_id_set:
+            if skip_special_tokens and tid in self._skip_control_id_set:
+                # Prevent a dangling <caps> before a skipped control token (e.g. <eos>) from bleeding over.
+                if pieces and pieces[-1] == CAPS_TOKEN:
+                    pieces.pop()
                 continue
             tok = self._tok.id_to_token(int(tid))
             if tok is None:

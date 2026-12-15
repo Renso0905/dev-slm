@@ -23,17 +23,19 @@ from dev_slm.tokenizer import DevelopmentalTokenizer
 
 @dataclass(frozen=True)
 class TeachAdaptConfig:
-    lora_rank: int = 8
-    lora_alpha: float = 8.0
-    steps: int = 60
+    lora_rank: int = 4
+    lora_alpha: float = 4.0
+    steps: int = 30
     batch_size: int = 8
-    lr: float = 3e-4
+    lr: float = 1.5e-4
     min_lr_ratio: float = 0.1
-    warmup_frac: float = 0.1
-    weight_decay: float = 0.05
+    warmup_frac: float = 0.15
+    weight_decay: float = 0.10
+    label_smoothing: float = 0.10
+    freeze_prelude: bool = True
     eval_loops: int = 8
-    early_stop_loss: float | None = 0.30
-    min_steps: int = 8
+    early_stop_loss: float | None = 0.75
+    min_steps: int = 6
     ema_decay: float = 0.7
     merge_lora: bool = True
     use_prefix_lm: bool = True
@@ -83,8 +85,13 @@ def _attach_teach_lora_hooks(
     *,
     rank: int,
     alpha: float,
+    freeze_prelude: bool = True,
 ) -> tuple[list[nn.Parameter], list[tuple[TransformerBlock, Any, nn.ParameterDict, nn.ParameterDict, float]]]:
-    """Freeze all base params and attach lightweight LoRA hooks to all TransformerBlock linears."""
+    """Freeze all base params and attach lightweight LoRA hooks to TransformerBlock linears.
+
+    When `freeze_prelude=True` on RecursiveSLM, Prelude stays frozen so input/episodic lexical
+    representations never overfit on small (12-204 item) teach sets while Core + Coda adapt.
+    """
     for p in model.parameters():
         p.requires_grad_(False)
 
@@ -92,9 +99,12 @@ def _attach_teach_lora_hooks(
     handles: list[tuple[TransformerBlock, Any, nn.ParameterDict, nn.ParameterDict, float]] = []
     scale = alpha / float(rank)
 
-    blocks: list[TransformerBlock] = (
-        list(model.blocks) if isinstance(model, DenseBaselineLM) else [model.prelude, model.core, model.coda]
-    )
+    if isinstance(model, DenseBaselineLM):
+        blocks: list[TransformerBlock] = list(model.blocks)
+    elif freeze_prelude:
+        blocks = [model.core, model.coda]
+    else:
+        blocks = [model.prelude, model.core, model.coda]
 
     # Note: TransformerBlock calls F.linear on lin.weight directly, so we wrap _apply_linear cleanly
     # via an attached ModuleDict on each block (keeping base weights 100% frozen).
@@ -119,12 +129,13 @@ def _attach_teach_lora_hooks(
             name: str,
             *,
             use_entry_lora: bool,
+            ctx_gate: torch.Tensor | None = None,
             _orig=orig_apply,
             _ta=teach_a,
             _tb=teach_b,
             _scale=scale,
         ) -> torch.Tensor:
-            out = _orig(x, name, use_entry_lora=use_entry_lora)
+            out = _orig(x, name, use_entry_lora=use_entry_lora, ctx_gate=ctx_gate)
             delta = F.linear(F.linear(x, _ta[name].to(x.dtype)), _tb[name].to(x.dtype))
             return out + (_scale * delta)
 
@@ -185,7 +196,12 @@ def adapt_model_on_teach_choices(
     if isinstance(adapted, RecursiveSLM):
         adapted.core.unmerge_entry_lora()
 
-    lora_params, handles = _attach_teach_lora_hooks(adapted, rank=adapt_cfg.lora_rank, alpha=adapt_cfg.lora_alpha)
+    lora_params, handles = _attach_teach_lora_hooks(
+        adapted,
+        rank=adapt_cfg.lora_rank,
+        alpha=adapt_cfg.lora_alpha,
+        freeze_prelude=adapt_cfg.freeze_prelude,
+    )
     lora_param_count = float(sum(p.numel() for p in lora_params))
     optim = torch.optim.AdamW(lora_params, lr=adapt_cfg.lr, weight_decay=adapt_cfg.weight_decay)
 
@@ -197,10 +213,12 @@ def adapt_model_on_teach_choices(
         if len(p_ids) > max_len - 16:
             p_ids = p_ids[-(max_len - 16) :]
         c_lists: list[list[int]] = []
+        nl_id = tokenizer.token_to_id("\n")
+        boundary_id = nl_id if nl_id is not None else tokenizer.eos_id
         for ch in ep.choices:
             full = tokenizer.encode(f"{ep.prompt} {ch}")
             c_ids = full[len(p_ids) :] if full[: len(p_ids)] == p_ids else tokenizer.encode(f" {ch}")
-            c_lists.append([*c_ids, tokenizer.eos_id])
+            c_lists.append([*c_ids, boundary_id])
 
         mem_batch = None
         if (
@@ -210,7 +228,22 @@ def adapt_model_on_teach_choices(
             and len(episodic_store) > 0
         ):
             q_text = extract_episodic_query_text(ep.prompt)
-            ep_ids = episodic_store.retrieve_two_hop_pool(q_text, hop1_k=3, hop2_k=3) if q_text else []
+            dense_q = None
+            if q_text and episodic_store.num_dense_keys > 0:
+                with torch.no_grad():
+                    pref = [*p_ids, *tokenizer.reg_ids]
+                    pt = torch.tensor([pref], dtype=torch.long, device=dev)
+                    pm = (
+                        torch.from_numpy(build_prefix_lm_allow_mask(len(pref), len(p_ids))).to(dev)
+                        if (adapt_cfg.use_prefix_lm and len(p_ids) > 0)
+                        else None
+                    )
+                    dense_q = adapted.encode_query_vector(pt, attention_allow_mask=pm)[0].cpu().numpy()
+            ep_ids = (
+                episodic_store.retrieve_two_hop_pool(q_text, dense_query=dense_q, hop1_k=3, hop2_k=3)
+                if q_text
+                else []
+            )
             if ep_ids:
                 mem_batch = pack_chunk_episodes(
                     episodic_store,
@@ -306,7 +339,11 @@ def adapt_model_on_teach_choices(
                     scores = scores + torch.stack(extra)
 
                 target_t = torch.tensor([target_idx], dtype=torch.long, device=dev)
-                loss = F.cross_entropy(scores.unsqueeze(0), target_t)
+                loss = F.cross_entropy(
+                    scores.unsqueeze(0),
+                    target_t,
+                    label_smoothing=adapt_cfg.label_smoothing,
+                )
 
             # Per-episode gradient accumulation keeps peak VRAM constant across batch_size.
             (loss * inv_bs).backward()
@@ -384,7 +421,12 @@ def adapt_model_on_teach_pairs(
     if isinstance(adapted, RecursiveSLM):
         adapted.core.unmerge_entry_lora()
 
-    lora_params, handles = _attach_teach_lora_hooks(adapted, rank=adapt_cfg.lora_rank, alpha=adapt_cfg.lora_alpha)
+    lora_params, handles = _attach_teach_lora_hooks(
+        adapted,
+        rank=adapt_cfg.lora_rank,
+        alpha=adapt_cfg.lora_alpha,
+        freeze_prelude=adapt_cfg.freeze_prelude,
+    )
     lora_param_count = float(sum(p.numel() for p in lora_params))
     optim = torch.optim.AdamW(lora_params, lr=adapt_cfg.lr, weight_decay=adapt_cfg.weight_decay)
 
@@ -446,7 +488,10 @@ def adapt_model_on_teach_pairs(
                 else:
                     logits, _ = adapted.forward_logits(inp, attention_allow_mask=allow)
                 loss = F.cross_entropy(
-                    logits.float().view(-1, logits.shape[-1]), tgt.view(-1), ignore_index=IGNORE_INDEX
+                    logits.float().view(-1, logits.shape[-1]),
+                    tgt.view(-1),
+                    ignore_index=IGNORE_INDEX,
+                    label_smoothing=adapt_cfg.label_smoothing,
                 )
             (loss * inv_bs).backward()
             step_loss_val += float(loss.detach().item()) * inv_bs
