@@ -10,6 +10,8 @@ import torch.nn.functional as F
 from torch.nn.attention import SDPBackend, sdpa_kernel
 from torch.utils.checkpoint import checkpoint
 
+from dev_slm.model.cooperation import CooperativeBranch
+
 IGNORE_INDEX = -100
 
 
@@ -182,6 +184,8 @@ class TransformerBlock(nn.Module):
         use_gated_attention: bool = False,
         use_canon_layers: bool = False,
         canon_kernel_size: int = 4,
+        scn_percent: int = 0,
+        scn_mode: str = "dynamic",
     ) -> None:
         super().__init__()
         if not (0 <= relational_kv_heads < n_kv_heads):
@@ -280,6 +284,7 @@ class TransformerBlock(nn.Module):
             self.w_ctx_gate = None
 
         self._init_weights()
+        self.scn = CooperativeBranch(d_model, scn_percent, scn_mode) if scn_percent else None
 
     def _init_weights(self) -> None:
         for name in self._LINEAR_NAMES:
@@ -307,10 +312,14 @@ class TransformerBlock(nn.Module):
             params.append(self.w_rel_sym.weight)
         if self.rel_sym_bank is not None:
             params.append(self.rel_sym_bank)
+        if self.scn is not None:
+            params.extend(p for p in self.scn.parameters() if p.ndim == 2)
         return params
 
     def adamw_no_decay_parameters(self) -> list[nn.Parameter]:
         params: list[nn.Parameter] = [self.n1.weight, self.q_norm.weight, self.k_norm.weight, self.n2.weight]
+        if self.scn is not None:
+            params.extend(p for p in self.scn.parameters() if p.ndim == 1)
         if self.canon_a is not None:
             params.append(self.canon_a.weight)
         if self.canon_c is not None:
@@ -599,7 +608,10 @@ class TransformerBlock(nn.Module):
 
         gate = F.silu(self._apply_linear(h2, "w_gate", use_entry_lora=use_entry_lora, ctx_gate=ctx_gate2))
         up = self._apply_linear(h2, "w_up", use_entry_lora=use_entry_lora, ctx_gate=ctx_gate2)
-        x = x + self._apply_linear(gate * up, "w_down", use_entry_lora=use_entry_lora, ctx_gate=ctx_gate2)
+        features = gate * up
+        x = x + self._apply_linear(features, "w_down", use_entry_lora=use_entry_lora, ctx_gate=ctx_gate2)
+        if self.scn is not None:
+            x = x + self.scn(h2, features)
 
         present_conv = (
             (next_conv_a, next_conv_c)

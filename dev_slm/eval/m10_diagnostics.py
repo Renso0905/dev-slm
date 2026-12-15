@@ -661,6 +661,7 @@ def probe_cue_switching(
     *,
     fresh_pool: Sequence[str],
     seed: int = 9201,
+    bound_only: bool = False,
     n_worlds: int = 24,
 ) -> dict[str, Any]:
     """Experiment A: hold memory fixed, swap immediate vs. derived cue, with frequency and 1-link controls."""
@@ -904,7 +905,7 @@ def probe_cue_switching(
     output: dict[str, Any] = {}
     for cond_name, spec_fn in specs:
         output[cond_name] = {}
-        for channel in ("m5_bound", "text_prefix", "empty"):
+        for channel in (("m5_bound",) if bound_only else ("m5_bound", "text_prefix", "empty")):
             output[cond_name][channel] = _run_condition(cond_name, channel, spec_fn)
     return output
 
@@ -914,6 +915,7 @@ def probe_link_and_channel(
     *,
     fresh_pool: Sequence[str],
     seed: int = 9301,
+    bound_only: bool = False,
     n_worlds: int = 16,
 ) -> dict[str, Any]:
     """Hold cue fixed, swap link 1 and link 2 independently across channels and relabeling."""
@@ -967,7 +969,7 @@ def probe_link_and_channel(
         family: str, direction: str, channels: Sequence[str], *, use_relabel: bool = False
     ) -> dict[str, Any]:
         out: dict[str, Any] = {}
-        for ch in channels:
+        for ch in (("m5_bound",) if bound_only else channels):
             world_acc: list[float] = []
             world_all4: list[float] = []
             world_margins_full: list[float] = []
