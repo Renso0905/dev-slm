@@ -121,6 +121,10 @@ class DenseBaselineLM(nn.Module):
         attention_allow_mask: torch.Tensor | None = None,
         mtp_weight: float = 0.2,
         chunk_tokens: int = 4096,
+        ntp_ref_nll: torch.Tensor | None = None,
+        mtp_ref_nll: torch.Tensor | None = None,
+        ntp_weight_floor: torch.Tensor | None = None,
+        mtp_weight_floor: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, dict[str, float]]:
         hidden, _ = self.forward_hidden(input_ids, attention_allow_mask=attention_allow_mask)
         return checkpointed_mtp_ce_loss(
@@ -132,4 +136,8 @@ class DenseBaselineLM(nn.Module):
             mtp_weight=mtp_weight,
             chunk_tokens=chunk_tokens,
             use_checkpoint=self.training,
+            ntp_ref_nll=ntp_ref_nll,
+            mtp_ref_nll=mtp_ref_nll,
+            ntp_weight_floor=ntp_weight_floor,
+            mtp_weight_floor=mtp_weight_floor,
         )

@@ -105,6 +105,8 @@ INVERSE_RELATION_CUES: dict[str, frozenset[str]] = {
 }
 
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+_INTRA_LINE_SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+_NEWLINE_RUN_RE = re.compile(r"(\n+)")
 _TERM_RE = re.compile(
     r"(" + "|".join(re.escape(s) for s in PROTECTED_RELATIONAL_SYMBOLS) + r"|[A-Za-z]+)"
 )
@@ -216,23 +218,50 @@ class ZeroLeakageParaphraseFilter:
         return None
 
     def filter_document(self, text: str, stats: FilterStats | None = None) -> str:
-        """Filter out leaking sentences from a document while preserving clean sentences."""
-        raw_sents = [s.strip() for s in _SENTENCE_SPLIT_RE.split(text) if s.strip()]
-        kept: list[str] = []
-        for sent in raw_sents:
-            if stats is not None:
-                stats.total_sentences += 1
-            reason = self.check_sentence(sent)
-            if reason is None:
-                kept.append(sent)
+        """Filter out leaking sentences from a document while preserving clean sentences and newlines."""
+        parts = _NEWLINE_RUN_RE.split(text)
+        out_chunks: list[str] = []
+        pending_sep = ""
+
+        for part in parts:
+            if not part:
+                continue
+            if part[0] == "\n":
+                if out_chunks:
+                    sep = "\n\n" if len(part) >= 2 else "\n"
+                    if len(sep) > len(pending_sep):
+                        pending_sep = sep
+                continue
+
+            raw_sents = [s.strip() for s in _INTRA_LINE_SENT_SPLIT_RE.split(part) if s.strip()]
+            kept_line: list[str] = []
+            for sent in raw_sents:
                 if stats is not None:
-                    stats.retained_sentences += 1
-            elif stats is not None:
-                if reason.startswith("combinatorial:"):
-                    stats.dropped_combinatorial += 1
-                else:
-                    stats.dropped_mutual_inverse += 1
-        return " ".join(kept)
+                    stats.total_sentences += 1
+                reason = self.check_sentence(sent)
+                if reason is None:
+                    kept_line.append(sent)
+                    if stats is not None:
+                        stats.retained_sentences += 1
+                elif stats is not None:
+                    if reason.startswith("combinatorial:"):
+                        stats.dropped_combinatorial += 1
+                    else:
+                        stats.dropped_mutual_inverse += 1
+
+            if kept_line:
+                if out_chunks:
+                    out_chunks.append(pending_sep or "\n")
+                out_chunks.append(" ".join(kept_line))
+                pending_sep = ""
+
+        return "".join(out_chunks)
+
+    def is_safe_document(self, text: str) -> bool:
+        """Return True iff zero sentences in text trigger combinatorial or mutual-inverse leakage."""
+        stats = FilterStats()
+        self.filter_document(text, stats=stats)
+        return stats.dropped_combinatorial == 0 and stats.dropped_mutual_inverse == 0
 
     def filter_documents(self, docs: Iterable[str]) -> tuple[list[str], FilterStats]:
         """Filter an iterable of documents and return cleaned non-empty docs + audit stats."""

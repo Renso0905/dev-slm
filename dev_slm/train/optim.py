@@ -3,11 +3,257 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 import torch
 import torch.nn as nn
+
+_NS_A = 3.4445
+_NS_B = -4.7750
+_NS_C = 2.0315
+_NS_STEPS = 5
+_MUON_EPS = 1e-7
+
+
+def _zeropower_via_newtonschulz(
+    grad: torch.Tensor,
+    ns_coefficients: tuple[float, float, float] = (_NS_A, _NS_B, _NS_C),
+    ns_steps: int = _NS_STEPS,
+    eps: float = _MUON_EPS,
+) -> torch.Tensor:
+    """Quintic Newton-Schulz orthogonalization matching torch.optim.Muon."""
+    a, b, c = ns_coefficients
+    ortho = grad.bfloat16()
+    if grad.size(0) > grad.size(1):
+        ortho = ortho.T
+    ortho.div_(ortho.norm().clamp(min=eps))
+    for _ in range(ns_steps):
+        gram = ortho @ ortho.T
+        gram_update = torch.addmm(gram, gram, gram, beta=b, alpha=c)
+        ortho = torch.addmm(ortho, gram_update, ortho, beta=a)
+    if grad.size(0) > grad.size(1):
+        ortho = ortho.T
+    return ortho
+
+
+def _adjust_muon_lr(lr: float, adjust_lr_fn: str | None, param_shape: torch.Size) -> float:
+    a, b = param_shape[:2]
+    if adjust_lr_fn is None or adjust_lr_fn == "original":
+        return lr * math.sqrt(max(1.0, float(a) / float(b)))
+    if adjust_lr_fn == "match_rms_adamw":
+        return lr * 0.2 * math.sqrt(float(max(a, b)))
+    return lr
+
+
+def _apply_decoupled_wd(
+    param: torch.Tensor,
+    update: torch.Tensor,
+    *,
+    lr: float,
+    weight_decay: float,
+    use_cautious_wd: bool,
+) -> None:
+    """Apply standard or Cautious Weight Decay (CWD: decay only where (update * param) > 0)."""
+    if weight_decay <= 0.0 or lr <= 0.0:
+        return
+    if use_cautious_wd:
+        mask = (update.to(param.dtype) * param) > 0
+        param.addcmul_(param, mask.to(param.dtype), value=-(lr * weight_decay))
+    else:
+        param.mul_(1.0 - lr * weight_decay)
+
+
+class NorMuon(torch.optim.Optimizer):
+    """Muon with optional neuron/row-wise second-moment EMA normalization (NorMuon) and CWD."""
+
+    def __init__(
+        self,
+        params: Iterable[torch.Tensor] | Iterable[dict[str, Any]],
+        *,
+        lr: float = 1e-3,
+        weight_decay: float = 0.1,
+        momentum: float = 0.95,
+        nesterov: bool = True,
+        ns_coefficients: tuple[float, float, float] = (_NS_A, _NS_B, _NS_C),
+        eps: float = _MUON_EPS,
+        ns_steps: int = _NS_STEPS,
+        adjust_lr_fn: str | None = "match_rms_adamw",
+        use_normuon: bool = True,
+        normuon_beta2: float = 0.95,
+        normuon_eps: float = 1e-8,
+        use_cautious_wd: bool = True,
+    ) -> None:
+        if lr < 0.0:
+            raise ValueError(f"Invalid learning rate: {lr}")
+        if momentum < 0.0:
+            raise ValueError(f"Invalid momentum: {momentum}")
+        if weight_decay < 0.0:
+            raise ValueError(f"Invalid weight_decay: {weight_decay}")
+        if not (0.0 <= normuon_beta2 < 1.0):
+            raise ValueError(f"Invalid normuon_beta2: {normuon_beta2}")
+        defaults: dict[str, Any] = {
+            "lr": lr,
+            "weight_decay": weight_decay,
+            "momentum": momentum,
+            "nesterov": nesterov,
+            "ns_coefficients": ns_coefficients,
+            "eps": eps,
+            "ns_steps": ns_steps,
+            "adjust_lr_fn": adjust_lr_fn,
+            "use_normuon": use_normuon,
+            "normuon_beta2": normuon_beta2,
+            "normuon_eps": normuon_eps,
+            "use_cautious_wd": use_cautious_wd,
+        }
+        super().__init__(params, defaults)
+        for group in self.param_groups:
+            for p in group["params"]:
+                if p.ndim != 2:
+                    raise ValueError(f"NorMuon requires strictly 2D matrices, got shape {tuple(p.shape)}")
+
+    @torch.no_grad()
+    def step(self, closure: Any = None) -> float | None:
+        loss = None
+        if closure is not None:
+            with torch.enable_grad():
+                loss = closure()
+
+        for group in self.param_groups:
+            lr = float(group["lr"])
+            weight_decay = float(group["weight_decay"])
+            momentum = float(group["momentum"])
+            nesterov = bool(group["nesterov"])
+            ns_coeffs = group["ns_coefficients"]
+            eps = float(group["eps"])
+            ns_steps = int(group["ns_steps"])
+            adjust_lr_fn = group["adjust_lr_fn"]
+            use_normuon = bool(group["use_normuon"])
+            beta2 = float(group["normuon_beta2"])
+            norm_eps = float(group["normuon_eps"])
+            use_cwd = bool(group["use_cautious_wd"])
+
+            for p in group["params"]:
+                if p.grad is None:
+                    continue
+                grad = p.grad
+                if grad.ndim != 2:
+                    raise ValueError(f"NorMuon gradient must be 2D, got {tuple(grad.shape)}")
+                if grad.is_sparse:
+                    raise RuntimeError("NorMuon does not support sparse gradients")
+
+                state = self.state[p]
+                buf = state.get("momentum_buffer")
+                if buf is None:
+                    buf = torch.zeros_like(p)
+                    state["momentum_buffer"] = buf
+
+                grad_t = grad.to(buf.dtype)
+                buf.lerp_(grad_t, 1.0 - momentum)
+                update = grad_t.lerp(buf, momentum) if nesterov else buf
+                ortho = _zeropower_via_newtonschulz(update, ns_coeffs, ns_steps, eps)
+
+                if use_normuon:
+                    raw_step = state.get("step", 0)
+                    step_int = (int(raw_step.item()) if isinstance(raw_step, torch.Tensor) else int(raw_step)) + 1
+                    state["step"] = step_int
+
+                    v_buf = state.get("second_momentum_buffer")
+                    if v_buf is None:
+                        v_buf = torch.zeros((p.shape[0], 1), device=p.device, dtype=torch.float32)
+                        state["second_momentum_buffer"] = v_buf
+
+                    ortho_f = ortho.float()
+                    row_sq = ortho_f.pow(2).mean(dim=-1, keepdim=True)
+                    v_buf.lerp_(row_sq.to(v_buf.dtype), 1.0 - beta2)
+                    v_hat = v_buf.float() / (1.0 - (beta2**step_int))
+                    pre_norm = ortho_f.norm()
+                    ortho_normed = ortho_f * torch.rsqrt(v_hat + norm_eps)
+                    ortho = ortho_normed * (pre_norm / ortho_normed.norm().clamp(min=eps))
+
+                _apply_decoupled_wd(p, ortho, lr=lr, weight_decay=weight_decay, use_cautious_wd=use_cwd)
+                adjusted_lr = _adjust_muon_lr(lr, adjust_lr_fn, p.shape)
+                p.add_(ortho.to(p.dtype), alpha=-adjusted_lr)
+
+        return loss
+
+
+class CautiousAdamW(torch.optim.Optimizer):
+    """AdamW with optional Cautious Weight Decay (CWD)."""
+
+    def __init__(
+        self,
+        params: Iterable[torch.Tensor] | Iterable[dict[str, Any]],
+        *,
+        lr: float = 1e-3,
+        betas: tuple[float, float] = (0.9, 0.95),
+        eps: float = 1e-8,
+        weight_decay: float = 0.1,
+        use_cautious_wd: bool = True,
+    ) -> None:
+        if lr < 0.0:
+            raise ValueError(f"Invalid learning rate: {lr}")
+        if eps < 0.0:
+            raise ValueError(f"Invalid eps: {eps}")
+        if weight_decay < 0.0:
+            raise ValueError(f"Invalid weight_decay: {weight_decay}")
+        defaults: dict[str, Any] = {
+            "lr": lr,
+            "betas": betas,
+            "eps": eps,
+            "weight_decay": weight_decay,
+            "use_cautious_wd": use_cautious_wd,
+        }
+        super().__init__(params, defaults)
+
+    @torch.no_grad()
+    def step(self, closure: Any = None) -> float | None:
+        loss = None
+        if closure is not None:
+            with torch.enable_grad():
+                loss = closure()
+
+        for group in self.param_groups:
+            lr = float(group["lr"])
+            beta1, beta2 = group["betas"]
+            eps = float(group["eps"])
+            weight_decay = float(group["weight_decay"])
+            use_cwd = bool(group["use_cautious_wd"])
+
+            for p in group["params"]:
+                if p.grad is None:
+                    continue
+                grad = p.grad
+                if grad.is_sparse:
+                    raise RuntimeError("CautiousAdamW does not support sparse gradients")
+
+                state = self.state[p]
+                if "exp_avg" not in state:
+                    state["step"] = 0
+                    state["exp_avg"] = torch.zeros_like(p)
+                    state["exp_avg_sq"] = torch.zeros_like(p)
+
+                raw_step = state.get("step", 0)
+                step_int = (int(raw_step.item()) if isinstance(raw_step, torch.Tensor) else int(raw_step)) + 1
+                state["step"] = step_int
+
+                exp_avg: torch.Tensor = state["exp_avg"]
+                exp_avg_sq: torch.Tensor = state["exp_avg_sq"]
+                grad_t = grad.to(p.dtype)
+
+                exp_avg.lerp_(grad_t, 1.0 - float(beta1))
+                exp_avg_sq.mul_(float(beta2)).addcmul_(grad_t, grad_t, value=1.0 - float(beta2))
+
+                bias_corr1 = 1.0 - (float(beta1) ** step_int)
+                bias_corr2 = 1.0 - (float(beta2) ** step_int)
+                denom = (exp_avg_sq.sqrt() / math.sqrt(bias_corr2)).add_(eps)
+                update = (exp_avg / bias_corr1) / denom
+
+                _apply_decoupled_wd(p, update, lr=lr, weight_decay=weight_decay, use_cautious_wd=use_cwd)
+                p.add_(update, alpha=-lr)
+
+        return loss
 
 
 class OptimPartitionableModel(Protocol):
@@ -50,7 +296,7 @@ class WSDSchedule:
 
 
 class HybridMuonAdamW:
-    """Wraps native torch.optim.Muon (2D hidden matrices) + torch.optim.AdamW (emb/LoRA/norms/gates)."""
+    """Wraps NorMuon (2D hidden matrices) + CautiousAdamW (emb/LoRA/norms/gates/convs)."""
 
     def __init__(
         self,
@@ -63,6 +309,9 @@ class HybridMuonAdamW:
         muon_momentum: float = 0.95,
         muon_adjust_lr_fn: str = "match_rms_adamw",
         adamw_betas: tuple[float, float] = (0.9, 0.95),
+        use_normuon: bool = True,
+        use_cautious_wd: bool = True,
+        normuon_beta2: float = 0.95,
     ) -> None:
         muon_params, adamw_decay, adamw_no_decay = model.parameter_groups_for_optim()
         if any(p.ndim != 2 for p in muon_params):
@@ -70,23 +319,29 @@ class HybridMuonAdamW:
 
         self.base_lr = lr
         self.muon_base_lr = lr * muon_lr_mult
+        self.use_normuon = use_normuon
+        self.use_cautious_wd = use_cautious_wd
         eff_muon_wd = weight_decay if muon_weight_decay is None else muon_weight_decay
 
-        self.muon = torch.optim.Muon(
-            muon_params,
+        self.muon: torch.optim.Optimizer = NorMuon(
+            [{"params": muon_params}],
             lr=self.muon_base_lr,
             weight_decay=eff_muon_wd,
             momentum=muon_momentum,
             nesterov=True,
             adjust_lr_fn=muon_adjust_lr_fn,
+            use_normuon=use_normuon,
+            normuon_beta2=normuon_beta2,
+            use_cautious_wd=use_cautious_wd,
         )
-        self.adamw = torch.optim.AdamW(
+        self.adamw: torch.optim.Optimizer = CautiousAdamW(
             [
                 {"params": adamw_decay, "weight_decay": weight_decay},
                 {"params": adamw_no_decay, "weight_decay": 0.0},
             ],
             lr=lr,
             betas=adamw_betas,
+            use_cautious_wd=use_cautious_wd,
         )
         self.param_counts = {
             "muon": sum(p.numel() for p in muon_params),

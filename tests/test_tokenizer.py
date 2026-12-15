@@ -8,7 +8,9 @@ from pathlib import Path
 import pytest
 
 from dev_slm.tokenizer import (
+    CAPS_TOKEN,
     CONTROL_TOKENS,
+    PINNED_EXTRA_DELIMITERS,
     PINNED_ONSET_LETTERS,
     PINNED_ONSET_SYMBOLS,
     PROTECTED_RELATIONAL_SYMBOLS,
@@ -142,3 +144,61 @@ def test_byte_fallback_and_save_load_roundtrip(trained_tokenizer: DevelopmentalT
     assert reloaded.vocab_size == trained_tokenizer.vocab_size
     assert reloaded.encode(text) == ids
     assert reloaded.decode(ids) == text
+
+
+def test_caps_shift_factorizes_all_caps_words_and_roundtrips_losslessly(
+    trained_tokenizer: DevelopmentalTokenizer,
+) -> None:
+    assert trained_tokenizer.uses_caps_shift is True
+    caps_id = trained_tokenizer.token_to_id(CAPS_TOKEN)
+    assert caps_id == 11
+
+    # Single uppercase letters stay atomic (Reading L3A/3B unaffected), multi-letter ALL-CAPS shift via <caps>.
+    assert pretokenize_pieces("W") == ["▁W"]
+    assert pretokenize_pieces("TASK: MUTUAL ENTAILMENT\nNON-IDENTICAL") == [
+        CAPS_TOKEN,
+        "▁task",
+        ":",
+        CAPS_TOKEN,
+        "▁mutual",
+        CAPS_TOKEN,
+        "▁entailment",
+        "\n",
+        CAPS_TOKEN,
+        "▁non",
+        "-",
+        CAPS_TOKEN,
+        "identical",
+    ]
+
+    sample = "TASK: MUTUAL ENTAILMENT\nFRAME: COORDINATION\nNON-IDENTICAL\nSAMPLE: wolf\nANSWER: W\n"
+    ids = trained_tokenizer.encode(sample)
+    assert caps_id in ids
+    # ALL-CAPS word shares its exact lowercase subword tokens immediately after <caps>.
+    wolf_lower_ids = trained_tokenizer.encode("wolf")
+    wolf_upper_ids = trained_tokenizer.encode("WOLF")
+    assert wolf_upper_ids == [caps_id, *wolf_lower_ids]
+    assert trained_tokenizer.encode_word("   WOLF") == tuple(wolf_upper_ids)
+    # Lossless roundtrip even when decoded with skip_special_tokens=True.
+    assert trained_tokenizer.decode(ids, skip_special_tokens=True) == sample
+
+    # <caps> must not bleed across a skipped <eos>, and BPE must not learn phantom "<c" / "aps>" merges.
+    bleed_ids = [caps_id, trained_tokenizer.eos_id, *wolf_lower_ids]
+    assert trained_tokenizer.decode(bleed_ids, skip_special_tokens=True) == "wolf"
+    assert trained_tokenizer.token_to_id("<c") is None
+    assert trained_tokenizer.token_to_id("aps>") is None
+
+
+def test_pinned_extra_delimiters_are_single_tokens(trained_tokenizer: DevelopmentalTokenizer) -> None:
+    for delim in PINNED_EXTRA_DELIMITERS:
+        tid = trained_tokenizer.token_to_id(delim)
+        assert tid is not None, f"Missing pinned delimiter {delim!r}"
+        assert trained_tokenizer.encode(delim) == [tid]
+
+
+def test_encode_word_preserves_compounds_and_all_caps_hyphens(trained_tokenizer: DevelopmentalTokenizer) -> None:
+    for term in ("double-u", "pull-out", "NON-IDENTICAL", "WOLF"):
+        expected = tuple(trained_tokenizer.encode(term))
+        assert trained_tokenizer.encode_word(term) == expected
+        assert trained_tokenizer.encode_word(f"   {term}  ") == expected
+        assert trained_tokenizer.encode_word(f"\n{term}\n") == expected

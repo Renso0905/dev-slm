@@ -1,4 +1,4 @@
-"""Locked v1.2 architecture configurations and exact parameter accounting (2M / 5M / 10M)."""
+"""Locked v1.2/v1.3 architecture configurations and exact parameter accounting (2M / 5M / 10M)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ MTP_AUX_HEADS = 3
 
 @dataclass(frozen=True)
 class RecursiveSlmConfig:
-    """Locked configuration for one M1/M2 recursive SLM tier (Prelude -> Core x R -> Coda)."""
+    """Locked configuration for one M1/M2/M3 recursive SLM tier (Prelude -> Core x R -> Coda)."""
 
     tier: str
     d_model: int
@@ -36,6 +36,19 @@ class RecursiveSlmConfig:
     r_eval_min: int = 3
     r_eval_max: int = 12
     use_episodic_memory: bool = True
+    # Optional v1.3 sample-efficiency & M3 architectural upgrades (all default off for M1/M2 compat).
+    use_null_mem_bias: bool = False
+    use_reg_jepa: bool = False
+    rope_fraction: float = 1.0
+    relational_kv_heads: int = 0
+    relational_num_symbols: int = 32
+    use_context_gated_lora: bool = False
+    # Optional 2025-2026 Tier-1 upgrades (default off for backward compat; enabled on M3-10M-V8K).
+    use_gated_attention: bool = False
+    use_canon_layers: bool = False
+    canon_kernel_size: int = 4
+    use_loop_attn_res: bool = False
+    loop_attn_res_window: int = 4
 
     def validate(self) -> None:
         if self.n_q_heads * self.head_dim != self.d_model:
@@ -46,6 +59,27 @@ class RecursiveSlmConfig:
             raise ValueError(f"{self.tier}: d_ff must be a multiple of 64")
         if self.d_emb * 4 != self.d_model:
             raise ValueError(f"{self.tier}: d_emb / d_model must stay constant at 0.25")
+        if not (0.0 < self.rope_fraction <= 1.0):
+            raise ValueError(f"{self.tier}: rope_fraction must lie in (0, 1], got {self.rope_fraction}")
+        rotary_dim = int(round(self.head_dim * self.rope_fraction))
+        if rotary_dim < 2 or rotary_dim > self.head_dim or (rotary_dim % 2 != 0):
+            raise ValueError(
+                f"{self.tier}: rotary_dim={rotary_dim} (head_dim={self.head_dim}, rope_fraction={self.rope_fraction}) "
+                "must be an even integer in [2, head_dim]"
+            )
+        if not (0 <= self.relational_kv_heads < self.n_kv_heads):
+            raise ValueError(
+                f"{self.tier}: relational_kv_heads ({self.relational_kv_heads}) "
+                f"must satisfy 0 <= rel < n_kv_heads ({self.n_kv_heads})"
+            )
+        if self.relational_kv_heads > 0 and self.relational_num_symbols < 2:
+            raise ValueError(f"{self.tier}: relational_num_symbols must be >= 2 when relational_kv_heads > 0")
+        if self.use_context_gated_lora and self.lora_rank <= 0:
+            raise ValueError(f"{self.tier}: use_context_gated_lora requires lora_rank > 0")
+        if self.use_canon_layers and self.canon_kernel_size < 1:
+            raise ValueError(f"{self.tier}: canon_kernel_size must be >= 1, got {self.canon_kernel_size}")
+        if self.use_loop_attn_res and self.loop_attn_res_window < 1:
+            raise ValueError(f"{self.tier}: loop_attn_res_window must be >= 1, got {self.loop_attn_res_window}")
 
 
 @dataclass(frozen=True)
@@ -72,35 +106,75 @@ class DenseBaselineConfig:
             raise ValueError(f"{self.tier}: n_q_heads must be divisible by n_kv_heads")
 
 
-def _single_block_params(d_model: int, d_ff: int, n_q: int, n_kv: int, head_dim: int) -> int:
+def _single_block_params(
+    d_model: int,
+    d_ff: int,
+    n_q: int,
+    n_kv: int,
+    head_dim: int,
+    *,
+    use_gated_attention: bool = False,
+    use_canon_layers: bool = False,
+    canon_kernel_size: int = 4,
+) -> int:
     attn = d_model * (n_q * head_dim) + 2 * d_model * (n_kv * head_dim) + (n_q * head_dim) * d_model
+    if use_gated_attention:
+        attn += d_model * n_q  # G1 headwise sigmoid gate (w_attn_gate)
     ffn = 3 * d_model * d_ff
     norms = 2 * d_model + 2 * head_dim  # 2x Pre-Norm RMSNorm(d_model) + QK-Norm(head_dim)
-    return attn + ffn + norms
+    canon = (2 * d_model * canon_kernel_size) if use_canon_layers else 0  # Canon-A + Canon-C depthwise conv
+    return attn + ffn + norms + canon
 
 
 def estimate_recursive_params(cfg: RecursiveSlmConfig) -> dict[str, int]:
-    """Return exact inference and train-only MTP parameter breakdown for a RecursiveSlmConfig."""
+    """Return exact inference and train-only parameter breakdown for a RecursiveSlmConfig."""
     cfg.validate()
     d = cfg.d_model
     dh = cfg.head_dim
-    one_block = _single_block_params(d, cfg.d_ff, cfg.n_q_heads, cfg.n_kv_heads, dh)
-    blocks_and_final_norm = 3 * one_block + d
+    rel_kv = cfg.relational_kv_heads
+    n_sensory_kv = cfg.n_kv_heads - rel_kv
+
+    one_block = _single_block_params(
+        d,
+        cfg.d_ff,
+        cfg.n_q_heads,
+        cfg.n_kv_heads,
+        dh,
+        use_gated_attention=cfg.use_gated_attention,
+        use_canon_layers=cfg.use_canon_layers,
+        canon_kernel_size=cfg.canon_kernel_size,
+    )
+    core_rel_delta = (
+        rel_kv * (d * cfg.relational_num_symbols + cfg.relational_num_symbols * dh) - rel_kv * d * dh
+        if rel_kv > 0
+        else 0
+    )
+    blocks_and_final_norm = 3 * one_block + core_rel_delta + d
 
     tied_emb = cfg.vocab_size * cfg.d_emb + cfg.d_emb * d + d + 1  # E + P + RMSNorm_emb + logit_gain
     r = cfg.lora_rank
     entry_lora = (
         r * (d + cfg.n_q_heads * dh)
-        + 2 * r * (d + cfg.n_kv_heads * dh)
+        + r * (d + cfg.n_kv_heads * dh)  # wk
+        + r * (d + n_sensory_kv * dh)  # wv (sensory KV heads only)
         + r * (cfg.n_q_heads * dh + d)
         + 2 * r * (d + cfg.d_ff)
         + r * (cfg.d_ff + d)
     )
-    gates = cfg.n_kv_heads + d  # per-KV-head alpha + per-channel beta
-    episodic = (2 * d * cfg.mem_key_dim + d + cfg.n_kv_heads * dh + 1) if cfg.use_episodic_memory else 0
+    if cfg.use_context_gated_lora:
+        entry_lora += d * r  # w_ctx_gate
+
+    # Per-sensory-KV-head alpha + either Loop-AttnRes (w_depth_q + depth_norm) or static g_beta.
+    gates = n_sensory_kv + (2 * d if cfg.use_loop_attn_res else d)
+    episodic = (
+        (2 * d * cfg.mem_key_dim + d + cfg.n_kv_heads * dh + 1 + (1 if cfg.use_null_mem_bias else 0))
+        if cfg.use_episodic_memory
+        else 0
+    )
 
     inference_total = blocks_and_final_norm + tied_emb + entry_lora + gates + episodic
     mtp_train_only = cfg.mtp_aux_heads * d * cfg.d_emb
+    jepa_train_only = (d * d) if cfg.use_reg_jepa else 0
     return {
         "blocks_and_final_norm": blocks_and_final_norm,
         "tied_emb": tied_emb,
@@ -109,7 +183,8 @@ def estimate_recursive_params(cfg: RecursiveSlmConfig) -> dict[str, int]:
         "episodic": episodic,
         "inference_total": inference_total,
         "mtp_train_only": mtp_train_only,
-        "train_total": inference_total + mtp_train_only,
+        "jepa_train_only": jepa_train_only,
+        "train_total": inference_total + mtp_train_only + jepa_train_only,
     }
 
 
@@ -135,6 +210,68 @@ RECURSIVE_TIERS: dict[str, RecursiveSlmConfig] = {
     "2M": RecursiveSlmConfig(tier="2M", d_model=256, d_emb=64, d_ff=448, n_q_heads=4, n_kv_heads=2, lora_rank=8),
     "5M": RecursiveSlmConfig(tier="5M", d_model=384, d_emb=96, d_ff=896, n_q_heads=6, n_kv_heads=2, lora_rank=12),
     "10M": RecursiveSlmConfig(tier="10M", d_model=512, d_emb=128, d_ff=1472, n_q_heads=8, n_kv_heads=2, lora_rank=16),
+}
+
+# M3 tiers: M2 + learnable [NULL_MEM] bias + train-only <reg_0..2> JEPA + pRoPE (0.75)
+# + 1 Role-Bottleneck Relational KV Head (M=32 symbols, V_0 excluded) + Context-Gated Diagonal LoRA.
+# Strictly below the 5.0M (4.88M) and 10.0M (9.62M) locked inference ceilings.
+RECURSIVE_M3_TIERS: dict[str, RecursiveSlmConfig] = {
+    "M3-5M": RecursiveSlmConfig(
+        tier="M3-5M",
+        d_model=384,
+        d_emb=96,
+        d_ff=896,
+        n_q_heads=6,
+        n_kv_heads=2,
+        lora_rank=12,
+        use_episodic_memory=True,
+        use_null_mem_bias=True,
+        use_reg_jepa=True,
+        rope_fraction=0.75,
+        relational_kv_heads=1,
+        relational_num_symbols=32,
+        use_context_gated_lora=True,
+    ),
+    "M3-10M": RecursiveSlmConfig(
+        tier="M3-10M",
+        d_model=512,
+        d_emb=128,
+        d_ff=1472,
+        n_q_heads=8,
+        n_kv_heads=2,
+        lora_rank=16,
+        use_episodic_memory=True,
+        use_null_mem_bias=True,
+        use_reg_jepa=True,
+        rope_fraction=0.75,
+        relational_kv_heads=1,
+        relational_num_symbols=32,
+        use_context_gated_lora=True,
+    ),
+    # V=8192 M3-10M tier with 2025-2026 Tier-1 upgrades (G1 + Canon-A/C + Loop-AttnRes):
+    # trims d_ff 1472->1408 so inference params stay strictly <10.0M (9.868M, emb 11.3%).
+    "M3-10M-V8K": RecursiveSlmConfig(
+        tier="M3-10M-V8K",
+        d_model=512,
+        d_emb=128,
+        d_ff=1408,
+        n_q_heads=8,
+        n_kv_heads=2,
+        lora_rank=16,
+        vocab_size=8192,
+        use_episodic_memory=True,
+        use_null_mem_bias=True,
+        use_reg_jepa=True,
+        rope_fraction=0.75,
+        relational_kv_heads=1,
+        relational_num_symbols=32,
+        use_context_gated_lora=True,
+        use_gated_attention=True,
+        use_canon_layers=True,
+        canon_kernel_size=4,
+        use_loop_attn_res=True,
+        loop_attn_res_window=4,
+    ),
 }
 
 DENSE_BASELINES: dict[str, DenseBaselineConfig] = {
