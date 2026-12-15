@@ -68,16 +68,21 @@ class ContextField:
     @torch.no_grad()
     def ingest(self, ids):
         """Stream tokens with a bounded bridge. Call under the same autocast policy as decoding."""
+        self.ingest_batch(torch.as_tensor(ids, dtype=torch.long, device=self.model.embedder.emb.weight.device)[None])
+
+    @torch.no_grad()
+    def ingest_batch(self, ids: torch.Tensor):
+        """B independent, equal-length histories. No mixing between samples or heads."""
+        if ids.ndim != 2 or (self.cache is not None and ids.shape[0] != self.cache.prelude_kv[0].shape[0]):
+            raise ValueError("Expected [B,T] history with constant batch size")
         pos = 0
-        while pos < len(ids):
+        while pos < ids.shape[1]:
             if self.positions == self.config.capacity:
                 self._compress()
-            count = min(len(ids) - pos, self.config.capacity - self.positions)
-            chunk = torch.as_tensor(
-                ids[pos : pos + count], dtype=torch.long, device=self.model.embedder.emb.weight.device
-            )
+            count = min(ids.shape[1] - pos, self.config.capacity - self.positions)
+            chunk = ids[:, pos : pos + count]
             _, self.cache, _ = self.model.forward_hidden(
-                chunk[None], num_loops=self.loops, past_cache=self.cache, use_cache=True
+                chunk, num_loops=self.loops, past_cache=self.cache, use_cache=True
             )
             self.tokens += count
             pos += count
@@ -112,7 +117,8 @@ class ContextField:
         rebased = apply_rope(torch.cat((self.keys, raw[:, :, -r:]), 2), cos[a : a + w + r], sin[a : a + w + r])
         compact_k = torch.cat((k[:, :, :a], rebased.to(k.dtype)), 2)
         compact_v = torch.cat((v[:, :, :a], self.values.to(v.dtype), v[:, :, -r:]), 2)
-        pairs = list(zip(compact_k.split(1), compact_v.split(1), strict=True))
+        batch = c.prelude_kv[0].shape[0]
+        pairs = list(zip(compact_k.split(batch), compact_v.split(batch), strict=True))
         # Preserve all rolling convolution states exactly.
         self.cache = replace(c, prelude_kv=pairs[0], core_kvs=pairs[1:-1], coda_kv=pairs[-1])
         self.compactions += 1

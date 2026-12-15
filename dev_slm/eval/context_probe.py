@@ -89,11 +89,12 @@ def run(model, tok, directory, device, depth):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--run", type=Path, default=Path("runs/m3_10m_v8k_stage2_100m"))
     ap.add_argument("--output", type=Path, default=Path("runs/m7_context.json"))
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--tokens", type=int, default=16384)
     args = ap.parse_args()
-    run_path = Path("runs/m3_10m_v8k_stage2_100m")
+    run_path = args.run
     model, _ = load_checkpoint_model(run_path / "checkpoint_final.pt", device=args.device)
     tok = DevelopmentalTokenizer.load("shards/dev100m_v3_v8k_stage2/tokenizer.json")
     args.output.parent.mkdir(parents=True, exist_ok=True)

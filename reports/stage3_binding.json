@@ -1,0 +1,22 @@
+{
+  "sets": 32,
+  "seed": 1729,
+  "results": {
+    "independent": {
+      "correct": 127,
+      "trials": 256,
+      "all_four": 0,
+      "groups": 64
+    },
+    "bound": {
+      "correct": 133,
+      "trials": 256,
+      "all_four": 2,
+      "groups": 64
+    }
+  },
+  "run": "m7_10m_v8k_stage3",
+  "device": "cuda",
+  "loops": 8,
+  "evidence": "fixed_four_facts"
+}
