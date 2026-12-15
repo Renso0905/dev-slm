@@ -22,10 +22,10 @@ class _BranchLinear(nn.Linear):
 class CooperativeBranch(nn.Module):
     """Add a gated pairwise residual without replacing any of the SwiGLU outputs."""
 
-    def __init__(self, d_model: int, percent: int, mode: str = "dynamic"):
+    def __init__(self, d_model: int, percent: int, mode: str = "dynamic", *, d_ff: int = 1408):
         super().__init__()
         self.mode = mode
-        self.layout = scn_layout(percent, mode)
+        self.layout = scn_layout(percent, mode, d_ff)
         singles, duals, quads, octos = self.layout
         if not percent:
             raise ValueError("Omit the branch for the 0% control")
@@ -35,7 +35,7 @@ class CooperativeBranch(nn.Module):
         if mode == "dense":
             # Same parameter count as the mixed layout. Spend the pair budget on a
             # conventional bottleneck MLP, with a rank-sized bias for odd remainders.
-            budget = scn_params(d_model, percent, mode) - 2 * SCN_RANK * d_model
+            budget = scn_params(d_model, percent, mode, d_ff) - 2 * SCN_RANK * d_model
             width, remainder = divmod(budget, 2 * SCN_RANK)
             assert remainder in (0, SCN_RANK)
             self.dense = nn.Sequential(
@@ -56,7 +56,7 @@ class CooperativeBranch(nn.Module):
                 for _ in range(count):
                     edges.extend(combinations(range(start, start + size), 2))
                     start += size
-        assert start == 1408
+        assert start == d_ff
         self.register_buffer("indices", torch.tensor(edges, dtype=torch.long).T.contiguous(), persistent=False)
         self.context = _BranchLinear(d_model, SCN_RANK, bias=False)
         self.gate = _BranchLinear(SCN_RANK, len(edges))

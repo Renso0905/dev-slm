@@ -20,21 +20,33 @@ SCN_LAYOUTS = {
     75: (352, 176, 88, 44),
     100: (0, 236, 118, 58),
 }
+# Same capacity fractions in the 320-channel, 8K-vocabulary scratch experiment.
+SCN_SMALL_LAYOUTS = {
+    0: (320, 0, 0, 0),
+    25: (240, 16, 6, 3),
+    50: (160, 28, 14, 6),
+    75: (80, 40, 20, 10),
+    100: (0, 56, 26, 13),
+}
 SCN_MODES = ("dynamic", "static", "quad", "dense")
 SCN_RANK = 16
 
 
-def scn_layout(percent: int, mode: str = "dynamic") -> tuple[int, int, int, int]:
+def scn_layout(percent: int, mode: str = "dynamic", d_ff: int = 1408) -> tuple[int, int, int, int]:
     if percent not in SCN_LAYOUTS or mode not in SCN_MODES or (percent == 0 and mode != "dynamic"):
         raise ValueError("Invalid SCN capacity or control")
-    singles, duals, quads, octos = SCN_LAYOUTS[percent]
+    if not percent:
+        return d_ff, 0, 0, 0
+    if d_ff not in (320, 1408):
+        raise ValueError("M11 supports feedforward widths 320 and 1408")
+    singles, duals, quads, octos = (SCN_SMALL_LAYOUTS if d_ff == 320 else SCN_LAYOUTS)[percent]
     if mode == "quad":
-        return singles, 0, (1408 - singles) // 4, 0
+        return singles, 0, (d_ff - singles) // 4, 0
     return singles, duals, quads, octos
 
 
-def scn_params(d_model: int, percent: int, mode: str) -> int:
-    _, duals, quads, octos = scn_layout(percent, mode)
+def scn_params(d_model: int, percent: int, mode: str, d_ff: int = 1408) -> int:
+    _, duals, quads, octos = scn_layout(percent, mode, d_ff)
     edges = duals + 6 * quads + 28 * octos
     groups = duals + quads + octos
     return SCN_RANK * (2 * d_model + groups) + (SCN_RANK + 2) * edges if percent else 0
@@ -93,9 +105,9 @@ class RecursiveSlmConfig:
             raise ValueError("Unsupported memory policy or call budget")
         if self.memory_policy == "m4_m7" and not self.use_episodic_memory:
             raise ValueError("Integrated memory requires episodic attention")
-        scn_layout(self.scn_percent, self.scn_mode)
-        if self.scn_percent and (self.d_ff != 1408 or self.wm_rounds):
-            raise ValueError("M11 requires a 1408-wide feedforward layer and M10-WM off")
+        scn_layout(self.scn_percent, self.scn_mode, self.d_ff)
+        if self.scn_percent and self.wm_rounds:
+            raise ValueError("M11 requires M10-WM off")
         if self.wm_rounds < 0:
             raise ValueError(f"{self.tier}: wm_rounds must be >= 0, got {self.wm_rounds}")
         if self.wm_rounds > 0:
@@ -237,7 +249,7 @@ def estimate_recursive_params(cfg: RecursiveSlmConfig) -> dict[str, int]:
         else 0
     )
 
-    scn = scn_params(d, cfg.scn_percent, cfg.scn_mode)
+    scn = scn_params(d, cfg.scn_percent, cfg.scn_mode, cfg.d_ff)
     inference_total = blocks_and_final_norm + tied_emb + entry_lora + gates + episodic + wm_params + scn
     mtp_train_only = cfg.mtp_aux_heads * d * cfg.d_emb
     jepa_train_only = (d * d) if cfg.use_reg_jepa else 0
