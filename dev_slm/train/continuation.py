@@ -123,11 +123,43 @@ def history_cache(model, history, loops, integrated):
 def next_loss(model, inputs, labels, allow, loops, cache=None, memory=None):
     if cache is not None:
         allow = F.pad(allow, (cache.prelude_kv[0].shape[2], 0), value=True)
+    q_len = inputs.shape[1] - labels.shape[1] + 1
     hidden, _, _ = model.forward_hidden(
-        inputs, num_loops=loops, attention_allow_mask=allow, past_cache=cache, mem_batch=memory, checkpoint_loops=False
+        inputs,
+        num_loops=loops,
+        attention_allow_mask=allow,
+        past_cache=cache,
+        mem_batch=memory,
+        checkpoint_loops=False,
+        mem_query_len=q_len,
     )
     logits = model.embedder.project_logits(hidden[:, -labels.shape[1] :])
     return F.cross_entropy(logits.float().flatten(0, 1), labels.flatten())
+
+
+def next_loss_and_tok0(model, inputs, labels, allow, loops, memory, foils):
+    """Exact same NTP cross-entropy loss plus detached Token-0 endpoint telemetry."""
+    q_len = inputs.shape[1] - labels.shape[1] + 1
+    hidden, _, _ = model.forward_hidden(
+        inputs,
+        num_loops=loops,
+        attention_allow_mask=allow,
+        mem_batch=memory,
+        checkpoint_loops=False,
+        mem_query_len=q_len,
+    )
+    logits = model.embedder.project_logits(hidden[:, -labels.shape[1] :]).float()
+    loss = F.cross_entropy(logits.flatten(0, 1), labels.flatten())
+    with torch.no_grad():
+        per_pos = F.cross_entropy(logits.flatten(0, 1), labels.flatten(), reduction="none").view_as(labels)
+        tok0_nll = float(per_pos[:, 0].mean().item())
+        prose_nll = float(per_pos[:, 1:].mean().item()) if labels.shape[1] > 1 else 0.0
+        lp0 = F.log_softmax(logits[:, 0, :], dim=-1)
+        idx = torch.arange(labels.shape[0], device=labels.device)
+        margin = lp0[idx, labels[:, 0]] - lp0[idx, foils]
+        tok0_acc = float((margin > 0.0).float().mean().item())
+        tok0_margin = float(margin.mean().item())
+    return loss, dict(tok0_nll=tok0_nll, prose_nll=prose_nll, tok0_acc=tok0_acc, tok0_margin=tok0_margin)
 
 
 @torch.no_grad()
@@ -142,7 +174,19 @@ def validation(model, val, tok, device):
     return sum(losses) / len(losses)
 
 
-def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=True, device="cuda", curriculum=None):
+def train(
+    output,
+    *,
+    steps=512,
+    batch_size=8,
+    lr=0.00006,
+    seed=1701,
+    integrated=True,
+    device="cuda",
+    curriculum=None,
+    wm_rounds=0,
+    wm_exchange=True,
+):
     if steps < 1 or batch_size < 1 or lr <= 0:
         raise ValueError("Invalid budget")
     output = Path(output)
@@ -153,8 +197,19 @@ def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=
     source = SOURCE / "checkpoint_final.pt"
     model, ckpt = load_checkpoint_model(source, device=dev)
     policy = "m4_m7" if integrated else "legacy"
-    model.cfg = replace(model.cfg, memory_policy=policy)
-    model.cfg.validate()
+    if wm_rounds > 0:
+        from dev_slm.model import RecursiveSLM
+
+        new_cfg = replace(model.cfg, memory_policy=policy, wm_rounds=wm_rounds, wm_exchange=wm_exchange)
+        new_cfg.validate()
+        upgraded = RecursiveSLM(new_cfg).to(dev)
+        res = upgraded.load_state_dict(model.state_dict(), strict=False)
+        if res.unexpected_keys or any(not k.startswith("wm_refiner.") for k in res.missing_keys):
+            raise RuntimeError(f"Unexpected state mismatch adding wm_refiner: {res}")
+        model = upgraded
+    else:
+        model.cfg = replace(model.cfg, memory_policy=policy)
+        model.cfg.validate()
     tok = DevelopmentalTokenizer.load(SHARDS / "tokenizer.json")
     if model.cfg.vocab_size != tok.vocab_size:
         raise ValueError("Mismatched tokenizer")
@@ -165,6 +220,8 @@ def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=
     depths = [rng.randint(4, 8) for _ in range(steps)]
     lessons = None
     binding = curriculum in ("bound", "roles")
+    cue_contrast = curriculum in ("cue_bound", "cue_roles")
+    cue_diverse = curriculum in ("cue_diverse_bound", "cue_diverse_roles")
     if binding:
         from dev_slm.data.binding import PREFIX as BINDING_PREFIX
         from dev_slm.data.binding import Binding
@@ -172,6 +229,21 @@ def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=
         if not integrated:
             raise ValueError("M9 requires integrated memory")
         lessons = Binding(depths, seed, curriculum, tok)
+    elif cue_contrast:
+        from dev_slm.data.cue_contrast import PREFIX as CUE_PREFIX
+        from dev_slm.data.cue_contrast import CueContrast
+
+        if not integrated:
+            raise ValueError("M10 requires integrated memory")
+        mode = "bound" if curriculum == "cue_bound" else "roles"
+        lessons = CueContrast(depths, seed, mode, tok)
+    elif cue_diverse:
+        from dev_slm.data.cue_diverse import DiverseCueContrast
+
+        if not integrated:
+            raise ValueError("M10-1b requires integrated memory")
+        mode = "bound" if curriculum == "cue_diverse_bound" else "roles"
+        lessons = DiverseCueContrast(depths, seed, mode, tok)
     elif curriculum is not None:
         if not integrated:
             raise ValueError("M8 uses the same integrated architecture in both arms")
@@ -192,6 +264,8 @@ def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=
         history=HISTORY,
         prefix=PREFIX,
         target=TARGET,
+        wm_rounds=wm_rounds,
+        wm_exchange=wm_exchange,
     )
     report = dict(
         config=cfg,
@@ -218,6 +292,7 @@ def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=
     stats = Counter()
     tick = perf_counter()
     losses = []
+    tok0_metrics: list[dict[str, float]] = []
     if dev.type == "cuda":
         torch.cuda.reset_peak_memory_stats(dev)
     for step in range(steps):
@@ -226,39 +301,70 @@ def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=
         optim.zero_grad()
         windows = np.stack([train_ds[i] for i in plan[step * batch_size : (step + 1) * batch_size]])
         procedural = lessons is not None and step in lessons.plan
-        if procedural and binding:
-            short, batch = lessons.batch(step, tok, batch_size * TARGET, BUDGET)
-            inputs, labels, allow = prefix_targets(torch.tensor(short, device=dev), tok.reg_ids, BINDING_PREFIX)
+        if procedural and (cue_contrast or cue_diverse):
+            micro_list = lessons.micro_batches(step, tok, batch_size * TARGET, BUDGET)
+            model.train()
+            step_loss_val = 0.0
+            n_mb = len(micro_list)
+            for mb_item in micro_list:
+                if cue_diverse:
+                    short_mb, mem_mb, foils_mb, mb_prefix = mb_item
+                else:
+                    short_mb, mem_mb, foils_mb = mb_item
+                    mb_prefix = CUE_PREFIX
+                inputs, labels, allow = prefix_targets(torch.tensor(short_mb, device=dev), tok.reg_ids, mb_prefix)
+                foils_t = torch.tensor(foils_mb, device=dev)
+                with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+                    mb_loss, mb_tel = next_loss_and_tok0(
+                        model, inputs, labels, allow, loops, mem_mb.to(dev), foils_t
+                    )
+                (mb_loss / n_mb).backward()
+                step_loss_val += mb_loss.item() / n_mb
+                tok0_metrics.append(mb_tel)
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
+            optim.step()
+            model.clamp_null_mem_bias(min_val=-2.5, max_val=1.5)
+            losses.append(step_loss_val)
         else:
-            if procedural:
-                batch = lessons.batch(step, windows, tok, prefix=PREFIX, target=TARGET, budget=BUDGET)
-            tokens = torch.tensor(windows, device=dev)
-            inputs, labels, allow = supervised_window(tokens, tok.reg_ids)
-        cache = memory = None
-        model.eval()
-        with torch.no_grad(), torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
-            if step % 4 == 0:
-                cache = history_cache(model, tokens[:, :HISTORY], loops, integrated)
-                stats["history_rows"] += batch_size
-            if procedural:
-                if batch is not None:
-                    memory = batch.to(dev)
-            elif step % 4 != 3:
-                batch = read_batch(reader, windows, tokens, stats, integrated=integrated, explore=step % 4 == 1)
-                if batch is not None:
-                    memory = batch.to(dev)
-        model.train()
-        with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
-            loss = next_loss(model, inputs, labels, allow, loops, cache, memory)
-        loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
-        optim.step()
-        model.clamp_null_mem_bias(min_val=-2.5, max_val=1.5)
-        losses.append(loss.item())
+            if procedural and binding:
+                short, batch = lessons.batch(step, tok, batch_size * TARGET, BUDGET)
+                inputs, labels, allow = prefix_targets(torch.tensor(short, device=dev), tok.reg_ids, BINDING_PREFIX)
+            else:
+                if procedural:
+                    batch = lessons.batch(step, windows, tok, prefix=PREFIX, target=TARGET, budget=BUDGET)
+                tokens = torch.tensor(windows, device=dev)
+                inputs, labels, allow = supervised_window(tokens, tok.reg_ids)
+            cache = memory = None
+            model.eval()
+            with torch.no_grad(), torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+                if step % 4 == 0:
+                    cache = history_cache(model, tokens[:, :HISTORY], loops, integrated)
+                    stats["history_rows"] += batch_size
+                if procedural:
+                    if batch is not None:
+                        memory = batch.to(dev)
+                elif step % 4 != 3:
+                    batch = read_batch(reader, windows, tokens, stats, integrated=integrated, explore=step % 4 == 1)
+                    if batch is not None:
+                        memory = batch.to(dev)
+            model.train()
+            with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+                loss = next_loss(model, inputs, labels, allow, loops, cache, memory)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
+            optim.step()
+            model.clamp_null_mem_bias(min_val=-2.5, max_val=1.5)
+            losses.append(loss.item())
         if step == 0 or (step + 1) % 32 == 0 or step + 1 == steps:
             elapsed = perf_counter() - tick
             count = (step + 1) * batch_size * TARGET
             row = dict(step=step + 1, loss=float(np.mean(losses)), tokens=count, elapsed_s=round(elapsed, 2))
+            if tok0_metrics:
+                row["tok0_nll"] = round(float(np.mean([m["tok0_nll"] for m in tok0_metrics])), 4)
+                row["prose_nll"] = round(float(np.mean([m["prose_nll"] for m in tok0_metrics])), 4)
+                row["tok0_acc"] = round(float(np.mean([m["tok0_acc"] for m in tok0_metrics])), 4)
+                row["tok0_margin"] = round(float(np.mean([m["tok0_margin"] for m in tok0_metrics])), 4)
+                tok0_metrics.clear()
             losses.clear()
             report["history"].append(row)
             report.update(status="running", total_tokens_seen=count, stats=dict(stats))
@@ -295,10 +401,33 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--steps", type=int, default=512)
+    parser.add_argument("--seed", type=int, default=1701)
     parser.add_argument("--control", action="store_true")
-    parser.add_argument("--curriculum", choices=["ordered", "shuffled", "bound", "roles"])
+    parser.add_argument(
+        "--curriculum",
+        choices=[
+            "ordered",
+            "shuffled",
+            "bound",
+            "roles",
+            "cue_bound",
+            "cue_roles",
+            "cue_diverse_bound",
+            "cue_diverse_roles",
+        ],
+    )
+    parser.add_argument("--wm-rounds", type=int, default=0)
+    parser.add_argument("--wm-no-exchange", action="store_true")
     args = parser.parse_args()
-    train(args.output, steps=args.steps, integrated=not args.control, curriculum=args.curriculum)
+    train(
+        args.output,
+        steps=args.steps,
+        seed=args.seed,
+        integrated=not args.control,
+        curriculum=args.curriculum,
+        wm_rounds=args.wm_rounds,
+        wm_exchange=not args.wm_no_exchange,
+    )
 
 
 if __name__ == "__main__":
