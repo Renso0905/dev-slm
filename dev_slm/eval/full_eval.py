@@ -11,6 +11,7 @@ from typing import Any
 
 import torch
 
+from dev_slm.architecture import build_reader
 from dev_slm.eval.adapters import ModeBChoiceAdapter
 from dev_slm.eval.scorecard import compute_isolated_entailment_metrics, run_five_pillar_eval
 from dev_slm.eval.teach_adapt import TeachAdaptConfig, adapt_model_on_teach_choices, extract_teach_choice_episodes
@@ -95,7 +96,7 @@ def run_full_checkpoint_eval(
         eval_configs = [(tag, loops, store if use_mem else None) for tag, loops, use_mem in eval_depths]
 
     for tag, loops, active_store in eval_configs:
-        backend = TorchSlmEvalBackend(
+        backend = build_reader(
             model,
             tok,
             device=device,
@@ -145,7 +146,7 @@ def run_full_checkpoint_eval(
             device=device,
             episodic_store=store,
         )
-        t_backend = TorchSlmEvalBackend(
+        t_backend = build_reader(
             adapted, tok, device=device, eval_loops=teach_eval_loops, episodic_store=store
         )
         adapter = ModeBChoiceAdapter(t_backend, suite_name=suite_name, suite=suite_obj, num_shots=num_shots)
@@ -178,7 +179,7 @@ def run_full_checkpoint_eval(
         device=device,
         episodic_store=store,
     )
-    en_backend = TorchSlmEvalBackend(en_model, tok, device=device, eval_loops=teach_eval_loops, episodic_store=store)
+    en_backend = build_reader(en_model, tok, device=device, eval_loops=teach_eval_loops, episodic_store=store)
     en_np_adapter = ModeBChoiceAdapter(
         en_backend, suite_name="entailment", suite=en_suite, num_shots=num_shots, include_premises=False
     )

@@ -49,8 +49,15 @@ class RecursiveSlmConfig:
     canon_kernel_size: int = 4
     use_loop_attn_res: bool = False
     loop_attn_res_window: int = 4
+    # Checkpointed inference policy. Old checkpoints keep their original reader.
+    memory_policy: str = "legacy"
+    memory_calls: int = 4
 
     def validate(self) -> None:
+        if self.memory_policy not in ("legacy", "m4_m7") or not 1 <= self.memory_calls <= 6:
+            raise ValueError("Unsupported memory policy or call budget")
+        if self.memory_policy == "m4_m7" and not self.use_episodic_memory:
+            raise ValueError("Integrated memory requires episodic attention")
         if self.n_q_heads * self.head_dim != self.d_model:
             raise ValueError(f"{self.tier}: n_q_heads * head_dim must equal d_model")
         if self.n_q_heads % self.n_kv_heads != 0:

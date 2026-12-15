@@ -15,7 +15,8 @@ from typing import Any
 
 import torch
 
-from dev_slm.eval.torch_backend import TorchSlmEvalBackend, load_checkpoint_model
+from dev_slm.architecture import build_reader
+from dev_slm.eval.torch_backend import load_checkpoint_model
 from dev_slm.memory import TokenIdEpisodicStore
 from dev_slm.model import DenseBaselineLM, RecursiveSLM
 from dev_slm.tokenizer import DevelopmentalTokenizer
@@ -319,7 +320,7 @@ class WorkbenchRegistry:
                                 keys_path=run_keys if (store_override is None and run_keys.exists()) else None,
                             )
 
-                    backend = TorchSlmEvalBackend(
+                    backend = build_reader(
                         model,
                         tok,
                         device=eff_dev,

@@ -1,0 +1,271 @@
+"""Matched, self-supervised continuation on the original 10M Stage 2 training shards."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import random
+from collections import Counter
+from dataclasses import asdict, replace
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from dev_slm.architecture import build_reader
+from dev_slm.data.collator import build_prefix_lm_allow_mask
+from dev_slm.data.sharding import MemmapShardDataset
+from dev_slm.eval.torch_backend import load_checkpoint_model
+from dev_slm.memory import TokenIdEpisodicStore, extract_index_terms, pack_chunk_episodes
+from dev_slm.memory.association import AssociationGraph, evidence_groups
+from dev_slm.model.context_field import ContextField
+from dev_slm.tokenizer import DevelopmentalTokenizer
+from dev_slm.train.optim import HybridMuonAdamW, WSDSchedule
+
+SOURCE = Path("runs/m3_10m_v8k_stage2_100m")
+SHARDS = Path("shards/dev100m_v3_v8k_stage2")
+STORE = Path("stores/dev100m_v3_v8k_stage2_store")
+HISTORY, PREFIX, TARGET = 640, 64, 384
+WINDOW = HISTORY + PREFIX + TARGET
+BUDGET = 96
+
+
+def supervised_window(windows, reg_ids):
+    """Targets begin after the visible prefix. The final input never sees its own label."""
+    visible = windows[:, HISTORY : HISTORY + PREFIX]
+    labels = windows[:, HISTORY + PREFIX :]
+    registers = visible.new_tensor(reg_ids).expand(len(windows), -1)
+    inputs = torch.cat([visible, registers, labels[:, :-1]], dim=1)
+    allow = torch.from_numpy(build_prefix_lm_allow_mask(inputs.shape[1], PREFIX)).to(windows.device)
+    return inputs, labels, allow
+
+
+def filter_sources(store, ids, window):
+    """Apply the same full self-window exclusion to initial and expanded evidence."""
+    raw = np.asarray(window, dtype=np.uint32).tobytes()
+    return [i for i in ids if not store._is_episode_contained_in_u32_bytes(i, raw)]
+
+
+@torch.no_grad()
+def verify_expansion(reader, query, ids, window, visible, stats):
+    """Choose a read by its likelihood on eight *already observed* prefix tokens."""
+    if not ids:
+        return ids
+    reader.trace = []
+    expanded = reader._search(query, query, ids, set(extract_index_terms(query)), 1)
+    stats["bridge_searches"] += len(reader.trace)
+    expanded = filter_sources(reader.episodic_store, expanded, window)
+    if not set(expanded).difference(ids):
+        return ids
+    stats["verified"] += 1
+
+    def score(selected):
+        memory = reader._encode_selected(visible[:-8].tolist(), query, selected)
+        logits, _, _ = reader.model.forward_logits(visible[None, :-1], num_loops=reader.eval_loops, encoded_mem=memory)
+        return F.cross_entropy(logits[0, -8:].float(), visible[-8:])
+
+    if score(expanded) < score(ids):
+        stats["accepted"] += 1
+        return expanded
+    return ids
+
+
+@torch.no_grad()
+def read_batch(reader, windows, tokens, stats, *, integrated, explore):
+    """Query only the observed prefix, before accessing the next-token targets."""
+    store = reader.episodic_store
+    tok = reader.tokenizer
+    visible = tokens[:, HISTORY : HISTORY + PREFIX]
+    queries = [tok.decode(row[HISTORY + 8 : HISTORY + PREFIX - 8].tolist()) for row in windows]
+    if integrated:
+        dense = reader.model.encode_query_vector(visible[:, 8:-8]).float().cpu().numpy()
+        hits = [reader._association.retrieve(q, v, budget=BUDGET) for q, v in zip(queries, dense, strict=True)]
+    else:
+        hits = store.retrieve_two_hop_batch(queries, hop1_k=4, hop2_k=4, max_query_terms=16)
+    scratch = TokenIdEpisodicStore(max_episodes=8 * len(windows))
+    rows = []
+    for n, (query, ids) in enumerate(zip(queries, hits, strict=True)):
+        ids = filter_sources(store, ids, windows[n])
+        if integrated and explore and n == 0:
+            ids = verify_expansion(reader, query, ids, windows[n], visible[n], stats)
+        groups = evidence_groups(store, ids, query, budget=BUDGET) if integrated else [[e] for e in ids]
+        packed = []
+        for group in groups:
+            seq = tuple(x for e in group for x in store.get(e).token_ids)
+            packed.append(scratch.add_episode(" ".join(store.get(e).text for e in group), seq))
+            stats["bound_groups"] += int(len(group) > 1)
+        stats["nonempty_reads"] += int(bool(packed))
+        rows.append([packed])
+    return pack_chunk_episodes(
+        scratch, rows, chunk_size=PREFIX + TARGET + len(tok.reg_ids), k_mem=BUDGET, pad_id=tok.pad_id
+    )
+
+
+@torch.no_grad()
+def history_cache(model, history, loops, integrated):
+    """Detached history never crosses a batch boundary. Both arms see 512 past KV positions."""
+    if integrated:
+        field = ContextField(model, loops)
+        field.ingest_batch(history)
+        if field.positions != 512 or field.compactions != 1:
+            raise RuntimeError("Unexpected field size")
+        return field.cache
+    return model.forward_hidden(history[:, -512:], num_loops=loops, use_cache=True)[1]
+
+
+def next_loss(model, inputs, labels, allow, loops, cache=None, memory=None):
+    if cache is not None:
+        allow = F.pad(allow, (cache.prelude_kv[0].shape[2], 0), value=True)
+    hidden, _, _ = model.forward_hidden(
+        inputs, num_loops=loops, attention_allow_mask=allow, past_cache=cache, mem_batch=memory, checkpoint_loops=False
+    )
+    logits = model.embedder.project_logits(hidden[:, -labels.shape[1] :])
+    return F.cross_entropy(logits.float().flatten(0, 1), labels.flatten())
+
+
+@torch.no_grad()
+def validation(model, val, tok, device):
+    """Fixed, memory-off validation windows shared across arms. No benchmark data."""
+    model.eval()
+    losses = []
+    for start in range(0, 64, 8):
+        batch = torch.tensor(np.stack([val[i] for i in range(start, start + 8)]), device=device)
+        with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
+            losses.append(next_loss(model, *supervised_window(batch, tok.reg_ids), loops=8).item())
+    return sum(losses) / len(losses)
+
+
+def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=True, device="cuda"):
+    if steps < 1 or batch_size < 1 or lr <= 0:
+        raise ValueError("Invalid budget")
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=False)
+    dev = torch.device(device)
+    torch.manual_seed(seed)
+    rng = random.Random(seed)
+    source = SOURCE / "checkpoint_final.pt"
+    model, ckpt = load_checkpoint_model(source, device=dev)
+    policy = "m4_m7" if integrated else "legacy"
+    model.cfg = replace(model.cfg, memory_policy=policy)
+    model.cfg.validate()
+    tok = DevelopmentalTokenizer.load(SHARDS / "tokenizer.json")
+    if model.cfg.vocab_size != tok.vocab_size:
+        raise ValueError("Mismatched tokenizer")
+    manifest = json.loads((SHARDS / "manifest.json").read_text())
+    train_ds = MemmapShardDataset([SHARDS / f for f in manifest["train_shards"]], window_len=WINDOW)
+    val_ds = MemmapShardDataset([SHARDS / f for f in manifest["val_shards"]], window_len=WINDOW)
+    plan = rng.sample(range(len(train_ds)), steps * batch_size)
+    cfg = dict(
+        arch=ckpt["arch"],
+        tier=ckpt["tier"],
+        shards_dir=str(SHARDS),
+        store_dir=str(STORE),
+        init_from_checkpoint=str(source),
+        batch_size=batch_size,
+        total_steps=steps,
+        lr=lr,
+        seed=seed,
+        memory_policy=policy,
+        history=HISTORY,
+        prefix=PREFIX,
+        target=TARGET,
+    )
+    report = dict(
+        config=cfg,
+        device=str(dev),
+        vocab_size=tok.vocab_size,
+        inference_params=sum(p.numel() for p in model.inference_parameters()),
+        source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+        plan_sha256=hashlib.sha256(np.array(plan, dtype="<i8").tobytes()).hexdigest(),
+        history=[],
+    )
+    print("Loading", policy, flush=True)
+    store = TokenIdEpisodicStore.load(STORE, keys_path=SOURCE / "episodic_keys.npz")
+    if store.num_dense_keys != len(store) or not len(store):
+        raise ValueError("Missing dense keys")
+    reader = build_reader(model, tok, device=dev, episodic_store=store, eval_loops=4, use_cuda_graph=False)
+    # Live weights change after every update, including on the no-grad retrieval passes.
+    model.core.unmerge_entry_lora()
+    if integrated:
+        reader._association = AssociationGraph(store)
+    optim = HybridMuonAdamW(model, lr=lr, weight_decay=0.1)
+    schedule = WSDSchedule(steps, steps // 10, steps // 3)
+    report["initial_val_loss"] = validation(model, val_ds, tok, dev)
+    print("Starting", steps, "initial val", report["initial_val_loss"], flush=True)
+    stats = Counter()
+    tick = perf_counter()
+    losses = []
+    if dev.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(dev)
+    for step in range(steps):
+        loops = rng.randint(4, 8)
+        optim.set_lr_multiplier(schedule.lr_multiplier(step))
+        optim.zero_grad()
+        windows = np.stack([train_ds[i] for i in plan[step * batch_size : (step + 1) * batch_size]])
+        tokens = torch.tensor(windows, device=dev)
+        inputs, labels, allow = supervised_window(tokens, tok.reg_ids)
+        cache = memory = None
+        model.eval()
+        with torch.no_grad(), torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+            if step % 4 == 0:
+                cache = history_cache(model, tokens[:, :HISTORY], loops, integrated)
+                stats["history_rows"] += batch_size
+            if step % 4 != 3:
+                batch = read_batch(reader, windows, tokens, stats, integrated=integrated, explore=step % 4 == 1)
+                if batch is not None:
+                    memory = batch.to(dev)
+        model.train()
+        with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
+            loss = next_loss(model, inputs, labels, allow, loops, cache, memory)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
+        optim.step()
+        model.clamp_null_mem_bias(min_val=-2.5, max_val=1.5)
+        losses.append(loss.item())
+        if step == 0 or (step + 1) % 32 == 0 or step + 1 == steps:
+            elapsed = perf_counter() - tick
+            count = (step + 1) * batch_size * TARGET
+            row = dict(step=step + 1, loss=float(np.mean(losses)), tokens=count, elapsed_s=round(elapsed, 2))
+            losses.clear()
+            report["history"].append(row)
+            report.update(status="running", total_tokens_seen=count, stats=dict(stats))
+            (output / "train_summary.json").write_text(json.dumps(report, indent=2), encoding="utf8")
+            print(policy, row, dict(stats), flush=True)
+    report.update(
+        status="completed",
+        elapsed_seconds=perf_counter() - tick,
+        final_train_loss=row["loss"],
+        peak_vram_gb=torch.cuda.max_memory_allocated(dev) / 1e9 if dev.type == "cuda" else None,
+        val_loss=validation(model, val_ds, tok, dev),
+    )
+    torch.save(
+        dict(
+            arch=ckpt["arch"],
+            tier=ckpt["tier"],
+            model_cfg=asdict(model.cfg),
+            model_state_dict=model.state_dict(),
+            summary=report,
+        ),
+        output / "checkpoint_final.pt",
+    )
+    model.refresh_store_dense_keys(store, device=dev, pad_id=tok.pad_id)
+    ids = np.asarray(sorted(store._dense_keys), dtype=np.int64)
+    np.savez(output / "episodic_keys.npz", ids=ids, keys=np.stack([store._dense_keys[i] for i in ids]))
+    (output / "train_summary.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
+    print("Completed", policy, report["val_loss"], flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--steps", type=int, default=512)
+    parser.add_argument("--control", action="store_true")
+    args = parser.parse_args()
+    train(args.output, steps=args.steps, integrated=not args.control)
+
+
+if __name__ == "__main__":
+    main()

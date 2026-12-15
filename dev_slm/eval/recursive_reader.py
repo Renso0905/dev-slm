@@ -120,7 +120,14 @@ class RecursiveReader(TorchSlmEvalBackend):
         if not continuations:
             return []
         direct = super().score_continuations(prompt, continuations)
-        self.trace.append(dict(action="direct", ids=self._sources(), gap=margin(direct) if len(direct) > 1 else None))
+        self.trace.append(
+            dict(
+                action="direct",
+                ids=self._sources(),
+                prediction=int(np.argmax(direct)),
+                gap=margin(direct) if len(direct) > 1 else None,
+            )
+        )
         if margin(direct) >= self.confidence_gap:
             return direct
         ids = self._explore(reserved=1)
