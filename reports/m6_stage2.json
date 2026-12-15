@@ -1,0 +1,302 @@
+{
+  "run": "m3_10m_v8k_stage2_100m",
+  "device": "cuda",
+  "trials_per_edge": 3,
+  "seed": 42,
+  "shots": 4,
+  "loops": 8,
+  "include_premises": false,
+  "memory_tokens": 96,
+  "max_calls": 4,
+  "confidence_gap": 2.0,
+  "m4_m5": {
+    "seconds": 47.88632609997876,
+    "call_histogram": {
+      "1": 1452
+    },
+    "passed_rungs": 0,
+    "verified": 0,
+    "scores": {
+      "all_53": {
+        "mutual": {
+          "correct": 143,
+          "trials": 702,
+          "accuracy": 0.2037037037037037,
+          "chains": 53,
+          "wins": 0,
+          "losses": 0,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        },
+        "combinatorial": {
+          "correct": 142,
+          "trials": 750,
+          "accuracy": 0.18933333333333333,
+          "chains": 53,
+          "wins": 0,
+          "losses": 0,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        },
+        "combined": {
+          "correct": 285,
+          "trials": 1452,
+          "accuracy": 0.1962809917355372,
+          "chains": 53,
+          "wins": 0,
+          "losses": 0,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        },
+        "hop2": {
+          "correct": 129,
+          "trials": 654,
+          "accuracy": 0.19724770642201836,
+          "chains": 53,
+          "wins": 0,
+          "losses": 0,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        },
+        "hop3": {
+          "correct": 13,
+          "trials": 96,
+          "accuracy": 0.13541666666666666,
+          "chains": 16,
+          "wins": 0,
+          "losses": 0,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "isolated_48": {
+        "mutual": {
+          "correct": 135,
+          "trials": 648,
+          "accuracy": 0.20833333333333334,
+          "chains": 48,
+          "wins": 0,
+          "losses": 0,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        },
+        "combinatorial": {
+          "correct": 135,
+          "trials": 684,
+          "accuracy": 0.19736842105263158,
+          "chains": 48,
+          "wins": 0,
+          "losses": 0,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        },
+        "combined": {
+          "correct": 270,
+          "trials": 1332,
+          "accuracy": 0.20270270270270271,
+          "chains": 48,
+          "wins": 0,
+          "losses": 0,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        },
+        "hop2": {
+          "correct": 124,
+          "trials": 612,
+          "accuracy": 0.20261437908496732,
+          "chains": 48,
+          "wins": 0,
+          "losses": 0,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        },
+        "hop3": {
+          "correct": 11,
+          "trials": 72,
+          "accuracy": 0.1527777777777778,
+          "chains": 12,
+          "wins": 0,
+          "losses": 0,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "m6": {
+    "seconds": 115.75597040000139,
+    "call_histogram": {
+      "4": 792,
+      "1": 626,
+      "3": 34
+    },
+    "passed_rungs": 0,
+    "verified": 800,
+    "scores": {
+      "all_53": {
+        "mutual": {
+          "correct": 146,
+          "trials": 702,
+          "accuracy": 0.20797720797720798,
+          "chains": 53,
+          "wins": 14,
+          "losses": 11,
+          "delta_pp": 0.42735042735042733,
+          "ci95_pp": [
+            -1.1020426825783296,
+            2.0922423922951023
+          ]
+        },
+        "combinatorial": {
+          "correct": 140,
+          "trials": 750,
+          "accuracy": 0.18666666666666668,
+          "chains": 53,
+          "wins": 5,
+          "losses": 7,
+          "delta_pp": -0.26666666666666666,
+          "ci95_pp": [
+            -1.2096774193548387,
+            0.6887052341597796
+          ]
+        },
+        "combined": {
+          "correct": 286,
+          "trials": 1452,
+          "accuracy": 0.19696969696969696,
+          "chains": 53,
+          "wins": 19,
+          "losses": 18,
+          "delta_pp": 0.06887052341597796,
+          "ci95_pp": [
+            -0.8112131791990522,
+            0.9862909367859849
+          ]
+        },
+        "hop2": {
+          "correct": 128,
+          "trials": 654,
+          "accuracy": 0.19571865443425077,
+          "chains": 53,
+          "wins": 5,
+          "losses": 6,
+          "delta_pp": -0.1529051987767584,
+          "ci95_pp": [
+            -1.2012012012012012,
+            0.9433962264150944
+          ]
+        },
+        "hop3": {
+          "correct": 12,
+          "trials": 96,
+          "accuracy": 0.125,
+          "chains": 16,
+          "wins": 0,
+          "losses": 1,
+          "delta_pp": -1.0416666666666667,
+          "ci95_pp": [
+            -3.125,
+            0.0
+          ]
+        }
+      },
+      "isolated_48": {
+        "mutual": {
+          "correct": 139,
+          "trials": 648,
+          "accuracy": 0.21450617283950618,
+          "chains": 48,
+          "wins": 14,
+          "losses": 10,
+          "delta_pp": 0.6172839506172839,
+          "ci95_pp": [
+            -1.0104332801701221,
+            2.3706349206349167
+          ]
+        },
+        "combinatorial": {
+          "correct": 133,
+          "trials": 684,
+          "accuracy": 0.19444444444444445,
+          "chains": 48,
+          "wins": 5,
+          "losses": 7,
+          "delta_pp": -0.29239766081871343,
+          "ci95_pp": [
+            -1.3043478260869565,
+            0.8622563718140902
+          ]
+        },
+        "combined": {
+          "correct": 272,
+          "trials": 1332,
+          "accuracy": 0.2042042042042042,
+          "chains": 48,
+          "wins": 19,
+          "losses": 17,
+          "delta_pp": 0.15015015015015015,
+          "ci95_pp": [
+            -0.8490642931664057,
+            1.1620096849996662
+          ]
+        },
+        "hop2": {
+          "correct": 123,
+          "trials": 612,
+          "accuracy": 0.20098039215686275,
+          "chains": 48,
+          "wins": 5,
+          "losses": 6,
+          "delta_pp": -0.16339869281045752,
+          "ci95_pp": [
+            -1.2463152781964961,
+            1.0903426791277258
+          ]
+        },
+        "hop3": {
+          "correct": 10,
+          "trials": 72,
+          "accuracy": 0.1388888888888889,
+          "chains": 12,
+          "wins": 0,
+          "losses": 1,
+          "delta_pp": -1.3888888888888888,
+          "ci95_pp": [
+            -4.166666666666667,
+            0.0
+          ]
+        }
+      }
+    }
+  }
+}

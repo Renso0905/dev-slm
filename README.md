@@ -7,6 +7,7 @@ From-scratch developmental Small Language Model family (**2M → 5M → 10M** pa
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — repository layout, core invariants, and RTX 3080 runtime rules
 - [docs/SLM_BLUEPRINT.md](docs/SLM_BLUEPRINT.md) — locked v1.2 engineering & scientific blueprint
 - [docs/M4_M5.md](docs/M4_M5.md) — opt-in associative retrieval, joint evidence reading and frozen 10M results
+- [docs/M6_M7.md](docs/M6_M7.md) — bounded recursive reads, persistent sessions, CLI examples and 10M measurements
 
 ## Local Checks
 ```powershell
