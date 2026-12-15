@@ -36,11 +36,14 @@ BUDGET = 96
 
 def supervised_window(windows, reg_ids):
     """Targets begin after the visible prefix. The final input never sees its own label."""
-    visible = windows[:, HISTORY : HISTORY + PREFIX]
-    labels = windows[:, HISTORY + PREFIX :]
+    return prefix_targets(windows[:, HISTORY:], reg_ids, PREFIX)
+
+
+def prefix_targets(windows, reg_ids, prefix):
+    visible, labels = windows[:, :prefix], windows[:, prefix:]
     registers = visible.new_tensor(reg_ids).expand(len(windows), -1)
     inputs = torch.cat([visible, registers, labels[:, :-1]], dim=1)
-    allow = torch.from_numpy(build_prefix_lm_allow_mask(inputs.shape[1], PREFIX)).to(windows.device)
+    allow = torch.from_numpy(build_prefix_lm_allow_mask(inputs.shape[1], prefix)).to(windows.device)
     return inputs, labels, allow
 
 
@@ -161,7 +164,15 @@ def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=
     plan = rng.sample(range(len(train_ds)), steps * batch_size)
     depths = [rng.randint(4, 8) for _ in range(steps)]
     lessons = None
-    if curriculum is not None:
+    binding = curriculum in ("bound", "roles")
+    if binding:
+        from dev_slm.data.binding import PREFIX as BINDING_PREFIX
+        from dev_slm.data.binding import Binding
+
+        if not integrated:
+            raise ValueError("M9 requires integrated memory")
+        lessons = Binding(depths, seed, curriculum, tok)
+    elif curriculum is not None:
         if not integrated:
             raise ValueError("M8 uses the same integrated architecture in both arms")
         from dev_slm.data.curriculum import Curriculum
@@ -215,10 +226,14 @@ def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=
         optim.zero_grad()
         windows = np.stack([train_ds[i] for i in plan[step * batch_size : (step + 1) * batch_size]])
         procedural = lessons is not None and step in lessons.plan
-        if procedural:
-            batch = lessons.batch(step, windows, tok, prefix=PREFIX, target=TARGET, budget=BUDGET)
-        tokens = torch.tensor(windows, device=dev)
-        inputs, labels, allow = supervised_window(tokens, tok.reg_ids)
+        if procedural and binding:
+            short, batch = lessons.batch(step, tok, batch_size * TARGET, BUDGET)
+            inputs, labels, allow = prefix_targets(torch.tensor(short, device=dev), tok.reg_ids, BINDING_PREFIX)
+        else:
+            if procedural:
+                batch = lessons.batch(step, windows, tok, prefix=PREFIX, target=TARGET, budget=BUDGET)
+            tokens = torch.tensor(windows, device=dev)
+            inputs, labels, allow = supervised_window(tokens, tok.reg_ids)
         cache = memory = None
         model.eval()
         with torch.no_grad(), torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
@@ -281,7 +296,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--steps", type=int, default=512)
     parser.add_argument("--control", action="store_true")
-    parser.add_argument("--curriculum", choices=["ordered", "shuffled"])
+    parser.add_argument("--curriculum", choices=["ordered", "shuffled", "bound", "roles"])
     args = parser.parse_args()
     train(args.output, steps=args.steps, integrated=not args.control, curriculum=args.curriculum)
 

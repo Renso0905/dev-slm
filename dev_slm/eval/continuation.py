@@ -1,4 +1,4 @@
-"""Paired Stage 3 and M8 evaluation. No training or journal access."""
+"""Paired Stage 3, M8 and M9 evaluation. No training or journal access."""
 
 from __future__ import annotations
 
@@ -26,6 +26,13 @@ M8_RUNS = {
     "integrated": RUNS["integrated"],
     "ordered": Path("runs/m8_10m_v8k_ordered"),
     "shuffled": Path("runs/m8_10m_v8k_shuffled"),
+}
+
+M9_RUNS = {
+    "before": SOURCE,
+    "integrated": RUNS["integrated"],
+    "roles": Path("runs/m9_10m_v8k_roles"),
+    "bound": Path("runs/m9_10m_v8k_bound"),
 }
 
 
@@ -122,12 +129,29 @@ def check_curriculum(records):
         raise ValueError("Unmatched M8 exposure")
 
 
+def check_binding(records):
+    """Require identical scored text, prefix, memory token bags and distinct link information."""
+    a, b = (records[name]["training"]["curriculum"] for name in ("bound", "roles"))
+    if a["mode"] != "bound" or b["mode"] != "roles" or a["packing_sha256"] == b["packing_sha256"]:
+        raise ValueError("Expected intact and unpaired memory")
+    if not a["batches"] or any(a[k] != b[k] for k in ("exposure_sha256", "batches", "rows", "prefix", "target")):
+        raise ValueError("Unmatched M9 exposure")
+    cfg = records["bound"]["training"]["config"]
+    ordinary_targets = cfg["batch_size"] * cfg["target"] * a["batches"]
+    rows = sum(a["rows"].get(k, 0) for k in ("1_link", "2_link"))
+    if a["batches"] * 2 != cfg["total_steps"] or rows * a["target"] != ordinary_targets:
+        raise ValueError("Incomplete M9 training")
+
+
 def compare_runs(records):
     before = records["before"]
     m8 = "ordered" in records
+    m9 = "bound" in records
     if m8:
         check_curriculum(records)
-    reference_name = "integrated" if m8 else "control"
+    if m9:
+        check_binding(records)
+    reference_name = "integrated" if m8 or m9 else "control"
     reference = records[reference_name]["training"]
     for key, record in records.items():
         if record["name"] != key or record["protocol"] != before["protocol"]:
@@ -173,31 +197,54 @@ def compare_runs(records):
                 comparisons["vs_ordinary"] = summary(scores(key), scores("integrated"), 42)
                 if key == "ordered":
                     comparisons["vs_shuffled"] = summary(scores(key), scores("shuffled"), 42)
-            elif not m8 and key == "integrated":
+            elif m9 and key in ("bound", "roles"):
+                comparisons["vs_ordinary"] = summary(scores(key), scores("integrated"), 42)
+                if key == "bound":
+                    comparisons["vs_roles"] = summary(scores(key), scores("roles"), 42)
+            elif reference_name == "control" and key == "integrated":
                 comparisons["vs_control"] = summary(scores(key), scores("control"), 42)
             results[key][mode] = comparisons
             print(key, mode, {k: x["correct"] for k, x in comparisons["vs_before"]["all_53"].items()})
     return dict(protocol=before["protocol"], results=results)
 
 
+def checked_record(path, run):
+    """Verify M9 provenance, including any reused Stage 2 and ordinary continuation logs."""
+    record = json.loads(path.read_text(encoding="utf8"))
+    if record["run"] != run.name or record["checkpoint"] != sha(run / "checkpoint_final.pt"):
+        raise ValueError("Checkpoint mismatch")
+    if record["dense_keys"] != sha(run / "episodic_keys.npz"):
+        raise ValueError("Dense key mismatch")
+    rows = record["rows"]
+    if len(rows) != 1452 or len({r["trial"] for r in rows}) != len(rows):
+        raise ValueError("Incomplete or duplicated Mode B log")
+    return record
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--arm", choices=[*RUNS, "ordered", "shuffled", "all", "compare"], default="all")
-    ap.add_argument("--m8", action="store_true", help="Compare ordered and shuffled curricula with Stage 2 and Stage 3")
+    ap.add_argument("--arm", choices=[*RUNS, "ordered", "shuffled", "bound", "roles", "all", "compare"], default="all")
+    experiment = ap.add_mutually_exclusive_group()
+    experiment.add_argument("--m8", action="store_true", help="Compare ordered and shuffled curricula")
+    experiment.add_argument("--m9", action="store_true", help="Compare intact and unpaired memory")
     ap.add_argument("--output", type=Path)
     ap.add_argument("--device", default="cuda")
     args = ap.parse_args()
-    runs = M8_RUNS if args.m8 else RUNS
+    runs = M9_RUNS if args.m9 else M8_RUNS if args.m8 else RUNS
     if args.arm not in {*runs, "all", "compare"}:
         ap.error("Arm does not match experiment")
     if args.output is None:
-        args.output = Path("runs/m8_comparison" if args.m8 else "runs/stage3_comparison")
+        name = "m9" if args.m9 else "m8" if args.m8 else "stage3"
+        args.output = Path(f"runs/{name}_comparison")
     args.output.mkdir(parents=True, exist_ok=True)
     for name, run in runs.items():
         if args.arm in ("all", name):
             evaluate(name, run, args.output, args.device)
     if args.arm in ("all", "compare"):
-        records = {k: json.loads((args.output / f"{k}.json").read_text(encoding="utf8")) for k in runs}
+        records = {}
+        for key, run in runs.items():
+            path = args.output / f"{key}.json"
+            records[key] = checked_record(path, run) if args.m9 else json.loads(path.read_text(encoding="utf8"))
         (args.output / "summary.json").write_text(json.dumps(compare_runs(records), indent=2) + "\n", encoding="utf8")
 
 
