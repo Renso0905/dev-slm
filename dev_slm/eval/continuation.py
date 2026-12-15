@@ -1,4 +1,4 @@
-"""Paired Stage 3 evaluation. The number of updates is fixed before any benchmark read."""
+"""Paired Stage 3 and M8 evaluation. No training or journal access."""
 
 from __future__ import annotations
 
@@ -20,6 +20,12 @@ RUNS = {
     "before": SOURCE,
     "control": Path("runs/m3_10m_v8k_stage3_control"),
     "integrated": Path("runs/m7_10m_v8k_stage3"),
+}
+M8_RUNS = {
+    "before": SOURCE,
+    "integrated": RUNS["integrated"],
+    "ordered": Path("runs/m8_10m_v8k_ordered"),
+    "shuffled": Path("runs/m8_10m_v8k_shuffled"),
 }
 
 
@@ -74,6 +80,7 @@ def evaluate(name, run, output, device):
                 "peak_vram_gb",
                 "elapsed_seconds",
                 "inference_params",
+                "curriculum",
             )
         }
         if name != "before"
@@ -106,21 +113,36 @@ def evaluate(name, run, output, device):
     print(name, report.overall_trial_accuracy, flush=True)
 
 
+def check_curriculum(records):
+    """Reject a spurious order comparison when token or memory contents differ."""
+    a, b = (records[name]["training"]["curriculum"] for name in ("ordered", "shuffled"))
+    if a["mode"] != "ordered" or b["mode"] != "shuffled" or a["order_sha256"] == b["order_sha256"]:
+        raise ValueError("Expected distinct ordered and shuffled schedules")
+    if not a["batches"] or any(a[k] != b[k] for k in ("exposure_sha256", "batches", "rows")):
+        raise ValueError("Unmatched M8 exposure")
+
+
 def compare_runs(records):
     before = records["before"]
+    m8 = "ordered" in records
+    if m8:
+        check_curriculum(records)
+    reference_name = "integrated" if m8 else "control"
+    reference = records[reference_name]["training"]
     for key, record in records.items():
         if record["name"] != key or record["protocol"] != before["protocol"]:
             raise ValueError("Different evaluation protocols")
         if key != "before" and record["training"]["source_sha256"] != before["checkpoint"]:
             raise ValueError("Different source checkpoint")
-    control = records["control"]["training"]
-    treatment = records["integrated"]["training"]
-    for field in ("plan_sha256", "total_tokens_seen", "inference_params"):
-        if treatment[field] != control[field]:
-            raise ValueError(f"Unmatched training {field}")
-    for field in ("batch_size", "total_steps", "seed", "lr", "prefix", "history", "target"):
-        if treatment["config"][field] != control["config"][field]:
-            raise ValueError(f"Unmatched config {field}")
+        if key in ("before", reference_name):
+            continue
+        treatment = record["training"]
+        for field in ("plan_sha256", "total_tokens_seen", "inference_params"):
+            if treatment[field] != reference[field]:
+                raise ValueError(f"Unmatched training {field}")
+        for field in ("batch_size", "total_steps", "seed", "lr", "prefix", "history", "target"):
+            if treatment["config"][field] != reference["config"][field]:
+                raise ValueError(f"Unmatched config {field}")
     results = {}
     for key, record in records.items():
         rows = record["rows"]
@@ -132,6 +154,13 @@ def compare_runs(records):
             passed_rungs=record["passed_rungs"],
             calls=dict(Counter(r["calls"] for r in rows)),
             verified=sum(r["verified"] for r in rows),
+            frames={
+                frame: dict(
+                    correct=sum(r["correct"] for r in rows if r["frame"] == frame),
+                    trials=sum(r["frame"] == frame for r in rows),
+                )
+                for frame in sorted({r["frame"] for r in rows})
+            },
         )
         for mode in ("recursive", "direct"):
 
@@ -140,7 +169,11 @@ def compare_runs(records):
                 return raw if mode == "recursive" else [dict(r, correct=r["direct_correct"]) for r in raw]
 
             comparisons = {"vs_before": summary(scores(key), scores("before"), 42)}
-            if key == "integrated":
+            if m8 and key in ("ordered", "shuffled"):
+                comparisons["vs_ordinary"] = summary(scores(key), scores("integrated"), 42)
+                if key == "ordered":
+                    comparisons["vs_shuffled"] = summary(scores(key), scores("shuffled"), 42)
+            elif not m8 and key == "integrated":
                 comparisons["vs_control"] = summary(scores(key), scores("control"), 42)
             results[key][mode] = comparisons
             print(key, mode, {k: x["correct"] for k, x in comparisons["vs_before"]["all_53"].items()})
@@ -149,16 +182,22 @@ def compare_runs(records):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--arm", choices=[*RUNS, "all", "compare"], default="all")
-    ap.add_argument("--output", type=Path, default=Path("runs/stage3_comparison"))
+    ap.add_argument("--arm", choices=[*RUNS, "ordered", "shuffled", "all", "compare"], default="all")
+    ap.add_argument("--m8", action="store_true", help="Compare ordered and shuffled curricula with Stage 2 and Stage 3")
+    ap.add_argument("--output", type=Path)
     ap.add_argument("--device", default="cuda")
     args = ap.parse_args()
+    runs = M8_RUNS if args.m8 else RUNS
+    if args.arm not in {*runs, "all", "compare"}:
+        ap.error("Arm does not match experiment")
+    if args.output is None:
+        args.output = Path("runs/m8_comparison" if args.m8 else "runs/stage3_comparison")
     args.output.mkdir(parents=True, exist_ok=True)
-    for name, run in RUNS.items():
+    for name, run in runs.items():
         if args.arm in ("all", name):
             evaluate(name, run, args.output, args.device)
     if args.arm in ("all", "compare"):
-        records = {k: json.loads((args.output / f"{k}.json").read_text(encoding="utf8")) for k in RUNS}
+        records = {k: json.loads((args.output / f"{k}.json").read_text(encoding="utf8")) for k in runs}
         (args.output / "summary.json").write_text(json.dumps(compare_runs(records), indent=2) + "\n", encoding="utf8")
 
 

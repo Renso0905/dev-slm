@@ -1,0 +1,182 @@
+{
+  "seed": 817,
+  "sets": 32,
+  "names": [
+    "sluggish",
+    "nimble",
+    "clumsy",
+    "lucid",
+    "hazy",
+    "vivid",
+    "sturdy",
+    "frail",
+    "keen",
+    "blunt",
+    "frantic",
+    "placid",
+    "rowdy",
+    "glossy",
+    "matte",
+    "dense",
+    "sparse",
+    "prompt",
+    "spry",
+    "steep",
+    "gentle",
+    "broad",
+    "shallow",
+    "hollow",
+    "mellow",
+    "tart",
+    "savory",
+    "bland",
+    "ornate",
+    "plain",
+    "scarce",
+    "ample",
+    "rigid",
+    "pliable",
+    "opaque",
+    "clear",
+    "steady",
+    "wobbly",
+    "humble",
+    "thrifty",
+    "lavish",
+    "candid",
+    "sly",
+    "cheerful",
+    "eager",
+    "weary",
+    "tense",
+    "polished",
+    "rustic",
+    "lively"
+  ],
+  "device": "cuda",
+  "loops": 8,
+  "results": {
+    "before": {
+      "inverse": {
+        "trials": 64,
+        "correct": 32,
+        "groups": 32,
+        "all_correct": 0
+      },
+      "two_link": {
+        "trials": 256,
+        "correct": 133,
+        "groups": 64,
+        "all_correct": 1
+      }
+    },
+    "integrated": {
+      "inverse": {
+        "trials": 64,
+        "correct": 32,
+        "groups": 32,
+        "all_correct": 0
+      },
+      "two_link": {
+        "trials": 256,
+        "correct": 132,
+        "groups": 64,
+        "all_correct": 0
+      }
+    },
+    "ordered": {
+      "inverse": {
+        "trials": 64,
+        "correct": 34,
+        "groups": 32,
+        "all_correct": 2
+      },
+      "two_link": {
+        "trials": 256,
+        "correct": 133,
+        "groups": 64,
+        "all_correct": 2
+      }
+    },
+    "shuffled": {
+      "inverse": {
+        "trials": 64,
+        "correct": 33,
+        "groups": 32,
+        "all_correct": 1
+      },
+      "two_link": {
+        "trials": 256,
+        "correct": 132,
+        "groups": 64,
+        "all_correct": 1
+      }
+    }
+  },
+  "scene_loss": {
+    "before": {
+      "seed": 9817,
+      "rows_per_stage": 32,
+      "sha256": "d55595e8c02a8f22fa164f0772b4b0954e3110568a3847095717379e0f6539f6",
+      "nats_per_token": {
+        "identity": 1.7126225531101227,
+        "pairs": 3.460067927837372,
+        "perspectives": 3.1679229736328125,
+        "two_links": 3.2398561239242554,
+        "three_links": 3.1769992113113403,
+        "mixed": 3.623396873474121,
+        "novel_names": 2.4641557335853577,
+        "episodic": 3.309499502182007
+      },
+      "mean": 3.0193151123821735
+    },
+    "integrated": {
+      "seed": 9817,
+      "rows_per_stage": 32,
+      "sha256": "d55595e8c02a8f22fa164f0772b4b0954e3110568a3847095717379e0f6539f6",
+      "nats_per_token": {
+        "identity": 1.696943312883377,
+        "pairs": 3.498250722885132,
+        "perspectives": 3.12459659576416,
+        "two_links": 3.209052860736847,
+        "three_links": 3.1314608454704285,
+        "mixed": 3.5770873427391052,
+        "novel_names": 2.440461575984955,
+        "episodic": 3.2792780995368958
+      },
+      "mean": 2.9946414195001125
+    },
+    "ordered": {
+      "seed": 9817,
+      "rows_per_stage": 32,
+      "sha256": "d55595e8c02a8f22fa164f0772b4b0954e3110568a3847095717379e0f6539f6",
+      "nats_per_token": {
+        "identity": 1.0444237887859344,
+        "pairs": 1.4414729177951813,
+        "perspectives": 1.5355624556541443,
+        "two_links": 1.0966892540454865,
+        "three_links": 1.1024145781993866,
+        "mixed": 1.3415446281433105,
+        "novel_names": 1.0341850817203522,
+        "episodic": 1.3573997020721436
+      },
+      "mean": 1.2442115508019924
+    },
+    "shuffled": {
+      "seed": 9817,
+      "rows_per_stage": 32,
+      "sha256": "d55595e8c02a8f22fa164f0772b4b0954e3110568a3847095717379e0f6539f6",
+      "nats_per_token": {
+        "identity": 0.49723780155181885,
+        "pairs": 0.8481815457344055,
+        "perspectives": 0.7451699525117874,
+        "two_links": 0.7144555896520615,
+        "three_links": 0.8252115845680237,
+        "mixed": 1.2731608748435974,
+        "novel_names": 0.7574226409196854,
+        "episodic": 1.0513551831245422
+      },
+      "mean": 0.8390243966132402
+    }
+  }
+}

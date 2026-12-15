@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import random
+import sys
 from collections import Counter
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -138,7 +139,7 @@ def validation(model, val, tok, device):
     return sum(losses) / len(losses)
 
 
-def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=True, device="cuda"):
+def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=True, device="cuda", curriculum=None):
     if steps < 1 or batch_size < 1 or lr <= 0:
         raise ValueError("Invalid budget")
     output = Path(output)
@@ -158,6 +159,14 @@ def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=
     train_ds = MemmapShardDataset([SHARDS / f for f in manifest["train_shards"]], window_len=WINDOW)
     val_ds = MemmapShardDataset([SHARDS / f for f in manifest["val_shards"]], window_len=WINDOW)
     plan = rng.sample(range(len(train_ds)), steps * batch_size)
+    depths = [rng.randint(4, 8) for _ in range(steps)]
+    lessons = None
+    if curriculum is not None:
+        if not integrated:
+            raise ValueError("M8 uses the same integrated architecture in both arms")
+        from dev_slm.data.curriculum import Curriculum
+
+        lessons = Curriculum(depths, seed, curriculum)
     cfg = dict(
         arch=ckpt["arch"],
         tier=ckpt["tier"],
@@ -201,10 +210,13 @@ def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=
     if dev.type == "cuda":
         torch.cuda.reset_peak_memory_stats(dev)
     for step in range(steps):
-        loops = rng.randint(4, 8)
+        loops = depths[step]
         optim.set_lr_multiplier(schedule.lr_multiplier(step))
         optim.zero_grad()
         windows = np.stack([train_ds[i] for i in plan[step * batch_size : (step + 1) * batch_size]])
+        procedural = lessons is not None and step in lessons.plan
+        if procedural:
+            batch = lessons.batch(step, windows, tok, prefix=PREFIX, target=TARGET, budget=BUDGET)
         tokens = torch.tensor(windows, device=dev)
         inputs, labels, allow = supervised_window(tokens, tok.reg_ids)
         cache = memory = None
@@ -213,7 +225,10 @@ def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=
             if step % 4 == 0:
                 cache = history_cache(model, tokens[:, :HISTORY], loops, integrated)
                 stats["history_rows"] += batch_size
-            if step % 4 != 3:
+            if procedural:
+                if batch is not None:
+                    memory = batch.to(dev)
+            elif step % 4 != 3:
                 batch = read_batch(reader, windows, tokens, stats, integrated=integrated, explore=step % 4 == 1)
                 if batch is not None:
                     memory = batch.to(dev)
@@ -232,6 +247,8 @@ def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=
             losses.clear()
             report["history"].append(row)
             report.update(status="running", total_tokens_seen=count, stats=dict(stats))
+            if lessons is not None:
+                report["curriculum"] = lessons.audit()
             (output / "train_summary.json").write_text(json.dumps(report, indent=2), encoding="utf8")
             print(policy, row, dict(stats), flush=True)
     report.update(
@@ -259,12 +276,14 @@ def train(output, *, steps=512, batch_size=8, lr=0.00006, seed=1701, integrated=
 
 
 def main():
+    sys.dont_write_bytecode = True
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--steps", type=int, default=512)
     parser.add_argument("--control", action="store_true")
+    parser.add_argument("--curriculum", choices=["ordered", "shuffled"])
     args = parser.parse_args()
-    train(args.output, steps=args.steps, integrated=not args.control)
+    train(args.output, steps=args.steps, integrated=not args.control, curriculum=args.curriculum)
 
 
 if __name__ == "__main__":
