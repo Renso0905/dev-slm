@@ -13,6 +13,7 @@ From-scratch developmental Small Language Model family (**2M → 5M → 10M** pa
 - [docs/M9.md](docs/M9.md) — counterbalanced relational binding, memory controls and transfer tests
 - [docs/M10.md](docs/M10.md) — cue switching, working memory and the three-seed comparison
 - [docs/M11.md](docs/M11.md) — optional selective cooperation in the recursive core and paired evaluation
+- [docs/M11_SWEEP.md](docs/M11_SWEEP.md) — matched M11 capacity sweep, controls and 2M scratch comparison
 
 ## Local Checks
 ```powershell

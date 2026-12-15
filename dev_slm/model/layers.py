@@ -284,7 +284,7 @@ class TransformerBlock(nn.Module):
             self.w_ctx_gate = None
 
         self._init_weights()
-        self.scn = CooperativeBranch(d_model, scn_percent, scn_mode) if scn_percent else None
+        self.scn = CooperativeBranch(d_model, scn_percent, scn_mode, d_ff=d_ff) if scn_percent else None
 
     def _init_weights(self) -> None:
         for name in self._LINEAR_NAMES:

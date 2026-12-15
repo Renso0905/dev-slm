@@ -1,4 +1,4 @@
-"""Matched, self-supervised continuation on the original 10M Stage 2 training shards."""
+"""Matched self-supervised 10M continuation or 2M random initialization on the Stage 2 shards."""
 
 from __future__ import annotations
 
@@ -17,12 +17,13 @@ import torch
 import torch.nn.functional as F
 
 from dev_slm.architecture import build_reader
-from dev_slm.config import SCN_LAYOUTS, SCN_MODES, estimate_recursive_params, scn_layout
+from dev_slm.config import RECURSIVE_M3_TIERS, SCN_LAYOUTS, SCN_MODES, estimate_recursive_params, scn_layout
 from dev_slm.data.collator import build_prefix_lm_allow_mask
 from dev_slm.data.sharding import MemmapShardDataset
 from dev_slm.eval.torch_backend import load_checkpoint_model
 from dev_slm.memory import TokenIdEpisodicStore, extract_index_terms, pack_chunk_episodes
 from dev_slm.memory.association import AssociationGraph, evidence_groups
+from dev_slm.model import RecursiveSLM
 from dev_slm.model.context_field import ContextField
 from dev_slm.model.cooperation import CooperativeBranch
 from dev_slm.tokenizer import DevelopmentalTokenizer
@@ -176,6 +177,25 @@ def validation(model, val, tok, device):
     return sum(losses) / len(losses)
 
 
+def scratch_base():
+    """Hash the common random initialization before adding any experimental branch."""
+    cfg = replace(
+        RECURSIVE_M3_TIERS["M3-10M-V8K"],
+        tier="M11-2M-V8K",
+        d_model=256,
+        d_emb=64,
+        d_ff=320,
+        n_q_heads=4,
+        lora_rank=8,
+    )
+    model = RecursiveSLM(cfg)
+    digest = hashlib.sha256()
+    for name, tensor in model.state_dict().items():
+        digest.update(name.encode())
+        digest.update(tensor.numpy().tobytes())
+    return model, digest.hexdigest()
+
+
 def attach_scn(model, percent, mode="dynamic"):
     """Preserve all loaded weights. Only the new, zero-output branch needs initialization."""
     if model.core.scn is not None or not percent:
@@ -185,7 +205,7 @@ def attach_scn(model, percent, mode="dynamic"):
     if expected >= 10_000_000:
         raise ValueError("M11 exceeds the 10M budget")
     reference = model.core.w_down.weight
-    branch = CooperativeBranch(cfg.d_model, percent, mode).to(reference)
+    branch = CooperativeBranch(cfg.d_model, percent, mode, d_ff=cfg.d_ff).to(reference)
     branch.train(model.training)
     model.core.scn = branch
     model.cfg = cfg
@@ -198,7 +218,7 @@ def train(
     *,
     steps=512,
     batch_size=8,
-    lr=0.00006,
+    lr=None,
     seed=1701,
     integrated=True,
     device="cuda",
@@ -207,8 +227,15 @@ def train(
     wm_exchange=True,
     scn_percent=0,
     scn_mode="dynamic",
-    scn_lr_mult=10.0,
+    scn_lr_mult=None,
+    scratch_2m=False,
 ):
+    if scratch_2m and (not integrated or wm_rounds or curriculum != "cue_diverse_bound"):
+        raise ValueError("The 2M scratch comparison uses cue_diverse_bound with integrated memory and WM off")
+    if lr is None:
+        lr = 0.001 if scratch_2m else 0.00006
+    if scn_lr_mult is None:
+        scn_lr_mult = 1.0 if scratch_2m else 10.0
     if steps < 1 or batch_size < 1 or lr <= 0:
         raise ValueError("Invalid budget")
     scn_layout(scn_percent, scn_mode)
@@ -219,12 +246,18 @@ def train(
     dev = torch.device(device)
     torch.manual_seed(seed)
     rng = random.Random(seed)
-    source = SOURCE / "checkpoint_final.pt"
-    model, ckpt = load_checkpoint_model(source, device=dev)
+    if scratch_2m:
+        source = None
+        model, source_sha = scratch_base()
+        model.to(dev).eval()
+        arch, tier = "m3", model.cfg.tier
+    else:
+        source = SOURCE / "checkpoint_final.pt"
+        model, ckpt = load_checkpoint_model(source, device=dev)
+        arch, tier = ckpt["arch"], ckpt["tier"]
+        source_sha = hashlib.sha256(source.read_bytes()).hexdigest()
     policy = "m4_m7" if integrated else "legacy"
     if wm_rounds > 0:
-        from dev_slm.model import RecursiveSLM
-
         new_cfg = replace(model.cfg, memory_policy=policy, wm_rounds=wm_rounds, wm_exchange=wm_exchange)
         new_cfg.validate()
         upgraded = RecursiveSLM(new_cfg).to(dev)
@@ -237,6 +270,8 @@ def train(
         model.cfg.validate()
     if scn_percent:
         attach_scn(model, scn_percent, scn_mode)
+    if scratch_2m and estimate_recursive_params(model.cfg)["inference_total"] >= 2_000_000:
+        raise ValueError("Scratch comparison exceeds the 2M parameter budget")
     tok = DevelopmentalTokenizer.load(SHARDS / "tokenizer.json")
     if model.cfg.vocab_size != tok.vocab_size:
         raise ValueError("Mismatched tokenizer")
@@ -278,11 +313,11 @@ def train(
 
         lessons = Curriculum(depths, seed, curriculum)
     cfg = dict(
-        arch=ckpt["arch"],
-        tier=ckpt["tier"],
+        arch=arch,
+        tier=tier,
         shards_dir=str(SHARDS),
         store_dir=str(STORE),
-        init_from_checkpoint=str(source),
+        init_from_checkpoint=str(source) if source else None,
         batch_size=batch_size,
         total_steps=steps,
         lr=lr,
@@ -301,12 +336,16 @@ def train(
         device=str(dev),
         vocab_size=tok.vocab_size,
         inference_params=sum(p.numel() for p in model.inference_parameters()),
-        source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+        source_sha256=source_sha,
         plan_sha256=hashlib.sha256(np.array(plan, dtype="<i8").tobytes()).hexdigest(),
         history=[],
     )
     print("Loading", policy, flush=True)
-    store = TokenIdEpisodicStore.load(STORE, keys_path=SOURCE / "episodic_keys.npz")
+    if scratch_2m:
+        store = TokenIdEpisodicStore.load(STORE)
+        model.refresh_store_dense_keys(store, device=dev, pad_id=tok.pad_id)
+    else:
+        store = TokenIdEpisodicStore.load(STORE, keys_path=SOURCE / "episodic_keys.npz")
     if store.num_dense_keys != len(store) or not len(store):
         raise ValueError("Missing dense keys")
     reader = build_reader(model, tok, device=dev, episodic_store=store, eval_loops=4, use_cuda_graph=False)
@@ -414,8 +453,8 @@ def train(
     )
     torch.save(
         dict(
-            arch=ckpt["arch"],
-            tier=ckpt["tier"],
+            arch=arch,
+            tier=tier,
             model_cfg=asdict(model.cfg),
             model_state_dict=model.state_dict(),
             summary=report,
@@ -453,7 +492,8 @@ def main():
     parser.add_argument("--wm-no-exchange", action="store_true")
     parser.add_argument("--scn-percent", type=int, choices=SCN_LAYOUTS, default=0)
     parser.add_argument("--scn-mode", choices=SCN_MODES, default="dynamic")
-    parser.add_argument("--scn-lr-mult", type=float, default=10.0)
+    parser.add_argument("--scn-lr-mult", type=float, help="Defaults to 10 for continuation or 1 from scratch")
+    parser.add_argument("--scratch-2m", action="store_true", help="Start with random weights and a peak LR of 0.001")
     args = parser.parse_args()
     train(
         args.output,
@@ -466,6 +506,7 @@ def main():
         scn_percent=args.scn_percent,
         scn_mode=args.scn_mode,
         scn_lr_mult=args.scn_lr_mult,
+        scratch_2m=args.scratch_2m,
     )
 
 
