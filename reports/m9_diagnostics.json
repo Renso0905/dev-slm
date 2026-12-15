@@ -1,0 +1,671 @@
+{
+  "seed": 817,
+  "sets": 32,
+  "names": [
+    "sluggish",
+    "nimble",
+    "clumsy",
+    "lucid",
+    "hazy",
+    "vivid",
+    "sturdy",
+    "frail",
+    "keen",
+    "blunt",
+    "frantic",
+    "placid",
+    "rowdy",
+    "glossy",
+    "matte",
+    "dense",
+    "sparse",
+    "prompt",
+    "spry",
+    "steep",
+    "gentle",
+    "broad",
+    "shallow",
+    "hollow",
+    "mellow",
+    "tart",
+    "savory",
+    "bland",
+    "ornate",
+    "plain",
+    "scarce",
+    "ample",
+    "rigid",
+    "pliable",
+    "opaque",
+    "clear",
+    "steady",
+    "wobbly",
+    "humble",
+    "thrifty",
+    "lavish",
+    "candid",
+    "sly",
+    "cheerful",
+    "eager",
+    "weary",
+    "tense",
+    "polished",
+    "rustic",
+    "lively"
+  ],
+  "familiar": [
+    "otter",
+    "badger",
+    "falcon",
+    "heron",
+    "weasel",
+    "marmot",
+    "ferret",
+    "beaver",
+    "osprey",
+    "puffin",
+    "iguana",
+    "gecko",
+    "trout",
+    "walrus",
+    "bobcat",
+    "coyote",
+    "alpaca",
+    "donkey",
+    "canary",
+    "magpie",
+    "pelican",
+    "lobster",
+    "shrimp",
+    "beetle",
+    "cricket",
+    "mantis",
+    "hornet",
+    "panther",
+    "jackal",
+    "lantern",
+    "anvil",
+    "satchel",
+    "goblet",
+    "chalice",
+    "spindle",
+    "mallet",
+    "pulley",
+    "pendant",
+    "locket",
+    "parchment",
+    "scroll",
+    "quill",
+    "flask",
+    "carafe",
+    "barrel",
+    "crate",
+    "hammock",
+    "banner",
+    "stirrup",
+    "anchor",
+    "canyon",
+    "glacier",
+    "meadow",
+    "prairie",
+    "tundra",
+    "lagoon",
+    "estuary",
+    "summit",
+    "ridge",
+    "cavern",
+    "grotto",
+    "plateau",
+    "island",
+    "peninsula",
+    "orchids",
+    "cedar",
+    "willow",
+    "birch",
+    "spruce",
+    "juniper",
+    "thistle",
+    "pebble",
+    "granite",
+    "quartz",
+    "basalt",
+    "amber",
+    "cobalt",
+    "velvet",
+    "linen",
+    "burlap",
+    "copper",
+    "nickel",
+    "bronze",
+    "pewter",
+    "cinder",
+    "emberly",
+    "squall",
+    "drizzle",
+    "monsoon",
+    "aurora",
+    "eclipse",
+    "comet",
+    "nebula",
+    "quasar",
+    "beacon",
+    "citadel",
+    "fortress",
+    "pavilion",
+    "gazebo",
+    "chapel",
+    "tavern",
+    "mill",
+    "granary",
+    "foundry",
+    "quay"
+  ],
+  "loops": 8,
+  "device": "cuda",
+  "checkpoints": {
+    "before": "ce4fa4cac0d11787e3a4e20fbf7261130ec52e14d45a285e79272e606ccde880",
+    "integrated": "2a594c324daa2b0324ad7f567ea5d678fedc2082a225ade9c704680487ffa23c",
+    "roles": "13dfa358389ea6a8b5c4ead0f32bac66b6385bf3e3e3aa62c736b6a97963ce5f",
+    "bound": "2cdda1155b764f92f4184239a32da588287750936a866554541b7b3ae6b24f89"
+  },
+  "results": {
+    "before": {
+      "account": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 0,
+          "trials": 64,
+          "correct": 32,
+          "swaps": 32,
+          "both_correct": 0,
+          "changed": 0
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 128,
+          "swaps": 256,
+          "both_correct": 0,
+          "changed": 0
+        }
+      },
+      "cloze": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 0,
+          "trials": 64,
+          "correct": 32,
+          "swaps": 32,
+          "both_correct": 0,
+          "changed": 0
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 128,
+          "swaps": 256,
+          "both_correct": 0,
+          "changed": 0
+        }
+      },
+      "question": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 0,
+          "trials": 64,
+          "correct": 32,
+          "swaps": 32,
+          "both_correct": 0,
+          "changed": 0
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 1,
+          "trials": 256,
+          "correct": 133,
+          "swaps": 256,
+          "both_correct": 13,
+          "changed": 16
+        }
+      }
+    },
+    "integrated": {
+      "account": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 1,
+          "trials": 64,
+          "correct": 33,
+          "swaps": 32,
+          "both_correct": 1,
+          "changed": 1
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 128,
+          "swaps": 256,
+          "both_correct": 1,
+          "changed": 2
+        }
+      },
+      "cloze": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 0,
+          "trials": 64,
+          "correct": 32,
+          "swaps": 32,
+          "both_correct": 0,
+          "changed": 0
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 128,
+          "swaps": 256,
+          "both_correct": 0,
+          "changed": 0
+        }
+      },
+      "question": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 0,
+          "trials": 64,
+          "correct": 32,
+          "swaps": 32,
+          "both_correct": 0,
+          "changed": 0
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 132,
+          "swaps": 256,
+          "both_correct": 9,
+          "changed": 10
+        }
+      }
+    },
+    "roles": {
+      "account": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 5,
+          "trials": 64,
+          "correct": 34,
+          "swaps": 32,
+          "both_correct": 5,
+          "changed": 8
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 129,
+          "swaps": 256,
+          "both_correct": 9,
+          "changed": 16
+        }
+      },
+      "cloze": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 1,
+          "trials": 64,
+          "correct": 33,
+          "swaps": 32,
+          "both_correct": 1,
+          "changed": 1
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 128,
+          "swaps": 256,
+          "both_correct": 0,
+          "changed": 0
+        }
+      },
+      "question": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 0,
+          "trials": 64,
+          "correct": 31,
+          "swaps": 32,
+          "both_correct": 0,
+          "changed": 1
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 132,
+          "swaps": 256,
+          "both_correct": 17,
+          "changed": 26
+        }
+      }
+    },
+    "bound": {
+      "account": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 4,
+          "trials": 64,
+          "correct": 36,
+          "swaps": 32,
+          "both_correct": 4,
+          "changed": 4
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 3,
+          "trials": 256,
+          "correct": 132,
+          "swaps": 256,
+          "both_correct": 39,
+          "changed": 70
+        }
+      },
+      "cloze": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 4,
+          "trials": 64,
+          "correct": 35,
+          "swaps": 32,
+          "both_correct": 4,
+          "changed": 5
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 2,
+          "trials": 256,
+          "correct": 133,
+          "swaps": 256,
+          "both_correct": 18,
+          "changed": 26
+        }
+      },
+      "question": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 0,
+          "trials": 64,
+          "correct": 31,
+          "swaps": 32,
+          "both_correct": 0,
+          "changed": 1
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 3,
+          "trials": 256,
+          "correct": 136,
+          "swaps": 256,
+          "both_correct": 38,
+          "changed": 60
+        }
+      }
+    }
+  },
+  "familiar_results": {
+    "before": {
+      "account": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 0,
+          "trials": 64,
+          "correct": 32,
+          "swaps": 32,
+          "both_correct": 0,
+          "changed": 0
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 128,
+          "swaps": 256,
+          "both_correct": 0,
+          "changed": 0
+        }
+      },
+      "cloze": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 0,
+          "trials": 64,
+          "correct": 32,
+          "swaps": 32,
+          "both_correct": 0,
+          "changed": 0
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 127,
+          "swaps": 256,
+          "both_correct": 0,
+          "changed": 2
+        }
+      },
+      "question": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 0,
+          "trials": 64,
+          "correct": 32,
+          "swaps": 32,
+          "both_correct": 0,
+          "changed": 0
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 129,
+          "swaps": 256,
+          "both_correct": 5,
+          "changed": 8
+        }
+      }
+    },
+    "integrated": {
+      "account": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 2,
+          "trials": 64,
+          "correct": 34,
+          "swaps": 32,
+          "both_correct": 2,
+          "changed": 2
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 128,
+          "swaps": 256,
+          "both_correct": 0,
+          "changed": 0
+        }
+      },
+      "cloze": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 0,
+          "trials": 64,
+          "correct": 32,
+          "swaps": 32,
+          "both_correct": 0,
+          "changed": 0
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 128,
+          "swaps": 256,
+          "both_correct": 0,
+          "changed": 0
+        }
+      },
+      "question": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 0,
+          "trials": 64,
+          "correct": 32,
+          "swaps": 32,
+          "both_correct": 0,
+          "changed": 0
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 126,
+          "swaps": 256,
+          "both_correct": 0,
+          "changed": 4
+        }
+      }
+    },
+    "roles": {
+      "account": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 2,
+          "trials": 64,
+          "correct": 33,
+          "swaps": 32,
+          "both_correct": 2,
+          "changed": 3
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 125,
+          "swaps": 256,
+          "both_correct": 3,
+          "changed": 12
+        }
+      },
+      "cloze": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 1,
+          "trials": 64,
+          "correct": 33,
+          "swaps": 32,
+          "both_correct": 1,
+          "changed": 1
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 128,
+          "swaps": 256,
+          "both_correct": 0,
+          "changed": 0
+        }
+      },
+      "question": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 1,
+          "trials": 64,
+          "correct": 33,
+          "swaps": 32,
+          "both_correct": 1,
+          "changed": 1
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 0,
+          "trials": 256,
+          "correct": 130,
+          "swaps": 256,
+          "both_correct": 13,
+          "changed": 22
+        }
+      }
+    },
+    "bound": {
+      "account": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 6,
+          "trials": 64,
+          "correct": 37,
+          "swaps": 32,
+          "both_correct": 6,
+          "changed": 7
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 2,
+          "trials": 256,
+          "correct": 131,
+          "swaps": 256,
+          "both_correct": 36,
+          "changed": 66
+        }
+      },
+      "cloze": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 3,
+          "trials": 64,
+          "correct": 34,
+          "swaps": 32,
+          "both_correct": 3,
+          "changed": 4
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 1,
+          "trials": 256,
+          "correct": 133,
+          "swaps": 256,
+          "both_correct": 19,
+          "changed": 28
+        }
+      },
+      "question": {
+        "inverse": {
+          "groups": 32,
+          "all_correct": 3,
+          "trials": 64,
+          "correct": 31,
+          "swaps": 32,
+          "both_correct": 3,
+          "changed": 7
+        },
+        "two_link": {
+          "groups": 64,
+          "all_correct": 1,
+          "trials": 256,
+          "correct": 126,
+          "swaps": 256,
+          "both_correct": 19,
+          "changed": 42
+        }
+      }
+    }
+  }
+}

@@ -10,6 +10,7 @@ From-scratch developmental Small Language Model family (**2M → 5M → 10M** pa
 - [docs/M6_M7.md](docs/M6_M7.md) — bounded recursive reads, persistent sessions, CLI examples and 10M measurements
 - [docs/STAGE3.md](docs/STAGE3.md) — checkpoint-selected M4–M7 architecture, matched continuation and entailment results
 - [docs/M8.md](docs/M8.md) — eight-stage developmental curriculum, shuffled control and paired transfer results
+- [docs/M9.md](docs/M9.md) — counterbalanced relational binding, memory controls and transfer tests
 
 ## Local Checks
 ```powershell
