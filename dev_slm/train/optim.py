@@ -309,6 +309,8 @@ class HybridMuonAdamW:
         muon_momentum: float = 0.95,
         muon_adjust_lr_fn: str = "match_rms_adamw",
         adamw_betas: tuple[float, float] = (0.9, 0.95),
+        new_branch: nn.Module | None = None,
+        branch_lr_mult: float = 1.0,
         use_normuon: bool = True,
         use_cautious_wd: bool = True,
         normuon_beta2: float = 0.95,
@@ -334,11 +336,19 @@ class HybridMuonAdamW:
             normuon_beta2=normuon_beta2,
             use_cautious_wd=use_cautious_wd,
         )
+        branch_ids = {id(p) for p in new_branch.parameters()} if new_branch is not None else set()
+        if not branch_ids.issubset({id(p) for p in (*adamw_decay, *adamw_no_decay)}):
+            raise ValueError("All new branch parameters must belong to AdamW")
+        if not math.isfinite(branch_lr_mult) or branch_lr_mult <= 0:
+            raise ValueError("Expected a positive finite branch LR multiplier")
+        groups = []
+        for params, decay in ((adamw_decay, weight_decay), (adamw_no_decay, 0.0)):
+            groups.append({"params": [p for p in params if id(p) not in branch_ids], "weight_decay": decay})
+            extra = [p for p in params if id(p) in branch_ids]
+            if extra:
+                groups.append(dict(params=extra, weight_decay=decay, lr=lr * branch_lr_mult, lr_scale=branch_lr_mult))
         self.adamw: torch.optim.Optimizer = CautiousAdamW(
-            [
-                {"params": adamw_decay, "weight_decay": weight_decay},
-                {"params": adamw_no_decay, "weight_decay": 0.0},
-            ],
+            groups,
             lr=lr,
             betas=adamw_betas,
             use_cautious_wd=use_cautious_wd,
@@ -353,7 +363,7 @@ class HybridMuonAdamW:
         for group in self.muon.param_groups:
             group["lr"] = self.muon_base_lr * mult
         for group in self.adamw.param_groups:
-            group["lr"] = self.base_lr * mult
+            group["lr"] = self.base_lr * mult * group.get("lr_scale", 1.0)
 
     def zero_grad(self, set_to_none: bool = True) -> None:
         self.muon.zero_grad(set_to_none=set_to_none)

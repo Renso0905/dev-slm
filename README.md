@@ -11,6 +11,8 @@ From-scratch developmental Small Language Model family (**2M → 5M → 10M** pa
 - [docs/STAGE3.md](docs/STAGE3.md) — checkpoint-selected M4–M7 architecture, matched continuation and entailment results
 - [docs/M8.md](docs/M8.md) — eight-stage developmental curriculum, shuffled control and paired transfer results
 - [docs/M9.md](docs/M9.md) — counterbalanced relational binding, memory controls and transfer tests
+- [docs/M10.md](docs/M10.md) — cue switching, working memory and the three-seed comparison
+- [docs/M11.md](docs/M11.md) — optional selective cooperation in the recursive core and paired evaluation
 
 ## Local Checks
 ```powershell

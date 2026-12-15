@@ -258,6 +258,8 @@ class RecursiveSLM(nn.Module):
             lora_rank=cfg.lora_rank,
             relational_kv_heads=cfg.relational_kv_heads,
             relational_num_symbols=cfg.relational_num_symbols,
+            scn_percent=cfg.scn_percent,
+            scn_mode=cfg.scn_mode,
             use_context_gated_lora=cfg.use_context_gated_lora,
             use_gated_attention=cfg.use_gated_attention,
             use_canon_layers=cfg.use_canon_layers,

@@ -17,12 +17,14 @@ import torch
 import torch.nn.functional as F
 
 from dev_slm.architecture import build_reader
+from dev_slm.config import SCN_LAYOUTS, SCN_MODES, estimate_recursive_params, scn_layout
 from dev_slm.data.collator import build_prefix_lm_allow_mask
 from dev_slm.data.sharding import MemmapShardDataset
 from dev_slm.eval.torch_backend import load_checkpoint_model
 from dev_slm.memory import TokenIdEpisodicStore, extract_index_terms, pack_chunk_episodes
 from dev_slm.memory.association import AssociationGraph, evidence_groups
 from dev_slm.model.context_field import ContextField
+from dev_slm.model.cooperation import CooperativeBranch
 from dev_slm.tokenizer import DevelopmentalTokenizer
 from dev_slm.train.optim import HybridMuonAdamW, WSDSchedule
 
@@ -174,6 +176,23 @@ def validation(model, val, tok, device):
     return sum(losses) / len(losses)
 
 
+def attach_scn(model, percent, mode="dynamic"):
+    """Preserve all loaded weights. Only the new, zero-output branch needs initialization."""
+    if model.core.scn is not None or not percent:
+        raise ValueError("Expected an unmodified base checkpoint and positive SCN capacity")
+    cfg = replace(model.cfg, scn_percent=percent, scn_mode=mode)
+    expected = estimate_recursive_params(cfg)["inference_total"]
+    if expected >= 10_000_000:
+        raise ValueError("M11 exceeds the 10M budget")
+    reference = model.core.w_down.weight
+    branch = CooperativeBranch(cfg.d_model, percent, mode).to(reference)
+    branch.train(model.training)
+    model.core.scn = branch
+    model.cfg = cfg
+    if sum(p.numel() for p in model.inference_parameters()) != expected:
+        raise RuntimeError("Unexpected M11 inference parameter count")
+
+
 def train(
     output,
     *,
@@ -186,9 +205,15 @@ def train(
     curriculum=None,
     wm_rounds=0,
     wm_exchange=True,
+    scn_percent=0,
+    scn_mode="dynamic",
+    scn_lr_mult=10.0,
 ):
     if steps < 1 or batch_size < 1 or lr <= 0:
         raise ValueError("Invalid budget")
+    scn_layout(scn_percent, scn_mode)
+    if scn_percent and (wm_rounds or not np.isfinite(scn_lr_mult) or scn_lr_mult <= 0):
+        raise ValueError("M11 requires WM off and a positive finite branch LR multiplier")
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     dev = torch.device(device)
@@ -210,6 +235,8 @@ def train(
     else:
         model.cfg = replace(model.cfg, memory_policy=policy)
         model.cfg.validate()
+    if scn_percent:
+        attach_scn(model, scn_percent, scn_mode)
     tok = DevelopmentalTokenizer.load(SHARDS / "tokenizer.json")
     if model.cfg.vocab_size != tok.vocab_size:
         raise ValueError("Mismatched tokenizer")
@@ -267,6 +294,8 @@ def train(
         wm_rounds=wm_rounds,
         wm_exchange=wm_exchange,
     )
+    if scn_percent:
+        cfg.update(scn_percent=scn_percent, scn_mode=scn_mode, scn_lr_mult=scn_lr_mult)
     report = dict(
         config=cfg,
         device=str(dev),
@@ -285,7 +314,9 @@ def train(
     model.core.unmerge_entry_lora()
     if integrated:
         reader._association = AssociationGraph(store)
-    optim = HybridMuonAdamW(model, lr=lr, weight_decay=0.1)
+    optim = HybridMuonAdamW(
+        model, lr=lr, weight_decay=0.1, new_branch=model.core.scn, branch_lr_mult=scn_lr_mult
+    )
     schedule = WSDSchedule(steps, steps // 10, steps // 3)
     report["initial_val_loss"] = validation(model, val_ds, tok, dev)
     print("Starting", steps, "initial val", report["initial_val_loss"], flush=True)
@@ -359,6 +390,8 @@ def train(
             elapsed = perf_counter() - tick
             count = (step + 1) * batch_size * TARGET
             row = dict(step=step + 1, loss=float(np.mean(losses)), tokens=count, elapsed_s=round(elapsed, 2))
+            if model.core.scn is not None:
+                row["scn_out_rms"] = model.core.scn.out.weight.detach().square().mean().sqrt().item()
             if tok0_metrics:
                 row["tok0_nll"] = round(float(np.mean([m["tok0_nll"] for m in tok0_metrics])), 4)
                 row["prose_nll"] = round(float(np.mean([m["prose_nll"] for m in tok0_metrics])), 4)
@@ -418,6 +451,9 @@ def main():
     )
     parser.add_argument("--wm-rounds", type=int, default=0)
     parser.add_argument("--wm-no-exchange", action="store_true")
+    parser.add_argument("--scn-percent", type=int, choices=SCN_LAYOUTS, default=0)
+    parser.add_argument("--scn-mode", choices=SCN_MODES, default="dynamic")
+    parser.add_argument("--scn-lr-mult", type=float, default=10.0)
     args = parser.parse_args()
     train(
         args.output,
@@ -427,6 +463,9 @@ def main():
         curriculum=args.curriculum,
         wm_rounds=args.wm_rounds,
         wm_exchange=not args.wm_no_exchange,
+        scn_percent=args.scn_percent,
+        scn_mode=args.scn_mode,
+        scn_lr_mult=args.scn_lr_mult,
     )
 
 
