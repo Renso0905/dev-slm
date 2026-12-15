@@ -16,6 +16,7 @@ import torch.nn.functional as F
 from dev_slm.config import DenseBaselineConfig, RecursiveSlmConfig
 from dev_slm.data.collator import build_prefix_lm_allow_mask
 from dev_slm.memory import TokenIdEpisodicStore, extract_index_terms, pack_chunk_episodes
+from dev_slm.memory.association import AssociationGraph, evidence_groups, pack_bound_evidence
 from dev_slm.model import (
     CUDAGraphEvalRunner,
     DenseBaselineLM,
@@ -189,6 +190,8 @@ class TorchSlmEvalBackend:
         embed_layer: str = "prelude",
         use_dense_retrieval: bool = True,
         use_cumulative_multihop: bool = True,
+        associative_retrieval: bool = False,
+        bind_evidence: bool = False,
     ) -> None:
         if embed_layer not in ("prelude", "coda"):
             raise ValueError(f"embed_layer must be 'prelude' or 'coda', got '{embed_layer}'")
@@ -206,6 +209,11 @@ class TorchSlmEvalBackend:
         self.embed_layer = embed_layer
         self.use_dense_retrieval = use_dense_retrieval
         self.use_cumulative_multihop = use_cumulative_multihop
+        self.associative_retrieval = associative_retrieval
+        self.bind_evidence = bind_evidence
+        self._association: AssociationGraph | None = None
+        self.last_evidence_groups: list[list[int]] = []
+        self._history_cache: RecursiveKVCache | None = None
         self.last_loops_run: int = 0
         self.last_query_text: str = ""
         self.last_retrieved_episodes: list[dict[str, object]] = []
@@ -241,6 +249,7 @@ class TorchSlmEvalBackend:
     ) -> EncodedEpisodicMemory | None:
         self.last_query_text = ""
         self.last_retrieved_episodes = []
+        self.last_evidence_groups = []
         if (
             not isinstance(self.model, RecursiveSLM)
             or not self.model.cfg.use_episodic_memory
@@ -256,6 +265,50 @@ class TorchSlmEvalBackend:
         if not q_text:
             return None
 
+        if self.associative_retrieval:
+            # Seed both channels from the same sanitized query. No array or demonstration tokens.
+            if self._association is None or self._association.store is not self.episodic_store:
+                self._association = AssociationGraph(self.episodic_store)
+            dense_q = self._compute_dense_query(self.tokenizer.encode(q_text))
+            ep_ids = self._association.retrieve(q_text, dense_q, budget=self.mem_k_tokens)
+        else:
+            ep_ids = self._legacy_retrieve(q_text, prompt_ids)
+        return self._encode_selected(prompt_ids, q_text, ep_ids)
+
+    def _encode_selected(
+        self, prompt_ids: list[int], q_text: str, ep_ids: list[int]
+    ) -> EncodedEpisodicMemory | None:
+        """Read explicit source IDs through the same memory path as ordinary retrieval."""
+        assert self.episodic_store is not None and isinstance(self.model, RecursiveSLM)
+        self.last_query_text = q_text
+        self.last_retrieved_episodes = []
+        self.last_evidence_groups = []
+        if not ep_ids:
+            return None
+        chunk_size = max(1, len(prompt_ids) + len(self.tokenizer.reg_ids))
+        if self.bind_evidence:
+            groups = evidence_groups(self.episodic_store, ep_ids, q_text, budget=self.mem_k_tokens)
+            self.last_evidence_groups = groups
+            ep_ids = [eid for group in groups for eid in group]
+            batch = pack_bound_evidence(
+                self.episodic_store, groups, chunk_size=chunk_size,
+                k_mem=self.mem_k_tokens, pad_id=self.tokenizer.pad_id,
+            )
+        else:
+            batch = pack_chunk_episodes(
+                self.episodic_store, [[ep_ids]], chunk_size=chunk_size,
+                k_mem=self.mem_k_tokens, pad_id=self.tokenizer.pad_id,
+            )
+        self.last_retrieved_episodes = [
+            {"id": int(eid), "text": self.episodic_store.get(eid).text} for eid in ep_ids
+        ]
+        if batch is None:
+            return None
+        with self._amp_ctx():
+            return self.model.encode_episodic_memory(batch.to(self.device))
+
+    def _legacy_retrieve(self, q_text: str, prompt_ids: list[int]) -> list[int]:
+        assert self.episodic_store is not None and isinstance(self.model, RecursiveSLM)
         dense_q = self._compute_dense_query(prompt_ids)
         min_bm25 = (
             1.2 * math.log(max(2, len(self.episodic_store)))
@@ -271,7 +324,7 @@ class TorchSlmEvalBackend:
             min_bm25_score=min_bm25,
         )
         if not ep_ids:
-            return None
+            return []
 
         # Cumulative 3rd-hop expansion for multi-hop reasoning when eval depth >= 4.
         r_max = self.eval_loops if self.eval_loops is not None else self.model.cfg.r_eval_max
@@ -299,23 +352,18 @@ class TorchSlmEvalBackend:
                     seen_eids.add(eid)
             ep_ids = ep_ids[:8]
 
-        self.last_retrieved_episodes = [
-            {"id": int(eid), "text": self.episodic_store.get(eid).text} for eid in ep_ids
-        ]
-        batch = pack_chunk_episodes(
-            self.episodic_store,
-            [[ep_ids]],
-            chunk_size=max(1, len(prompt_ids) + len(self.tokenizer.reg_ids)),
-            k_mem=self.mem_k_tokens,
-            pad_id=self.tokenizer.pad_id,
-        )
-        if batch is None:
-            return None
-        with self._amp_ctx():
-            return self.model.encode_episodic_memory(batch.to(self.device))
+        return ep_ids
 
     def _amp_ctx(self):
         return torch.amp.autocast("cuda", dtype=torch.bfloat16) if self.use_amp_bf16 else nullcontext()
+
+    def _history_mask(self, mask, prefix_len, tail_len):
+        if self._history_cache is None:
+            return mask
+        past = self._history_cache.prelude_kv[0].shape[2]
+        if past + prefix_len + tail_len > self.model.cfg.max_seq_len:
+            raise ValueError("Session query exceeds local capacity. Stream long observations with observe() first.")
+        return F.pad(mask, (past, 0), value=True) if mask is not None else None
 
     def _build_prefix_ids_and_mask(
         self,
@@ -570,18 +618,20 @@ class TorchSlmEvalBackend:
         cont_id_lists = self._encode_continuations(prompt, prompt_ids, continuations)
         enc_mem = self._encode_prompt_episodic_memory(prompt_ids, prompt_text=prompt)
 
-        if self._graph_runner is not None and isinstance(self.model, RecursiveSLM):
+        if self._history_cache is None and self._graph_runner is not None and isinstance(self.model, RecursiveSLM):
             graphed = self._score_continuations_cuda_graph(prompt_ids, cont_id_lists, enc_mem)
             if graphed is not None:
                 return graphed
 
         prefix_t, prefix_mask = self._build_prefix_ids_and_mask(prompt_ids)
+        prefix_mask = self._history_mask(prefix_mask, prefix_t.shape[1], max(map(len, cont_id_lists)) - 1)
         with self._amp_ctx():
             if isinstance(self.model, RecursiveSLM):
                 r_max = self.eval_loops if self.eval_loops is not None else self.model.cfg.r_eval_max
                 logits, cache, loops_run = self.model.forward_logits(
                     prefix_t,
                     num_loops=r_max,
+                    past_cache=self._history_cache,
                     attention_allow_mask=prefix_mask,
                     use_cache=True,
                     adaptive_eps=self.adaptive_eps,
@@ -658,6 +708,7 @@ class TorchSlmEvalBackend:
             use_prefix_lm=use_prefix_lm,
         )
         enc_mem = self._encode_prompt_episodic_memory(prompt_ids, prompt_text=prompt)
+        prefix_mask = self._history_mask(prefix_mask, prefix_t.shape[1], max_new_tokens)
         stop_ids = {self.tokenizer.eos_id}
         if stop_on_newline:
             nl_id = self.tokenizer.token_to_id("\n")
@@ -670,6 +721,7 @@ class TorchSlmEvalBackend:
                 logits, cache, loops_run = self.model.forward_logits(
                     prefix_t,
                     num_loops=r_prefill,
+                    past_cache=self._history_cache,
                     attention_allow_mask=prefix_mask,
                     use_cache=True,
                     adaptive_eps=self.adaptive_eps,
