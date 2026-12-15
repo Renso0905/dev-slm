@@ -52,12 +52,25 @@ class RecursiveSlmConfig:
     # Checkpointed inference policy. Old checkpoints keep their original reader.
     memory_policy: str = "legacy"
     memory_calls: int = 4
+    # Optional M10-WM iterative working-memory refiner over retrieved tokens (default off).
+    wm_rounds: int = 0
+    wm_dim: int = 64
+    wm_heads: int = 4
+    wm_ff_dim: int = 96
+    wm_exchange: bool = True
 
     def validate(self) -> None:
         if self.memory_policy not in ("legacy", "m4_m7") or not 1 <= self.memory_calls <= 6:
             raise ValueError("Unsupported memory policy or call budget")
         if self.memory_policy == "m4_m7" and not self.use_episodic_memory:
             raise ValueError("Integrated memory requires episodic attention")
+        if self.wm_rounds < 0:
+            raise ValueError(f"{self.tier}: wm_rounds must be >= 0, got {self.wm_rounds}")
+        if self.wm_rounds > 0:
+            if not self.use_episodic_memory:
+                raise ValueError(f"{self.tier}: wm_rounds > 0 requires use_episodic_memory=True")
+            if self.wm_dim <= 0 or self.wm_heads <= 0 or self.wm_dim % self.wm_heads != 0 or self.wm_ff_dim <= 0:
+                raise ValueError(f"{self.tier}: invalid wm_dim/wm_heads/wm_ff_dim")
         if self.n_q_heads * self.head_dim != self.d_model:
             raise ValueError(f"{self.tier}: n_q_heads * head_dim must equal d_model")
         if self.n_q_heads % self.n_kv_heads != 0:
@@ -179,7 +192,20 @@ def estimate_recursive_params(cfg: RecursiveSlmConfig) -> dict[str, int]:
         else 0
     )
 
-    inference_total = blocks_and_final_norm + tied_emb + entry_lora + gates + episodic
+    wm_params = (
+        (
+            d
+            + 3 * d * cfg.wm_dim
+            + 3 * cfg.wm_dim
+            + 4 * cfg.wm_dim * cfg.wm_dim
+            + 2 * cfg.wm_dim * cfg.wm_ff_dim
+            + 1
+        )
+        if cfg.wm_rounds > 0
+        else 0
+    )
+
+    inference_total = blocks_and_final_norm + tied_emb + entry_lora + gates + episodic + wm_params
     mtp_train_only = cfg.mtp_aux_heads * d * cfg.d_emb
     jepa_train_only = (d * d) if cfg.use_reg_jepa else 0
     return {
@@ -188,6 +214,7 @@ def estimate_recursive_params(cfg: RecursiveSlmConfig) -> dict[str, int]:
         "entry_lora": entry_lora,
         "gates": gates,
         "episodic": episodic,
+        "wm_params": wm_params,
         "inference_total": inference_total,
         "mtp_train_only": mtp_train_only,
         "jepa_train_only": jepa_train_only,

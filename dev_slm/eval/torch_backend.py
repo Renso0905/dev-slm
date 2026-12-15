@@ -305,7 +305,11 @@ class TorchSlmEvalBackend:
         if batch is None:
             return None
         with self._amp_ctx():
-            return self.model.encode_episodic_memory(batch.to(self.device))
+            q_ctx = None
+            if self.model.wm_refiner is not None:
+                prefix_t, prefix_mask = self._build_prefix_ids_and_mask(prompt_ids)
+                q_ctx = self.model.forward_prelude_hidden(prefix_t, attention_allow_mask=prefix_mask).mean(dim=1)
+            return self.model.encode_episodic_memory(batch.to(self.device), query_ctx=q_ctx)
 
     def _legacy_retrieve(self, q_text: str, prompt_ids: list[int]) -> list[int]:
         assert self.episodic_store is not None and isinstance(self.model, RecursiveSLM)

@@ -22,6 +22,7 @@ from dev_slm.model.layers import (
     allow_mask_to_additive,
     checkpointed_mtp_ce_loss,
     expand_kv_heads,
+    sdpa_attention,
 )
 
 
@@ -86,6 +87,7 @@ class EncodedEpisodicMemory:
     chunk_tok_valid: torch.Tensor  # [B*n_chunks, K_mem] bool
     chunk_size: int
     n_chunks: int
+    k_tok_live: torch.Tensor | None = None  # optional [B*n_chunks, K_mem, mem_key_dim] fp32 normalized
 
     def expand_batch(self, batch_size: int) -> EncodedEpisodicMemory:
         """Broadcast a BS=1 encoded eval memory buffer across N_choices candidates."""
@@ -101,7 +103,124 @@ class EncodedEpisodicMemory:
             chunk_tok_valid=self.chunk_tok_valid.expand(batch_size, -1),
             chunk_size=self.chunk_size,
             n_chunks=1,
+            k_tok_live=(self.k_tok_live.expand(batch_size, -1, -1) if self.k_tok_live is not None else None),
         )
+
+
+class WorkingMemoryRefiner(nn.Module):
+    """M10-WM: shared-weight iterative refinement over temporary retrieved token states.
+
+    Supports an exact parameter-matched no-exchange control (`exchange=False`), where
+    self-attention is masked strictly to the diagonal so tokens update independently
+    without cross-observation message passing. Zero-initialized output projection
+    guarantees exact Stage-2 equivalence at step 0.
+    """
+
+    def __init__(
+        self,
+        d_model: int,
+        *,
+        wm_dim: int = 64,
+        wm_heads: int = 4,
+        wm_ff_dim: int = 96,
+        rounds: int = 3,
+        exchange: bool = True,
+    ) -> None:
+        super().__init__()
+        self.d_model = d_model
+        self.wm_dim = wm_dim
+        self.wm_heads = wm_heads
+        self.head_dim = wm_dim // wm_heads
+        self.rounds = rounds
+        self.exchange = exchange
+
+        self.norm_in = FastRMSNorm(d_model)
+        self.w_down = nn.Linear(d_model, wm_dim, bias=False)
+        self.w_q_ctx = nn.Linear(d_model, wm_dim, bias=False)
+
+        self.norm_attn = FastRMSNorm(wm_dim)
+        self.wq = nn.Linear(wm_dim, wm_dim, bias=False)
+        self.wk = nn.Linear(wm_dim, wm_dim, bias=False)
+        self.wv = nn.Linear(wm_dim, wm_dim, bias=False)
+        self.wo = nn.Linear(wm_dim, wm_dim, bias=False)
+
+        self.norm_ff = FastRMSNorm(wm_dim)
+        self.w_ff1 = nn.Linear(wm_dim, wm_ff_dim, bias=False)
+        self.w_ff2 = nn.Linear(wm_ff_dim, wm_dim, bias=False)
+
+        self.norm_out = FastRMSNorm(wm_dim)
+        self.w_up = nn.Linear(wm_dim, d_model, bias=False)
+        self.tok_key_gate = nn.Parameter(torch.tensor(-4.0))
+
+        self._init_weights()
+
+    def _init_weights(self) -> None:
+        nn.init.normal_(self.w_down.weight, mean=0.0, std=1.0 / math.sqrt(self.d_model))
+        nn.init.normal_(self.w_q_ctx.weight, mean=0.0, std=1.0 / math.sqrt(self.d_model))
+        s = 1.0 / math.sqrt(self.wm_dim)
+        for lin in (self.wq, self.wk, self.wv, self.wo, self.w_ff1):
+            nn.init.normal_(lin.weight, mean=0.0, std=s)
+        nn.init.normal_(self.w_ff2.weight, mean=0.0, std=1.0 / math.sqrt(self.w_ff2.in_features))
+        nn.init.zeros_(self.w_up.weight)
+
+    def decay_parameters(self) -> list[nn.Parameter]:
+        return [
+            self.w_down.weight,
+            self.w_q_ctx.weight,
+            self.wq.weight,
+            self.wk.weight,
+            self.wv.weight,
+            self.wo.weight,
+            self.w_ff1.weight,
+            self.w_ff2.weight,
+            self.w_up.weight,
+        ]
+
+    def no_decay_parameters(self) -> list[nn.Parameter]:
+        return [
+            self.norm_in.weight,
+            self.norm_attn.weight,
+            self.norm_ff.weight,
+            self.norm_out.weight,
+            self.tok_key_gate,
+        ]
+
+    def forward(
+        self,
+        x_chunk: torch.Tensor,
+        tok_valid: torch.Tensor,
+        query_ctx: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        """Refine [bn, K_mem, d_model] temporary memory token states for `self.rounds` shared passes."""
+        bn, k_mem, _ = x_chunk.shape
+        z = self.w_down(self.norm_in(x_chunk))
+        q_bias = self.w_q_ctx(query_ctx).unsqueeze(1) if query_ctx is not None else None
+        if q_bias is not None:
+            z = z + q_bias
+
+        eye = torch.eye(k_mem, device=x_chunk.device, dtype=torch.bool).unsqueeze(0)
+        if self.exchange:
+            allow = (tok_valid.unsqueeze(2) & tok_valid.unsqueeze(1)) | eye
+        else:
+            allow = eye.expand(bn, -1, -1)
+        attn_mask = allow_mask_to_additive(allow, dtype=z.dtype)
+        mask_f = tok_valid.unsqueeze(-1).to(z.dtype)
+
+        for _ in range(self.rounds):
+            h = self.norm_attn(z)
+            q = self.wq(h).view(bn, k_mem, self.wm_heads, self.head_dim).transpose(1, 2)
+            k = self.wk(h).view(bn, k_mem, self.wm_heads, self.head_dim).transpose(1, 2)
+            v = self.wv(h).view(bn, k_mem, self.wm_heads, self.head_dim).transpose(1, 2)
+            a = sdpa_attention(q, k, v, attn_mask=attn_mask, is_causal=False)
+            a = a.transpose(1, 2).contiguous().view(bn, k_mem, self.wm_dim)
+            z = z + self.wo(a)
+            if q_bias is not None:
+                z = z + 0.25 * q_bias
+            ff = self.w_ff2(F.silu(self.w_ff1(self.norm_ff(z))))
+            z = (z + ff) * mask_f
+
+        delta = self.w_up(self.norm_out(z)) * mask_f
+        return x_chunk + delta
 
 
 class RecursiveSLM(nn.Module):
@@ -184,6 +303,18 @@ class RecursiveSLM(nn.Module):
             self.null_mem_bias: nn.Parameter | None = (
                 nn.Parameter(torch.tensor(2.0)) if cfg.use_null_mem_bias else None
             )
+            self.wm_refiner: WorkingMemoryRefiner | None = (
+                WorkingMemoryRefiner(
+                    cfg.d_model,
+                    wm_dim=cfg.wm_dim,
+                    wm_heads=cfg.wm_heads,
+                    wm_ff_dim=cfg.wm_ff_dim,
+                    rounds=cfg.wm_rounds,
+                    exchange=cfg.wm_exchange,
+                )
+                if cfg.wm_rounds > 0
+                else None
+            )
         else:
             self.w_q_mem = None
             self.w_k_mem = None
@@ -191,6 +322,7 @@ class RecursiveSLM(nn.Module):
             self.k_null = None
             self.g_tau = None
             self.null_mem_bias = None
+            self.wm_refiner = None
 
         self.final_norm = FastRMSNorm(cfg.d_model)
         self.mtp_heads = nn.ModuleList(
@@ -251,6 +383,9 @@ class RecursiveSLM(nn.Module):
             adamw_no_decay.extend([self.mem_seg_emb, self.k_null, self.g_tau])
             if self.null_mem_bias is not None:
                 adamw_no_decay.append(self.null_mem_bias)
+            if self.wm_refiner is not None:
+                adamw_decay.extend(self.wm_refiner.decay_parameters())
+                adamw_no_decay.extend(self.wm_refiner.no_decay_parameters())
         return muon, adamw_decay, adamw_no_decay
 
     def contractive_beta(self, dtype: torch.dtype) -> torch.Tensor:
@@ -275,6 +410,7 @@ class RecursiveSLM(nn.Module):
         mem_batch: EpisodicMemoryBatch,
         *,
         ep_chunk_size: int = 256,
+        query_ctx: torch.Tensor | None = None,
     ) -> EncodedEpisodicMemory:
         """Re-encode unique episodes ONCE via chunked/checkpointed bidir Prelude and precompute K/V + [NULL_MEM]."""
         if not self.cfg.use_episodic_memory:
@@ -321,31 +457,63 @@ class RecursiveSLM(nn.Module):
         ep_mean = (x_ep.float() * mask_f).sum(dim=1) / mask_f.sum(dim=1).clamp(min=1.0)
         k_ep_live = F.normalize(F.linear(ep_mean, self.w_k_mem.weight.float()), dim=-1)
 
-        # Tag with [MEM] segment embedding and project K/V ONCE for Loop 1 and Loops 2..R.
+        # Tag with [MEM] segment embedding.
         x_ep_tagged = x_ep + self.mem_seg_emb.to(x_ep.dtype).view(1, 1, -1)
-        k_u_entry, v_u_entry = self.core.project_mem_kv(x_ep_tagged, use_entry_lora=True)
-        k_u_core, v_u_core = self.core.project_mem_kv(x_ep_tagged, use_entry_lora=False)
 
         bsz, n_chunks, k_mem = mem_batch.chunk_tok_flat_idx.shape
         bn = bsz * n_chunks
         flat_idx = mem_batch.chunk_tok_flat_idx.reshape(bn * k_mem)
         n_kv, dh = self.cfg.n_kv_heads, self.cfg.head_dim
         n_rep = self.cfg.n_q_heads // n_kv
+        chunk_ep_idx = mem_batch.chunk_tok_ep_idx.reshape(bn, k_mem)
+        chunk_valid = mem_batch.chunk_tok_valid.reshape(bn, k_mem)
 
-        k_null_norm = self.core.k_norm(self.k_null).to(k_u_core.dtype).view(1, n_kv, 1, dh).expand(bn, -1, -1, -1)
-        v_null_zero = torch.zeros((bn, n_kv, 1, dh), device=x_ep.device, dtype=v_u_core.dtype)
+        k_null_norm = self.core.k_norm(self.k_null).to(x_ep.dtype).view(1, n_kv, 1, dh).expand(bn, -1, -1, -1)
+        v_null_zero = torch.zeros((bn, n_kv, 1, dh), device=x_ep.device, dtype=x_ep.dtype)
+        k_tok_live: torch.Tensor | None = None
 
-        def _gather_with_null(k_u: torch.Tensor, v_u: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-            k_g = k_u.reshape(u_count * ep_len, n_kv, dh).index_select(0, flat_idx)
-            v_g = v_u.reshape(u_count * ep_len, n_kv, dh).index_select(0, flat_idx)
-            k_g = k_g.view(bn, k_mem, n_kv, dh).transpose(1, 2)  # [bn, H_kv, K_mem, Dh]
-            v_g = v_g.view(bn, k_mem, n_kv, dh).transpose(1, 2)
-            k_all = torch.cat([k_g, k_null_norm], dim=2)
-            v_all = torch.cat([v_g, v_null_zero], dim=2)
-            return expand_kv_heads(k_all, n_rep), expand_kv_heads(v_all, n_rep)
+        if self.wm_refiner is not None:
+            # Gather temporary chunk working-memory buffer [bn, K_mem, d_model] and refine iteratively.
+            x_chunk = x_ep_tagged.reshape(u_count * ep_len, self.cfg.d_model).index_select(0, flat_idx)
+            x_chunk = x_chunk.view(bn, k_mem, self.cfg.d_model)
+            q_ctx_bn = query_ctx
+            if q_ctx_bn is not None and q_ctx_bn.shape[0] != bn:
+                if q_ctx_bn.shape[0] == bsz and n_chunks > 1:
+                    q_ctx_bn = q_ctx_bn.unsqueeze(1).expand(bsz, n_chunks, -1).reshape(bn, -1)
+                else:
+                    q_ctx_bn = None
+            m_refined = self.wm_refiner(x_chunk, chunk_valid, query_ctx=q_ctx_bn)
 
-        k_entry_exp, v_entry_exp = _gather_with_null(k_u_entry, v_u_entry)
-        k_core_exp, v_core_exp = _gather_with_null(k_u_core, v_u_core)
+            k_g_entry, v_g_entry = self.core.project_mem_kv(m_refined, use_entry_lora=True)
+            k_g_core, v_g_core = self.core.project_mem_kv(m_refined, use_entry_lora=False)
+            k_entry_all = torch.cat([k_g_entry.transpose(1, 2), k_null_norm.to(k_g_entry.dtype)], dim=2)
+            v_entry_all = torch.cat([v_g_entry.transpose(1, 2), v_null_zero.to(v_g_entry.dtype)], dim=2)
+            k_core_all = torch.cat([k_g_core.transpose(1, 2), k_null_norm.to(k_g_core.dtype)], dim=2)
+            v_core_all = torch.cat([v_g_core.transpose(1, 2), v_null_zero.to(v_g_core.dtype)], dim=2)
+            k_entry_exp, v_entry_exp = expand_kv_heads(k_entry_all, n_rep), expand_kv_heads(v_entry_all, n_rep)
+            k_core_exp, v_core_exp = expand_kv_heads(k_core_all, n_rep), expand_kv_heads(v_core_all, n_rep)
+
+            # Per-token refined live key smoothly blended with episode-mean key.
+            d_key = k_ep_live.shape[-1]
+            k_ep_exp = k_ep_live.index_select(0, chunk_ep_idx.reshape(-1)).view(bn, k_mem, d_key)
+            k_tok_raw = F.normalize(F.linear(m_refined.float(), self.w_k_mem.weight.float()), dim=-1)
+            g = torch.sigmoid(self.wm_refiner.tok_key_gate.float())
+            k_tok_live = F.normalize((1.0 - g) * k_ep_exp + g * k_tok_raw, dim=-1)
+        else:
+            k_u_entry, v_u_entry = self.core.project_mem_kv(x_ep_tagged, use_entry_lora=True)
+            k_u_core, v_u_core = self.core.project_mem_kv(x_ep_tagged, use_entry_lora=False)
+
+            def _gather_with_null(k_u: torch.Tensor, v_u: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+                k_g = k_u.reshape(u_count * ep_len, n_kv, dh).index_select(0, flat_idx)
+                v_g = v_u.reshape(u_count * ep_len, n_kv, dh).index_select(0, flat_idx)
+                k_g = k_g.view(bn, k_mem, n_kv, dh).transpose(1, 2)  # [bn, H_kv, K_mem, Dh]
+                v_g = v_g.view(bn, k_mem, n_kv, dh).transpose(1, 2)
+                k_all = torch.cat([k_g, k_null_norm.to(k_g.dtype)], dim=2)
+                v_all = torch.cat([v_g, v_null_zero.to(v_g.dtype)], dim=2)
+                return expand_kv_heads(k_all, n_rep), expand_kv_heads(v_all, n_rep)
+
+            k_entry_exp, v_entry_exp = _gather_with_null(k_u_entry, v_u_entry)
+            k_core_exp, v_core_exp = _gather_with_null(k_u_core, v_u_core)
 
         return EncodedEpisodicMemory(
             k_ep_live=k_ep_live,
@@ -353,10 +521,11 @@ class RecursiveSLM(nn.Module):
             v_mem_entry=v_entry_exp,
             k_mem_core=k_core_exp,
             v_mem_core=v_core_exp,
-            chunk_tok_ep_idx=mem_batch.chunk_tok_ep_idx.reshape(bn, k_mem),
-            chunk_tok_valid=mem_batch.chunk_tok_valid.reshape(bn, k_mem),
+            chunk_tok_ep_idx=chunk_ep_idx,
+            chunk_tok_valid=chunk_valid,
             chunk_size=mem_batch.chunk_size,
             n_chunks=n_chunks,
+            k_tok_live=k_tok_live,
         )
 
     @torch.no_grad()
@@ -436,8 +605,11 @@ class RecursiveSLM(nn.Module):
             c_eff = c_size
 
         bn, k_mem = enc_mem.chunk_tok_ep_idx.shape
-        d_key = enc_mem.k_ep_live.shape[-1]
-        k_tok = enc_mem.k_ep_live.index_select(0, enc_mem.chunk_tok_ep_idx.reshape(-1)).view(bn, k_mem, d_key)
+        if enc_mem.k_tok_live is not None:
+            k_tok = enc_mem.k_tok_live
+        else:
+            d_key = enc_mem.k_ep_live.shape[-1]
+            k_tok = enc_mem.k_ep_live.index_select(0, enc_mem.chunk_tok_ep_idx.reshape(-1)).view(bn, k_mem, d_key)
         cos_sim = torch.bmm(q_chunked, k_tok.transpose(1, 2))  # [bn, c_eff, K_mem]
         tau = self.mem_temperature()
         bias_mem = cos_sim * tau
@@ -607,16 +779,13 @@ class RecursiveSLM(nn.Module):
         checkpoint_loops: bool = False,
         mem_batch: EpisodicMemoryBatch | None = None,
         encoded_mem: EncodedEpisodicMemory | None = None,
+        mem_query_len: int | None = None,
     ) -> tuple[torch.Tensor, RecursiveKVCache | None, int]:
         """Run Prelude -> Core x R (optionally with chunked [MEM]) -> Coda -> Final RMSNorm."""
         default_loops = past_cache.num_loops if past_cache is not None else self.cfg.r_train_max
         r_max = num_loops if num_loops is not None else default_loops
         if past_cache is not None and r_max > past_cache.num_loops:
             raise ValueError(f"Requested num_loops={r_max} exceeds cached prompt depth {past_cache.num_loops}")
-
-        enc_mem = encoded_mem
-        if enc_mem is None and mem_batch is not None and self.cfg.use_episodic_memory:
-            enc_mem = self.encode_episodic_memory(mem_batch)
 
         x0 = self.embedder.embed(input_ids)
         add_mask = (
@@ -634,6 +803,13 @@ class RecursiveSLM(nn.Module):
             use_cache=use_cache,
         )
         assert v0 is not None
+
+        enc_mem = encoded_mem
+        if enc_mem is None and mem_batch is not None and self.cfg.use_episodic_memory:
+            q_ctx = None
+            if self.wm_refiner is not None and mem_query_len is not None and mem_query_len > 0:
+                q_ctx = x_pre[:, :mem_query_len, :].mean(dim=1)
+            enc_mem = self.encode_episodic_memory(mem_batch, query_ctx=q_ctx)
 
         h = x_pre
         recent_states: list[torch.Tensor] = []
@@ -1259,8 +1435,13 @@ class _PrefillGraphBucket:
             self._v_mem_entry.copy_(enc_mem.v_mem_entry.to(self.dtype))
             self._k_mem_core.copy_(enc_mem.k_mem_core.to(self.dtype))
             self._v_mem_core.copy_(enc_mem.v_mem_core.to(self.dtype))
-            d_key = enc_mem.k_ep_live.shape[-1]
-            k_tok = enc_mem.k_ep_live.index_select(0, enc_mem.chunk_tok_ep_idx.reshape(-1)).view(1, self.k_mem, d_key)
+            if enc_mem.k_tok_live is not None:
+                k_tok = enc_mem.k_tok_live
+            else:
+                d_key = enc_mem.k_ep_live.shape[-1]
+                k_tok = enc_mem.k_ep_live.index_select(0, enc_mem.chunk_tok_ep_idx.reshape(-1)).view(
+                    1, self.k_mem, d_key
+                )
             self._k_tok.copy_(k_tok)
             self._tok_valid.copy_(enc_mem.chunk_tok_valid)
 
@@ -1480,8 +1661,13 @@ class _TailGraphBucket:
             self._v_mem_entry.copy_(enc_mem.v_mem_entry.to(self.dtype))
             self._k_mem_core.copy_(enc_mem.k_mem_core.to(self.dtype))
             self._v_mem_core.copy_(enc_mem.v_mem_core.to(self.dtype))
-            d_key = enc_mem.k_ep_live.shape[-1]
-            k_tok = enc_mem.k_ep_live.index_select(0, enc_mem.chunk_tok_ep_idx.reshape(-1)).view(1, self.k_mem, d_key)
+            if enc_mem.k_tok_live is not None:
+                k_tok = enc_mem.k_tok_live
+            else:
+                d_key = enc_mem.k_ep_live.shape[-1]
+                k_tok = enc_mem.k_ep_live.index_select(0, enc_mem.chunk_tok_ep_idx.reshape(-1)).view(
+                    1, self.k_mem, d_key
+                )
             self._k_tok.copy_(k_tok)
             self._tok_valid.copy_(enc_mem.chunk_tok_valid)
 

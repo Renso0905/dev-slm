@@ -1,0 +1,1196 @@
+{
+  "diagnostics": {
+    "stage2_before": {
+      "run": "m3_10m_v8k_stage2_100m",
+      "checkpoint_sha256": "ce4fa4cac0d11787e3a4e20fbf7261130ec52e14d45a285e79272e606ccde880",
+      "cue_m5_bound": {
+        "opp_1link_comprehension": {
+          "pairs": 32,
+          "immediate_correct": 14,
+          "derived_correct": 22,
+          "derived_chose_middle": 10,
+          "complete_cue_pairs_full": 5
+        },
+        "opp_2link_base": {
+          "pairs": 32,
+          "immediate_correct": 19,
+          "derived_correct": 11,
+          "derived_chose_middle": 21,
+          "complete_cue_pairs_full": 1
+        },
+        "opp_2link_freq_equal": {
+          "pairs": 32,
+          "immediate_correct": 15,
+          "derived_correct": 18,
+          "derived_chose_middle": 14,
+          "complete_cue_pairs_full": 3
+        },
+        "opp_2link_end_more_freq": {
+          "pairs": 32,
+          "immediate_correct": 16,
+          "derived_correct": 16,
+          "derived_chose_middle": 16,
+          "complete_cue_pairs_full": 2
+        },
+        "temporal_1link_direction": {
+          "pairs": 32,
+          "immediate_correct": 18,
+          "derived_correct": 15,
+          "derived_chose_middle": 17,
+          "complete_cue_pairs_full": 1
+        },
+        "temporal_2link_imm_vs_final": {
+          "pairs": 32,
+          "immediate_correct": 21,
+          "derived_correct": 14,
+          "derived_chose_middle": 18,
+          "complete_cue_pairs_full": 3
+        }
+      },
+      "link_temporal_after_m5": {
+        "acc": 0.515625,
+        "complete_groups": 1,
+        "margin_full": 0.019776493310928345
+      },
+      "bridge_m5_bound": {
+        "near_swing": 4.110106021165848,
+        "near_both_right": 6,
+        "far_swing": 1.061714917421341,
+        "far_both_right": 2,
+        "rollback_max_abs_diff": 0.0
+      }
+    },
+    "m9_bound": {
+      "run": "m9_10m_v8k_bound",
+      "checkpoint_sha256": "2cdda1155b764f92f4184239a32da588287750936a866554541b7b3ae6b24f89",
+      "cue_m5_bound": {
+        "opp_1link_comprehension": {
+          "pairs": 32,
+          "immediate_correct": 14,
+          "derived_correct": 17,
+          "derived_chose_middle": 15,
+          "complete_cue_pairs_full": 1
+        },
+        "opp_2link_base": {
+          "pairs": 32,
+          "immediate_correct": 21,
+          "derived_correct": 9,
+          "derived_chose_middle": 23,
+          "complete_cue_pairs_full": 0
+        },
+        "opp_2link_freq_equal": {
+          "pairs": 32,
+          "immediate_correct": 12,
+          "derived_correct": 21,
+          "derived_chose_middle": 11,
+          "complete_cue_pairs_full": 3
+        },
+        "opp_2link_end_more_freq": {
+          "pairs": 32,
+          "immediate_correct": 17,
+          "derived_correct": 17,
+          "derived_chose_middle": 15,
+          "complete_cue_pairs_full": 3
+        },
+        "temporal_1link_direction": {
+          "pairs": 32,
+          "immediate_correct": 22,
+          "derived_correct": 11,
+          "derived_chose_middle": 21,
+          "complete_cue_pairs_full": 1
+        },
+        "temporal_2link_imm_vs_final": {
+          "pairs": 32,
+          "immediate_correct": 20,
+          "derived_correct": 12,
+          "derived_chose_middle": 20,
+          "complete_cue_pairs_full": 0
+        }
+      },
+      "link_temporal_after_m5": {
+        "acc": 0.546875,
+        "complete_groups": 1,
+        "margin_full": 0.10275524854660034
+      },
+      "bridge_m5_bound": {
+        "near_swing": 10.903150708414614,
+        "near_both_right": 7,
+        "far_swing": 4.903005234897137,
+        "far_both_right": 3,
+        "rollback_max_abs_diff": 0.0
+      }
+    },
+    "m10a_cue_bound_s1701": {
+      "run": "m10a_10m_v8k_cue_bound",
+      "checkpoint_sha256": "6db53982c679f7139543f2d6136c9183f4ecfd26bbeda09937b3e6ac3eb668d7",
+      "cue_m5_bound": {
+        "opp_1link_comprehension": {
+          "pairs": 32,
+          "immediate_correct": 5,
+          "derived_correct": 32,
+          "derived_chose_middle": 0,
+          "complete_cue_pairs_full": 5
+        },
+        "opp_2link_base": {
+          "pairs": 32,
+          "immediate_correct": 19,
+          "derived_correct": 12,
+          "derived_chose_middle": 20,
+          "complete_cue_pairs_full": 1
+        },
+        "opp_2link_freq_equal": {
+          "pairs": 32,
+          "immediate_correct": 14,
+          "derived_correct": 20,
+          "derived_chose_middle": 12,
+          "complete_cue_pairs_full": 6
+        },
+        "opp_2link_end_more_freq": {
+          "pairs": 32,
+          "immediate_correct": 16,
+          "derived_correct": 15,
+          "derived_chose_middle": 17,
+          "complete_cue_pairs_full": 1
+        },
+        "temporal_1link_direction": {
+          "pairs": 32,
+          "immediate_correct": 22,
+          "derived_correct": 11,
+          "derived_chose_middle": 21,
+          "complete_cue_pairs_full": 1
+        },
+        "temporal_2link_imm_vs_final": {
+          "pairs": 32,
+          "immediate_correct": 21,
+          "derived_correct": 12,
+          "derived_chose_middle": 20,
+          "complete_cue_pairs_full": 1
+        }
+      },
+      "link_temporal_after_m5": {
+        "acc": 0.46875,
+        "complete_groups": 0,
+        "margin_full": -0.231482507660985
+      },
+      "bridge_m5_bound": {
+        "near_swing": 9.631218988681212,
+        "near_both_right": 7,
+        "far_swing": 3.9196099638938904,
+        "far_both_right": 2,
+        "rollback_max_abs_diff": 0.0
+      }
+    },
+    "m10a_cue_roles_s1701": {
+      "run": "m10a_10m_v8k_cue_roles",
+      "checkpoint_sha256": "4f8bce53a7a477182e1085d7d74d24e4e788a4643ad54f62315eba1585a2dafd",
+      "cue_m5_bound": {
+        "opp_1link_comprehension": {
+          "pairs": 32,
+          "immediate_correct": 12,
+          "derived_correct": 22,
+          "derived_chose_middle": 10,
+          "complete_cue_pairs_full": 2
+        },
+        "opp_2link_base": {
+          "pairs": 32,
+          "immediate_correct": 20,
+          "derived_correct": 11,
+          "derived_chose_middle": 21,
+          "complete_cue_pairs_full": 0
+        },
+        "opp_2link_freq_equal": {
+          "pairs": 32,
+          "immediate_correct": 13,
+          "derived_correct": 20,
+          "derived_chose_middle": 12,
+          "complete_cue_pairs_full": 2
+        },
+        "opp_2link_end_more_freq": {
+          "pairs": 32,
+          "immediate_correct": 16,
+          "derived_correct": 16,
+          "derived_chose_middle": 16,
+          "complete_cue_pairs_full": 2
+        },
+        "temporal_1link_direction": {
+          "pairs": 32,
+          "immediate_correct": 23,
+          "derived_correct": 10,
+          "derived_chose_middle": 22,
+          "complete_cue_pairs_full": 1
+        },
+        "temporal_2link_imm_vs_final": {
+          "pairs": 32,
+          "immediate_correct": 20,
+          "derived_correct": 15,
+          "derived_chose_middle": 17,
+          "complete_cue_pairs_full": 4
+        }
+      },
+      "link_temporal_after_m5": {
+        "acc": 0.5,
+        "complete_groups": 0,
+        "margin_full": 0.01616591587662697
+      },
+      "bridge_m5_bound": {
+        "near_swing": 8.064897056668997,
+        "near_both_right": 7,
+        "far_swing": 1.787296213209629,
+        "far_both_right": 1,
+        "rollback_max_abs_diff": 0.0
+      }
+    },
+    "m10b_diverse_bound_s1701": {
+      "run": "m10b_10m_v8k_cue_diverse_bound",
+      "checkpoint_sha256": "6c236a93fe7953ad595dd7281cca80bb7dda1f65dc5c73b736d06faee48b5d17",
+      "cue_m5_bound": {
+        "opp_1link_comprehension": {
+          "pairs": 32,
+          "immediate_correct": 21,
+          "derived_correct": 25,
+          "derived_chose_middle": 7,
+          "complete_cue_pairs_full": 14
+        },
+        "opp_2link_base": {
+          "pairs": 32,
+          "immediate_correct": 22,
+          "derived_correct": 11,
+          "derived_chose_middle": 21,
+          "complete_cue_pairs_full": 1
+        },
+        "opp_2link_freq_equal": {
+          "pairs": 32,
+          "immediate_correct": 14,
+          "derived_correct": 16,
+          "derived_chose_middle": 16,
+          "complete_cue_pairs_full": 1
+        },
+        "opp_2link_end_more_freq": {
+          "pairs": 32,
+          "immediate_correct": 14,
+          "derived_correct": 18,
+          "derived_chose_middle": 14,
+          "complete_cue_pairs_full": 1
+        },
+        "temporal_1link_direction": {
+          "pairs": 32,
+          "immediate_correct": 22,
+          "derived_correct": 15,
+          "derived_chose_middle": 17,
+          "complete_cue_pairs_full": 5
+        },
+        "temporal_2link_imm_vs_final": {
+          "pairs": 32,
+          "immediate_correct": 18,
+          "derived_correct": 14,
+          "derived_chose_middle": 18,
+          "complete_cue_pairs_full": 0
+        }
+      },
+      "link_temporal_after_m5": {
+        "acc": 0.5625,
+        "complete_groups": 1,
+        "margin_full": 0.3181823294144124
+      },
+      "bridge_m5_bound": {
+        "near_swing": 10.743653396082664,
+        "near_both_right": 10,
+        "far_swing": 7.3584337420761585,
+        "far_both_right": 5,
+        "rollback_max_abs_diff": 0.0
+      }
+    },
+    "m10b_diverse_roles_s1701": {
+      "run": "m10b_10m_v8k_cue_diverse_roles",
+      "checkpoint_sha256": "a87ff64dce814fddb26b7cdbcf1b25fa1b4dfce5a7da9860ee041008a1df7ab6",
+      "cue_m5_bound": {
+        "opp_1link_comprehension": {
+          "pairs": 32,
+          "immediate_correct": 18,
+          "derived_correct": 17,
+          "derived_chose_middle": 15,
+          "complete_cue_pairs_full": 3
+        },
+        "opp_2link_base": {
+          "pairs": 32,
+          "immediate_correct": 19,
+          "derived_correct": 12,
+          "derived_chose_middle": 20,
+          "complete_cue_pairs_full": 0
+        },
+        "opp_2link_freq_equal": {
+          "pairs": 32,
+          "immediate_correct": 14,
+          "derived_correct": 18,
+          "derived_chose_middle": 14,
+          "complete_cue_pairs_full": 0
+        },
+        "opp_2link_end_more_freq": {
+          "pairs": 32,
+          "immediate_correct": 15,
+          "derived_correct": 17,
+          "derived_chose_middle": 15,
+          "complete_cue_pairs_full": 0
+        },
+        "temporal_1link_direction": {
+          "pairs": 32,
+          "immediate_correct": 21,
+          "derived_correct": 14,
+          "derived_chose_middle": 18,
+          "complete_cue_pairs_full": 3
+        },
+        "temporal_2link_imm_vs_final": {
+          "pairs": 32,
+          "immediate_correct": 18,
+          "derived_correct": 14,
+          "derived_chose_middle": 18,
+          "complete_cue_pairs_full": 0
+        }
+      },
+      "link_temporal_after_m5": {
+        "acc": 0.5,
+        "complete_groups": 0,
+        "margin_full": -0.06711648218333721
+      },
+      "bridge_m5_bound": {
+        "near_swing": 7.4173819604329765,
+        "near_both_right": 4,
+        "far_swing": 3.626650996506214,
+        "far_both_right": 2,
+        "rollback_max_abs_diff": 0.0
+      }
+    },
+    "m10b_diverse_bound_s1702": {
+      "run": "m10b_10m_v8k_cue_diverse_bound_s1702",
+      "checkpoint_sha256": "dbc9f7e826d82c1a197509e3ede03abeb92494b33b20d5132b439e8150ac91b5",
+      "cue_m5_bound": {
+        "opp_1link_comprehension": {
+          "pairs": 32,
+          "immediate_correct": 21,
+          "derived_correct": 25,
+          "derived_chose_middle": 7,
+          "complete_cue_pairs_full": 14
+        },
+        "opp_2link_base": {
+          "pairs": 32,
+          "immediate_correct": 22,
+          "derived_correct": 10,
+          "derived_chose_middle": 22,
+          "complete_cue_pairs_full": 0
+        },
+        "opp_2link_freq_equal": {
+          "pairs": 32,
+          "immediate_correct": 16,
+          "derived_correct": 16,
+          "derived_chose_middle": 16,
+          "complete_cue_pairs_full": 1
+        },
+        "opp_2link_end_more_freq": {
+          "pairs": 32,
+          "immediate_correct": 15,
+          "derived_correct": 19,
+          "derived_chose_middle": 13,
+          "complete_cue_pairs_full": 2
+        },
+        "temporal_1link_direction": {
+          "pairs": 32,
+          "immediate_correct": 22,
+          "derived_correct": 15,
+          "derived_chose_middle": 17,
+          "complete_cue_pairs_full": 5
+        },
+        "temporal_2link_imm_vs_final": {
+          "pairs": 32,
+          "immediate_correct": 17,
+          "derived_correct": 15,
+          "derived_chose_middle": 17,
+          "complete_cue_pairs_full": 0
+        }
+      },
+      "link_temporal_after_m5": {
+        "acc": 0.5625,
+        "complete_groups": 1,
+        "margin_full": 0.32467496977187693
+      },
+      "bridge_m5_bound": {
+        "near_swing": 10.920399533264572,
+        "near_both_right": 9,
+        "far_swing": 7.989465757273138,
+        "far_both_right": 6,
+        "rollback_max_abs_diff": 0.0
+      }
+    },
+    "m10b_diverse_roles_s1702": {
+      "run": "m10b_10m_v8k_cue_diverse_roles_s1702",
+      "checkpoint_sha256": "e91b8924fc99cdb857006b8e8764b8b6ea2bb6f3caa0ffd9609621ce263946ab",
+      "cue_m5_bound": {
+        "opp_1link_comprehension": {
+          "pairs": 32,
+          "immediate_correct": 18,
+          "derived_correct": 16,
+          "derived_chose_middle": 16,
+          "complete_cue_pairs_full": 2
+        },
+        "opp_2link_base": {
+          "pairs": 32,
+          "immediate_correct": 19,
+          "derived_correct": 12,
+          "derived_chose_middle": 20,
+          "complete_cue_pairs_full": 0
+        },
+        "opp_2link_freq_equal": {
+          "pairs": 32,
+          "immediate_correct": 15,
+          "derived_correct": 18,
+          "derived_chose_middle": 14,
+          "complete_cue_pairs_full": 1
+        },
+        "opp_2link_end_more_freq": {
+          "pairs": 32,
+          "immediate_correct": 15,
+          "derived_correct": 17,
+          "derived_chose_middle": 15,
+          "complete_cue_pairs_full": 0
+        },
+        "temporal_1link_direction": {
+          "pairs": 32,
+          "immediate_correct": 20,
+          "derived_correct": 15,
+          "derived_chose_middle": 17,
+          "complete_cue_pairs_full": 3
+        },
+        "temporal_2link_imm_vs_final": {
+          "pairs": 32,
+          "immediate_correct": 18,
+          "derived_correct": 14,
+          "derived_chose_middle": 18,
+          "complete_cue_pairs_full": 0
+        }
+      },
+      "link_temporal_after_m5": {
+        "acc": 0.5,
+        "complete_groups": 0,
+        "margin_full": -0.007626973092556
+      },
+      "bridge_m5_bound": {
+        "near_swing": 7.2063608632888645,
+        "near_both_right": 4,
+        "far_swing": 3.3309334963560104,
+        "far_both_right": 2,
+        "rollback_max_abs_diff": 0.0
+      }
+    },
+    "m10b_diverse_bound_s1703": {
+      "run": "m10b_10m_v8k_cue_diverse_bound_s1703",
+      "checkpoint_sha256": "8bd847ddfdd327c89f7c6d785dadd2e26c3d90efc2a3d673d6713ec5e19d62c8",
+      "cue_m5_bound": {
+        "opp_1link_comprehension": {
+          "pairs": 32,
+          "immediate_correct": 21,
+          "derived_correct": 25,
+          "derived_chose_middle": 7,
+          "complete_cue_pairs_full": 14
+        },
+        "opp_2link_base": {
+          "pairs": 32,
+          "immediate_correct": 22,
+          "derived_correct": 10,
+          "derived_chose_middle": 22,
+          "complete_cue_pairs_full": 1
+        },
+        "opp_2link_freq_equal": {
+          "pairs": 32,
+          "immediate_correct": 15,
+          "derived_correct": 16,
+          "derived_chose_middle": 16,
+          "complete_cue_pairs_full": 1
+        },
+        "opp_2link_end_more_freq": {
+          "pairs": 32,
+          "immediate_correct": 15,
+          "derived_correct": 17,
+          "derived_chose_middle": 15,
+          "complete_cue_pairs_full": 1
+        },
+        "temporal_1link_direction": {
+          "pairs": 32,
+          "immediate_correct": 22,
+          "derived_correct": 16,
+          "derived_chose_middle": 16,
+          "complete_cue_pairs_full": 6
+        },
+        "temporal_2link_imm_vs_final": {
+          "pairs": 32,
+          "immediate_correct": 19,
+          "derived_correct": 14,
+          "derived_chose_middle": 18,
+          "complete_cue_pairs_full": 1
+        }
+      },
+      "link_temporal_after_m5": {
+        "acc": 0.546875,
+        "complete_groups": 0,
+        "margin_full": 0.2794962717453018
+      },
+      "bridge_m5_bound": {
+        "near_swing": 11.975903542073866,
+        "near_both_right": 9,
+        "far_swing": 7.480894953478128,
+        "far_both_right": 5,
+        "rollback_max_abs_diff": 0.0
+      }
+    },
+    "m10b_diverse_roles_s1703": {
+      "run": "m10b_10m_v8k_cue_diverse_roles_s1703",
+      "checkpoint_sha256": "1ced27509ae321294b20fafb12603f711b8814dd2d1ca33c6b932ffc68d2edb9",
+      "cue_m5_bound": {
+        "opp_1link_comprehension": {
+          "pairs": 32,
+          "immediate_correct": 17,
+          "derived_correct": 16,
+          "derived_chose_middle": 16,
+          "complete_cue_pairs_full": 1
+        },
+        "opp_2link_base": {
+          "pairs": 32,
+          "immediate_correct": 19,
+          "derived_correct": 13,
+          "derived_chose_middle": 19,
+          "complete_cue_pairs_full": 0
+        },
+        "opp_2link_freq_equal": {
+          "pairs": 32,
+          "immediate_correct": 14,
+          "derived_correct": 18,
+          "derived_chose_middle": 14,
+          "complete_cue_pairs_full": 0
+        },
+        "opp_2link_end_more_freq": {
+          "pairs": 32,
+          "immediate_correct": 15,
+          "derived_correct": 17,
+          "derived_chose_middle": 15,
+          "complete_cue_pairs_full": 0
+        },
+        "temporal_1link_direction": {
+          "pairs": 32,
+          "immediate_correct": 22,
+          "derived_correct": 14,
+          "derived_chose_middle": 18,
+          "complete_cue_pairs_full": 4
+        },
+        "temporal_2link_imm_vs_final": {
+          "pairs": 32,
+          "immediate_correct": 18,
+          "derived_correct": 14,
+          "derived_chose_middle": 18,
+          "complete_cue_pairs_full": 0
+        }
+      },
+      "link_temporal_after_m5": {
+        "acc": 0.5,
+        "complete_groups": 0,
+        "margin_full": -0.05312444642186165
+      },
+      "bridge_m5_bound": {
+        "near_swing": 7.404610639670864,
+        "near_both_right": 4,
+        "far_swing": 3.733350358903408,
+        "far_both_right": 2,
+        "rollback_max_abs_diff": 0.0
+      }
+    },
+    "m10b_diverse_bound_1536": {
+      "run": "m10b_10m_v8k_cue_diverse_bound_1536",
+      "checkpoint_sha256": "8f5873a63680a7e0e3b3633a0e0b7ad80fa2be38a20fd3fef25a1d691a5e78ce",
+      "cue_m5_bound": {
+        "opp_1link_comprehension": {
+          "pairs": 32,
+          "immediate_correct": 29,
+          "derived_correct": 23,
+          "derived_chose_middle": 9,
+          "complete_cue_pairs_full": 20
+        },
+        "opp_2link_base": {
+          "pairs": 32,
+          "immediate_correct": 21,
+          "derived_correct": 13,
+          "derived_chose_middle": 19,
+          "complete_cue_pairs_full": 2
+        },
+        "opp_2link_freq_equal": {
+          "pairs": 32,
+          "immediate_correct": 17,
+          "derived_correct": 16,
+          "derived_chose_middle": 16,
+          "complete_cue_pairs_full": 3
+        },
+        "opp_2link_end_more_freq": {
+          "pairs": 32,
+          "immediate_correct": 16,
+          "derived_correct": 17,
+          "derived_chose_middle": 15,
+          "complete_cue_pairs_full": 2
+        },
+        "temporal_1link_direction": {
+          "pairs": 32,
+          "immediate_correct": 26,
+          "derived_correct": 18,
+          "derived_chose_middle": 14,
+          "complete_cue_pairs_full": 12
+        },
+        "temporal_2link_imm_vs_final": {
+          "pairs": 32,
+          "immediate_correct": 16,
+          "derived_correct": 17,
+          "derived_chose_middle": 15,
+          "complete_cue_pairs_full": 1
+        }
+      },
+      "link_temporal_after_m5": {
+        "acc": 0.59375,
+        "complete_groups": 1,
+        "margin_full": 1.1529251478386868
+      },
+      "bridge_m5_bound": {
+        "near_swing": 12.801446776024932,
+        "near_both_right": 7,
+        "far_swing": 9.286796944514208,
+        "far_both_right": 5,
+        "rollback_max_abs_diff": 0.0
+      }
+    },
+    "m10b_diverse_roles_1536": {
+      "run": "m10b_10m_v8k_cue_diverse_roles_1536",
+      "checkpoint_sha256": "3a4aba25bf3db09289526de38b1a531b27ea19b9692d01c914b779263e779880",
+      "cue_m5_bound": {
+        "opp_1link_comprehension": {
+          "pairs": 32,
+          "immediate_correct": 20,
+          "derived_correct": 14,
+          "derived_chose_middle": 18,
+          "complete_cue_pairs_full": 2
+        },
+        "opp_2link_base": {
+          "pairs": 32,
+          "immediate_correct": 19,
+          "derived_correct": 13,
+          "derived_chose_middle": 19,
+          "complete_cue_pairs_full": 0
+        },
+        "opp_2link_freq_equal": {
+          "pairs": 32,
+          "immediate_correct": 15,
+          "derived_correct": 18,
+          "derived_chose_middle": 14,
+          "complete_cue_pairs_full": 1
+        },
+        "opp_2link_end_more_freq": {
+          "pairs": 32,
+          "immediate_correct": 15,
+          "derived_correct": 17,
+          "derived_chose_middle": 15,
+          "complete_cue_pairs_full": 0
+        },
+        "temporal_1link_direction": {
+          "pairs": 32,
+          "immediate_correct": 21,
+          "derived_correct": 14,
+          "derived_chose_middle": 18,
+          "complete_cue_pairs_full": 3
+        },
+        "temporal_2link_imm_vs_final": {
+          "pairs": 32,
+          "immediate_correct": 18,
+          "derived_correct": 14,
+          "derived_chose_middle": 18,
+          "complete_cue_pairs_full": 0
+        }
+      },
+      "link_temporal_after_m5": {
+        "acc": 0.453125,
+        "complete_groups": 0,
+        "margin_full": -0.02940189838409424
+      },
+      "bridge_m5_bound": {
+        "near_swing": 6.339775847271085,
+        "near_both_right": 4,
+        "far_swing": 2.9957705289125443,
+        "far_both_right": 3,
+        "rollback_max_abs_diff": 0.0
+      }
+    },
+    "m10c_wm_exchange": {
+      "run": "m10c_10m_v8k_wm_exchange",
+      "checkpoint_sha256": "9de54d3b43a2e946379280eb4c19b52f39a156ce3f0042de5461a899272ddd61",
+      "cue_m5_bound": {
+        "opp_1link_comprehension": {
+          "pairs": 32,
+          "immediate_correct": 23,
+          "derived_correct": 26,
+          "derived_chose_middle": 6,
+          "complete_cue_pairs_full": 17
+        },
+        "opp_2link_base": {
+          "pairs": 32,
+          "immediate_correct": 22,
+          "derived_correct": 10,
+          "derived_chose_middle": 22,
+          "complete_cue_pairs_full": 0
+        },
+        "opp_2link_freq_equal": {
+          "pairs": 32,
+          "immediate_correct": 16,
+          "derived_correct": 16,
+          "derived_chose_middle": 16,
+          "complete_cue_pairs_full": 1
+        },
+        "opp_2link_end_more_freq": {
+          "pairs": 32,
+          "immediate_correct": 15,
+          "derived_correct": 17,
+          "derived_chose_middle": 15,
+          "complete_cue_pairs_full": 0
+        },
+        "temporal_1link_direction": {
+          "pairs": 32,
+          "immediate_correct": 22,
+          "derived_correct": 14,
+          "derived_chose_middle": 18,
+          "complete_cue_pairs_full": 4
+        },
+        "temporal_2link_imm_vs_final": {
+          "pairs": 32,
+          "immediate_correct": 18,
+          "derived_correct": 14,
+          "derived_chose_middle": 18,
+          "complete_cue_pairs_full": 0
+        }
+      },
+      "link_temporal_after_m5": {
+        "acc": 0.5625,
+        "complete_groups": 1,
+        "margin_full": 0.306055037304759
+      },
+      "bridge_m5_bound": {
+        "near_swing": 10.196408826639527,
+        "near_both_right": 9,
+        "far_swing": 7.5470101945102215,
+        "far_both_right": 6,
+        "rollback_max_abs_diff": 0.0
+      }
+    },
+    "m10c_wm_no_exchange": {
+      "run": "m10c_10m_v8k_wm_no_exchange",
+      "checkpoint_sha256": "ab38be9120856495a145ee2b8485e13c49661993d9e12972971474ff2eb4b2f0",
+      "cue_m5_bound": {
+        "opp_1link_comprehension": {
+          "pairs": 32,
+          "immediate_correct": 21,
+          "derived_correct": 26,
+          "derived_chose_middle": 6,
+          "complete_cue_pairs_full": 15
+        },
+        "opp_2link_base": {
+          "pairs": 32,
+          "immediate_correct": 22,
+          "derived_correct": 10,
+          "derived_chose_middle": 22,
+          "complete_cue_pairs_full": 0
+        },
+        "opp_2link_freq_equal": {
+          "pairs": 32,
+          "immediate_correct": 16,
+          "derived_correct": 16,
+          "derived_chose_middle": 16,
+          "complete_cue_pairs_full": 1
+        },
+        "opp_2link_end_more_freq": {
+          "pairs": 32,
+          "immediate_correct": 15,
+          "derived_correct": 17,
+          "derived_chose_middle": 15,
+          "complete_cue_pairs_full": 0
+        },
+        "temporal_1link_direction": {
+          "pairs": 32,
+          "immediate_correct": 22,
+          "derived_correct": 15,
+          "derived_chose_middle": 17,
+          "complete_cue_pairs_full": 5
+        },
+        "temporal_2link_imm_vs_final": {
+          "pairs": 32,
+          "immediate_correct": 17,
+          "derived_correct": 15,
+          "derived_chose_middle": 17,
+          "complete_cue_pairs_full": 0
+        }
+      },
+      "link_temporal_after_m5": {
+        "acc": 0.5625,
+        "complete_groups": 1,
+        "margin_full": 0.3164134845137596
+      },
+      "bridge_m5_bound": {
+        "near_swing": 10.282966264960123,
+        "near_both_right": 8,
+        "far_swing": 8.140578244579956,
+        "far_both_right": 6,
+        "rollback_max_abs_diff": 0.0
+      }
+    }
+  },
+  "mode_b_entailment": {
+    "stage2_before": {
+      "run": "m3_10m_v8k_stage2_100m",
+      "checkpoint": "ce4fa4cac0d11787e3a4e20fbf7261130ec52e14d45a285e79272e606ccde880",
+      "overall": {
+        "correct": 286,
+        "trials": 1452
+      },
+      "direct": {
+        "correct": 285,
+        "trials": 1452
+      },
+      "mutual": {
+        "correct": 146,
+        "trials": 702
+      },
+      "combinatorial": {
+        "correct": 140,
+        "trials": 750
+      },
+      "opposition_comb": {
+        "correct": 14,
+        "trials": 96
+      },
+      "passed_rungs": 0
+    },
+    "m9_bound": {
+      "run": "m9_10m_v8k_bound",
+      "checkpoint": "2cdda1155b764f92f4184239a32da588287750936a866554541b7b3ae6b24f89",
+      "overall": {
+        "correct": 364,
+        "trials": 1452
+      },
+      "direct": {
+        "correct": 369,
+        "trials": 1452
+      },
+      "mutual": {
+        "correct": 202,
+        "trials": 702
+      },
+      "combinatorial": {
+        "correct": 162,
+        "trials": 750
+      },
+      "opposition_comb": {
+        "correct": 9,
+        "trials": 96
+      },
+      "passed_rungs": 0
+    },
+    "m10a_cue_bound_s1701": {
+      "run": "m10a_10m_v8k_cue_bound",
+      "checkpoint": "6db53982c679f7139543f2d6136c9183f4ecfd26bbeda09937b3e6ac3eb668d7",
+      "overall": {
+        "correct": 313,
+        "trials": 1452
+      },
+      "direct": {
+        "correct": 318,
+        "trials": 1452
+      },
+      "mutual": {
+        "correct": 158,
+        "trials": 702
+      },
+      "combinatorial": {
+        "correct": 155,
+        "trials": 750
+      },
+      "opposition_comb": {
+        "correct": 14,
+        "trials": 96
+      },
+      "passed_rungs": 0
+    },
+    "m10a_cue_roles_s1701": {
+      "run": "m10a_10m_v8k_cue_roles",
+      "checkpoint": "4f8bce53a7a477182e1085d7d74d24e4e788a4643ad54f62315eba1585a2dafd",
+      "overall": {
+        "correct": 302,
+        "trials": 1452
+      },
+      "direct": {
+        "correct": 292,
+        "trials": 1452
+      },
+      "mutual": {
+        "correct": 152,
+        "trials": 702
+      },
+      "combinatorial": {
+        "correct": 150,
+        "trials": 750
+      },
+      "opposition_comb": {
+        "correct": 17,
+        "trials": 96
+      },
+      "passed_rungs": 0
+    },
+    "m10b_diverse_bound_s1701": {
+      "run": "m10b_10m_v8k_cue_diverse_bound",
+      "checkpoint": "6c236a93fe7953ad595dd7281cca80bb7dda1f65dc5c73b736d06faee48b5d17",
+      "overall": {
+        "correct": 552,
+        "trials": 1452
+      },
+      "direct": {
+        "correct": 561,
+        "trials": 1452
+      },
+      "mutual": {
+        "correct": 350,
+        "trials": 702
+      },
+      "combinatorial": {
+        "correct": 202,
+        "trials": 750
+      },
+      "opposition_comb": {
+        "correct": 13,
+        "trials": 96
+      },
+      "passed_rungs": 0
+    },
+    "m10b_diverse_roles_s1701": {
+      "run": "m10b_10m_v8k_cue_diverse_roles",
+      "checkpoint": "a87ff64dce814fddb26b7cdbcf1b25fa1b4dfce5a7da9860ee041008a1df7ab6",
+      "overall": {
+        "correct": 555,
+        "trials": 1452
+      },
+      "direct": {
+        "correct": 563,
+        "trials": 1452
+      },
+      "mutual": {
+        "correct": 338,
+        "trials": 702
+      },
+      "combinatorial": {
+        "correct": 217,
+        "trials": 750
+      },
+      "opposition_comb": {
+        "correct": 13,
+        "trials": 96
+      },
+      "passed_rungs": 0
+    },
+    "m10b_diverse_bound_s1702": {
+      "run": "m10b_10m_v8k_cue_diverse_bound_s1702",
+      "checkpoint": "dbc9f7e826d82c1a197509e3ede03abeb92494b33b20d5132b439e8150ac91b5",
+      "overall": {
+        "correct": 544,
+        "trials": 1452
+      },
+      "direct": {
+        "correct": 555,
+        "trials": 1452
+      },
+      "mutual": {
+        "correct": 342,
+        "trials": 702
+      },
+      "combinatorial": {
+        "correct": 202,
+        "trials": 750
+      },
+      "opposition_comb": {
+        "correct": 15,
+        "trials": 96
+      },
+      "passed_rungs": 0
+    },
+    "m10b_diverse_roles_s1702": {
+      "run": "m10b_10m_v8k_cue_diverse_roles_s1702",
+      "checkpoint": "e91b8924fc99cdb857006b8e8764b8b6ea2bb6f3caa0ffd9609621ce263946ab",
+      "overall": {
+        "correct": 536,
+        "trials": 1452
+      },
+      "direct": {
+        "correct": 536,
+        "trials": 1452
+      },
+      "mutual": {
+        "correct": 325,
+        "trials": 702
+      },
+      "combinatorial": {
+        "correct": 211,
+        "trials": 750
+      },
+      "opposition_comb": {
+        "correct": 14,
+        "trials": 96
+      },
+      "passed_rungs": 0
+    },
+    "m10b_diverse_bound_s1703": {
+      "run": "m10b_10m_v8k_cue_diverse_bound_s1703",
+      "checkpoint": "8bd847ddfdd327c89f7c6d785dadd2e26c3d90efc2a3d673d6713ec5e19d62c8",
+      "overall": {
+        "correct": 533,
+        "trials": 1452
+      },
+      "direct": {
+        "correct": 537,
+        "trials": 1452
+      },
+      "mutual": {
+        "correct": 338,
+        "trials": 702
+      },
+      "combinatorial": {
+        "correct": 195,
+        "trials": 750
+      },
+      "opposition_comb": {
+        "correct": 16,
+        "trials": 96
+      },
+      "passed_rungs": 0
+    },
+    "m10b_diverse_roles_s1703": {
+      "run": "m10b_10m_v8k_cue_diverse_roles_s1703",
+      "checkpoint": "1ced27509ae321294b20fafb12603f711b8814dd2d1ca33c6b932ffc68d2edb9",
+      "overall": {
+        "correct": 541,
+        "trials": 1452
+      },
+      "direct": {
+        "correct": 530,
+        "trials": 1452
+      },
+      "mutual": {
+        "correct": 335,
+        "trials": 702
+      },
+      "combinatorial": {
+        "correct": 206,
+        "trials": 750
+      },
+      "opposition_comb": {
+        "correct": 12,
+        "trials": 96
+      },
+      "passed_rungs": 0
+    },
+    "m10b_diverse_bound_1536": {
+      "run": "m10b_10m_v8k_cue_diverse_bound_1536",
+      "checkpoint": "8f5873a63680a7e0e3b3633a0e0b7ad80fa2be38a20fd3fef25a1d691a5e78ce",
+      "overall": {
+        "correct": 374,
+        "trials": 1452
+      },
+      "direct": {
+        "correct": 375,
+        "trials": 1452
+      },
+      "mutual": {
+        "correct": 206,
+        "trials": 702
+      },
+      "combinatorial": {
+        "correct": 168,
+        "trials": 750
+      },
+      "opposition_comb": {
+        "correct": 20,
+        "trials": 96
+      },
+      "passed_rungs": 0
+    },
+    "m10b_diverse_roles_1536": {
+      "run": "m10b_10m_v8k_cue_diverse_roles_1536",
+      "checkpoint": "3a4aba25bf3db09289526de38b1a531b27ea19b9692d01c914b779263e779880",
+      "overall": {
+        "correct": 392,
+        "trials": 1452
+      },
+      "direct": {
+        "correct": 391,
+        "trials": 1452
+      },
+      "mutual": {
+        "correct": 217,
+        "trials": 702
+      },
+      "combinatorial": {
+        "correct": 175,
+        "trials": 750
+      },
+      "opposition_comb": {
+        "correct": 21,
+        "trials": 96
+      },
+      "passed_rungs": 0
+    },
+    "m10c_wm_exchange": {
+      "run": "m10c_10m_v8k_wm_exchange",
+      "checkpoint": "9de54d3b43a2e946379280eb4c19b52f39a156ce3f0042de5461a899272ddd61",
+      "overall": {
+        "correct": 516,
+        "trials": 1452
+      },
+      "direct": {
+        "correct": 510,
+        "trials": 1452
+      },
+      "mutual": {
+        "correct": 324,
+        "trials": 702
+      },
+      "combinatorial": {
+        "correct": 192,
+        "trials": 750
+      },
+      "opposition_comb": {
+        "correct": 14,
+        "trials": 96
+      },
+      "passed_rungs": 0
+    },
+    "m10c_wm_no_exchange": {
+      "run": "m10c_10m_v8k_wm_no_exchange",
+      "checkpoint": "ab38be9120856495a145ee2b8485e13c49661993d9e12972971474ff2eb4b2f0",
+      "overall": {
+        "correct": 529,
+        "trials": 1452
+      },
+      "direct": {
+        "correct": 525,
+        "trials": 1452
+      },
+      "mutual": {
+        "correct": 327,
+        "trials": 702
+      },
+      "combinatorial": {
+        "correct": 202,
+        "trials": 750
+      },
+      "opposition_comb": {
+        "correct": 15,
+        "trials": 96
+      },
+      "passed_rungs": 0
+    }
+  }
+}
