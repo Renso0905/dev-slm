@@ -18,6 +18,8 @@ From-scratch developmental Small Language Model family (**2M → 5M → 10M** pa
 - [docs/M11_CUE_FIX.md](docs/M11_CUE_FIX.md) — corrected one-link opposition prompts, matched 10M reruns and per-fact memory keys
 - [docs/M12.md](docs/M12.md) — cooperative and additive memory queries, fixed evidence and inference ablations
 - [docs/M13.md](docs/M13.md) — five-seed replication of the M12 training gain and a mechanism screen
+- [docs/M14_M16C.md](docs/M14_M16C.md) — grouping controls, one-link learning, label copying and development results
+- [docs/M16D.md](docs/M16D.md) — frozen evidence selection, restart controls and the direct naming replay
 
 ## Local Checks
 ```powershell
