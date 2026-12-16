@@ -1,5 +1,7 @@
 # M11 capacity sweep, controls and small models
 
+These historical runs used the original cue generator at `9af538d`. The [corrected comparison](M11_CUE_FIX.md) explains the one-link opposition error. Use a fresh run directory for version 2 and avoid pairing either version with the other's training logs.
+
 **Keep M10b as the reference.** None of the four mixed capacities improved overall accuracy over the matched 10M baseline. The conventional dense control had the highest total, but its five-answer lead is uncertain. At 2M, the 50% model gained four answers over its random-initialization baseline. Neither comparison establishes reliable improvement in two-link reasoning.
 
 ## 10M continuation

@@ -10,7 +10,7 @@ import torch.nn.functional as F
 from torch.nn.attention import SDPBackend, sdpa_kernel
 from torch.utils.checkpoint import checkpoint
 
-from dev_slm.model.cooperation import CooperativeBranch
+from dev_slm.model.cooperation import CooperativeBranch, ReadState, make_read_update
 
 IGNORE_INDEX = -100
 
@@ -186,6 +186,7 @@ class TransformerBlock(nn.Module):
         canon_kernel_size: int = 4,
         scn_percent: int = 0,
         scn_mode: str = "dynamic",
+        read_mode: str = "off",
     ) -> None:
         super().__init__()
         if not (0 <= relational_kv_heads < n_kv_heads):
@@ -285,6 +286,7 @@ class TransformerBlock(nn.Module):
 
         self._init_weights()
         self.scn = CooperativeBranch(d_model, scn_percent, scn_mode, d_ff=d_ff) if scn_percent else None
+        self.read_update = make_read_update(d_model, read_mode) if read_mode != "off" else None
 
     def _init_weights(self) -> None:
         for name in self._LINEAR_NAMES:
@@ -314,6 +316,8 @@ class TransformerBlock(nn.Module):
             params.append(self.rel_sym_bank)
         if self.scn is not None:
             params.extend(p for p in self.scn.parameters() if p.ndim == 2)
+        if self.read_update is not None:
+            params.extend(self.read_update.parameters())
         return params
 
     def adamw_no_decay_parameters(self) -> list[nn.Parameter]:
@@ -459,6 +463,7 @@ class TransformerBlock(nn.Module):
         past_conv: tuple[torch.Tensor, torch.Tensor] | None = None,
         use_cache: bool = False,
         mem_kv_bias: tuple[torch.Tensor, torch.Tensor, torch.Tensor, int] | None = None,
+        read_state: ReadState | None = None,
         rope_cos_sin: tuple[torch.Tensor, torch.Tensor] | None = None,
         token_mask: torch.Tensor | None = None,
         conv_end_pos: int | torch.Tensor | None = None,
@@ -551,6 +556,10 @@ class TransformerBlock(nn.Module):
         # Optional M2/M3 Pre-RoPE Chunked [MEM] Cross-Attention with [NULL_MEM] zero-value slot.
         if mem_kv_bias is not None:
             k_mem_exp, v_mem_exp, mem_bias, chunk_size = mem_kv_bias
+            if self.read_update is not None:
+                if read_state is None:
+                    raise ValueError("M12 requires a forward-local read state")
+                q_nope = self.read_update.steer(q_nope, read_state)
             n_chunks = k_mem_exp.shape[0] // bsz
             if n_chunks == 1:
                 o_mem = sdpa_attention(
@@ -584,6 +593,8 @@ class TransformerBlock(nn.Module):
                     .view(bsz, padded_len, self.n_q_heads, self.head_dim)
                     .transpose(1, 2)[:, :, :q_len, :]
                 )
+            if self.read_update is not None and read_state is not None:
+                read_state.value = self.read_update(q_nope, o_mem, read_state.value)
             attn_out = attn_out + o_mem
 
         attn_out = attn_out.transpose(1, 2)  # [B, T, H_q, Dh]
@@ -635,6 +646,7 @@ class TransformerBlock(nn.Module):
         past_conv: tuple[torch.Tensor, torch.Tensor] | None = None,
         use_cache: bool = False,
         mem_kv_bias: tuple[torch.Tensor, torch.Tensor, torch.Tensor, int] | None = None,
+        read_state: ReadState | None = None,
         rope_cos_sin: tuple[torch.Tensor, torch.Tensor] | None = None,
         token_mask: torch.Tensor | None = None,
         conv_end_pos: int | torch.Tensor | None = None,
@@ -652,6 +664,7 @@ class TransformerBlock(nn.Module):
             past_conv=past_conv,
             use_cache=use_cache,
             mem_kv_bias=mem_kv_bias,
+            read_state=read_state,
             rope_cos_sin=rope_cos_sin,
             token_mask=token_mask,
             conv_end_pos=conv_end_pos,

@@ -148,6 +148,56 @@ def test_rejects_invalid_budget_or_unsafe_document(monkeypatch):
         c.micro_batches(2, tok, 96, 96)
 
 
+@pytest.mark.parametrize(
+    "predicate,inverse",
+    [
+        ("comes before", "comes after"),
+        ("is bigger than", "is smaller than"),
+        ("is faster than", "is slower than"),
+        ("contains", "is inside"),
+        ("is left of", "is right of"),
+        ("means the same as", "means the same as"),
+        ("is the opposite of", "is the opposite of"),
+    ],
+)
+def test_mutual_prompt_matches_single_edge_in_either_direction(predicate, inverse):
+    from dev_slm.data.cue_diverse import one_link_mutual_pair
+
+    frame = next(i for i, row in enumerate(CUBE_FRAMES) if row[0] == predicate)
+    seen = set()
+    for seed in range(64):
+        pair = one_link_mutual_pair(NAMES, frame, random.Random(seed), short_only=bool(seed % 2))
+        assert pair[0].active_query == pair[1].active_query
+        assert pair[0].answer == pair[1].foil and pair[1].answer == pair[0].foil
+        for row in pair:
+            prompt = row.active_query
+            reverse = NAMES[2] in prompt
+            anchor = NAMES[2] if reverse else NAMES[0]
+            assert anchor in prompt
+            lhs, rhs = (row.answer, anchor) if reverse else (anchor, row.answer)
+            assert f"{lhs} {predicate} {rhs}." in row.facts
+            assert row.text.startswith(row.answer)
+            # A cloze places the anchor first. Other templates ask for the subject.
+            cloze = prompt.endswith((predicate, inverse))
+            expected = predicate if reverse != cloze else inverse
+            assert expected in prompt
+            seen.add((reverse, cloze))
+    assert seen == {(False, False), (False, True), (True, False), (True, True)}
+
+
+def test_diverse_cube_still_composes_two_oppositions_to_sameness():
+    from dev_slm.data.cue_diverse import two_link_switch_cube as diverse_cube
+
+    frame = next(i for i, row in enumerate(CUBE_FRAMES) if row[0] == "is the opposite of")
+    for seed in range(16):
+        for row in diverse_cube(NAMES, frame, random.Random(seed)):
+            assert "means the same as" in row.active_query
+            edges = [set(f.removesuffix(".").split(" is the opposite of ")) for f in row.facts]
+            first = next(edge for edge in edges if NAMES[0] in edge)
+            (middle,) = first - {NAMES[0]}
+            assert {middle, row.answer} in edges
+
+
 def test_diverse_cue_contrast_matched_exposure_and_purity():
     from dev_slm.data.cue_diverse import (
         _CLOSERS,
@@ -190,9 +240,9 @@ def test_diverse_cue_contrast_matched_exposure_and_purity():
                 decoded = tok.decode(w[0].tolist())
                 assert not any(bad in decoded for bad in ("?", "Question:", "Answer:", "TASK:", "ARRAY:", "CHOICES:"))
         audits[mode] = c.audit()
+        assert audits[mode]["cue_version"] == 2
 
     assert seen_prefix_lens == set(MICRO_PREFIX_LENS)
     assert audits["bound"]["exposure_sha256"] == audits["roles"]["exposure_sha256"]
     assert audits["bound"]["rows"] == audits["roles"]["rows"]
     assert audits["bound"]["packing_sha256"] != audits["roles"]["packing_sha256"]
-

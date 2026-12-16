@@ -6,6 +6,7 @@ import pytest
 import torch
 
 from dev_slm.config import SCN_MODES, SCN_SMALL_LAYOUTS, estimate_recursive_params, scn_layout
+from dev_slm.eval.cue_fix import compare_cue_versions, read_comparison
 from dev_slm.eval.m11_sweep import fixed_counts, verify_arm
 from dev_slm.eval.torch_backend import load_checkpoint_model
 from dev_slm.model.cooperation import CooperativeBranch
@@ -88,3 +89,46 @@ def test_mislabeled_sweep_data():
         verify_arm("small50", record, dict(diag, tokenizer="wrong"))
     with pytest.raises(ValueError, match="Incomplete cue"):
         fixed_counts(dict(cue_switching={}, link_switching={}))
+
+
+def test_cue_repair_comparison_permits_only_the_intended_training_change():
+    training = dict(
+        plan_sha256="plan",
+        source_sha256="base",
+        total_tokens_seen=1572864,
+        inference_params=9868292,
+        initial_val_loss=1.64,
+        config=dict(seed=1701),
+        curriculum=dict(packing_sha256="pack", exposure_sha256="old"),
+    )
+    trial = dict(trial="trial", chain_id="test", kind="mutual", hop=1, correct=0)
+    old = dict(protocol={"mode": "B"}, training=training, rows=[trial])
+    current = dict(
+        training,
+        config=dict(seed=1701, wm_rounds=0, wm_exchange=True),
+        curriculum=dict(packing_sha256="pack", exposure_sha256="new", cue_version=2),
+    )
+    new = dict(old, training=current, rows=[dict(trial, correct=1)])
+    assert compare_cue_versions(new, old)["combined"]["wins"] == 1
+    for change in ({"packing_sha256": "other"}, {"exposure_sha256": "old"}, {"cue_version": 1}):
+        changed = dict(current, curriculum={**current["curriculum"], **change})
+        with pytest.raises(ValueError):
+            compare_cue_versions(dict(new, training=changed), old)
+    with pytest.raises(ValueError, match="configuration"):
+        compare_cue_versions(dict(new, training=dict(current, config=dict(current["config"], seed=1702))), old)
+    with pytest.raises(ValueError, match="protocol"):
+        compare_cue_versions(dict(new, protocol={"mode": "A"}), old)
+
+
+def test_initial_read_scored_against_final_read_without_mutation():
+    row = dict(chain_id="test", kind="mutual", hop=1, calls=3, verified=True)
+    rows = [
+        dict(row, trial="one", correct=0, direct_correct=1),
+        dict(row, trial="two", correct=1, direct_correct=0),
+        dict(row, trial="three", correct=0, direct_correct=1),
+    ]
+    result = read_comparison(rows)
+    assert result["total_calls"] == 9 and result["verifications"] == 3
+    score = result["first_vs_final"]["combined"]
+    assert (score["wins"], score["losses"], score["correct"]) == (2, 1, 2)
+    assert [r["correct"] for r in rows] == [0, 1, 0]

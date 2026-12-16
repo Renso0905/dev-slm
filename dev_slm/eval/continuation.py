@@ -53,7 +53,7 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def evaluate(name, run, output, device):
+def evaluate(name, run, output, device, *, disable_read=False):
     sys.dont_write_bytecode = True
     from entailment_lab import entailment
 
@@ -61,6 +61,10 @@ def evaluate(name, run, output, device):
     keys = run / "episodic_keys.npz"
     tok = DevelopmentalTokenizer.load(SHARDS / "tokenizer.json")
     model, data = load_checkpoint_model(ckpt, device=device)
+    if disable_read:
+        if model.core.read_update is None:
+            raise ValueError("Expected an M12 checkpoint for the branch-off evaluation")
+        model.core.read_update = None
     store = TokenIdEpisodicStore.load(STORE, keys_path=keys)
     if not len(store) or store.num_dense_keys != len(store):
         raise ValueError("Missing matching keys")
@@ -116,6 +120,9 @@ def evaluate(name, run, output, device):
             store=sha(STORE / "episodic_store.json"),
         ),
     )
+    if disable_read:
+        record["protocol"]["read_update_disabled"] = True
+        record["active_parameters"] = sum(p.numel() for p in model.inference_parameters())
     (output / f"{name}.json").write_text(json.dumps(record), encoding="utf8")
     print(name, report.overall_trial_accuracy, flush=True)
 

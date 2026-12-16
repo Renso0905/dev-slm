@@ -17,7 +17,7 @@ import torch
 import torch.nn.functional as F
 
 from dev_slm.architecture import build_reader
-from dev_slm.config import RECURSIVE_M3_TIERS, SCN_LAYOUTS, SCN_MODES, estimate_recursive_params, scn_layout
+from dev_slm.config import READ_MODES, RECURSIVE_M3_TIERS, SCN_LAYOUTS, SCN_MODES, estimate_recursive_params, scn_layout
 from dev_slm.data.collator import build_prefix_lm_allow_mask
 from dev_slm.data.sharding import MemmapShardDataset
 from dev_slm.eval.torch_backend import load_checkpoint_model
@@ -25,7 +25,7 @@ from dev_slm.memory import TokenIdEpisodicStore, extract_index_terms, pack_chunk
 from dev_slm.memory.association import AssociationGraph, evidence_groups
 from dev_slm.model import RecursiveSLM
 from dev_slm.model.context_field import ContextField
-from dev_slm.model.cooperation import CooperativeBranch
+from dev_slm.model.cooperation import CooperativeBranch, branch_ramp, make_read_update
 from dev_slm.tokenizer import DevelopmentalTokenizer
 from dev_slm.train.optim import HybridMuonAdamW, WSDSchedule
 
@@ -213,6 +213,40 @@ def attach_scn(model, percent, mode="dynamic"):
         raise RuntimeError("Unexpected M11 inference parameter count")
 
 
+def attach_read_update(model, mode):
+    """Initialize M12 on an existing memory checkpoint without changing its initial reads."""
+    if model.core.read_update is not None or mode == "off":
+        raise ValueError("Expected a fresh M12 branch")
+    cfg = replace(model.cfg, read_mode=mode)
+    expected = estimate_recursive_params(cfg)["inference_total"]
+    if expected >= 10_000_000:
+        raise ValueError("M12 exceeds the 10M budget")
+    branch = make_read_update(cfg.d_model, mode).to(model.core.w_down.weight)
+    branch.train(model.training)
+    model.core.read_update = branch
+    model.cfg = cfg
+    if sum(p.numel() for p in model.inference_parameters()) != expected:
+        raise RuntimeError("Unexpected M12 inference parameter count")
+
+
+READ_FREEZE = ("none", "inputs", "all")
+
+
+def configure_read_training(branch, *, freeze="none", out_std=0.0):
+    """M13 options on a fresh branch: a random output start and frozen weights."""
+    if freeze not in READ_FREEZE or not np.isfinite(out_std) or out_std < 0:
+        raise ValueError("Unsupported M13 branch option")
+    if (freeze != "none" or out_std) and not hasattr(branch, "out"):
+        raise ValueError("Freezing and output initialization need a weighted branch")
+    if freeze == "all" and not out_std:
+        raise ValueError("A frozen branch with a zero output never changes the query")
+    if out_std:
+        torch.nn.init.normal_(branch.out.weight, std=out_std)
+    frozen = branch.input_parameters() if freeze == "inputs" else list(branch.parameters()) if freeze == "all" else []
+    for param in frozen:
+        param.requires_grad_(False)
+
+
 def train(
     output,
     *,
@@ -229,7 +263,22 @@ def train(
     scn_mode="dynamic",
     scn_lr_mult=None,
     scratch_2m=False,
+    read_mode="off",
+    read_lr_mult=10.0,
+    read_freeze="none",
+    read_out_std=0.0,
+    read_ramp=False,
 ):
+    if read_mode != "off" and (
+        read_mode not in READ_MODES
+        or scratch_2m
+        or scn_percent
+        or wm_rounds
+        or not integrated
+        or not np.isfinite(read_lr_mult)
+        or read_lr_mult <= 0
+    ):
+        raise ValueError("M12 needs integrated 10M memory, positive branch LR and no other experimental branches")
     if scratch_2m and (not integrated or wm_rounds or curriculum != "cue_diverse_bound"):
         raise ValueError("The 2M scratch comparison uses cue_diverse_bound with integrated memory and WM off")
     if lr is None:
@@ -270,6 +319,11 @@ def train(
         model.cfg.validate()
     if scn_percent:
         attach_scn(model, scn_percent, scn_mode)
+    if read_mode != "off":
+        attach_read_update(model, read_mode)
+        configure_read_training(model.core.read_update, freeze=read_freeze, out_std=read_out_std)
+    elif read_freeze != "none" or read_out_std or read_ramp:
+        raise ValueError("M13 branch options need a read mode")
     if scratch_2m and estimate_recursive_params(model.cfg)["inference_total"] >= 2_000_000:
         raise ValueError("Scratch comparison exceeds the 2M parameter budget")
     tok = DevelopmentalTokenizer.load(SHARDS / "tokenizer.json")
@@ -331,6 +385,10 @@ def train(
     )
     if scn_percent:
         cfg.update(scn_percent=scn_percent, scn_mode=scn_mode, scn_lr_mult=scn_lr_mult)
+    if read_mode != "off":
+        cfg.update(read_mode=read_mode, read_lr_mult=read_lr_mult)
+        if read_freeze != "none" or read_out_std or read_ramp:
+            cfg.update(read_freeze=read_freeze, read_out_std=read_out_std, read_ramp=read_ramp)
     report = dict(
         config=cfg,
         device=str(dev),
@@ -354,7 +412,11 @@ def train(
     if integrated:
         reader._association = AssociationGraph(store)
     optim = HybridMuonAdamW(
-        model, lr=lr, weight_decay=0.1, new_branch=model.core.scn, branch_lr_mult=scn_lr_mult
+        model,
+        lr=lr,
+        weight_decay=0.1,
+        new_branch=model.core.read_update if read_mode != "off" else model.core.scn,
+        branch_lr_mult=read_lr_mult if read_mode != "off" else scn_lr_mult,
     )
     schedule = WSDSchedule(steps, steps // 10, steps // 3)
     report["initial_val_loss"] = validation(model, val_ds, tok, dev)
@@ -368,6 +430,8 @@ def train(
     for step in range(steps):
         loops = depths[step]
         optim.set_lr_multiplier(schedule.lr_multiplier(step))
+        if read_ramp:
+            model.core.read_update.scale = branch_ramp(step / steps)
         optim.zero_grad()
         windows = np.stack([train_ds[i] for i in plan[step * batch_size : (step + 1) * batch_size]])
         procedural = lessons is not None and step in lessons.plan
@@ -431,6 +495,8 @@ def train(
             row = dict(step=step + 1, loss=float(np.mean(losses)), tokens=count, elapsed_s=round(elapsed, 2))
             if model.core.scn is not None:
                 row["scn_out_rms"] = model.core.scn.out.weight.detach().square().mean().sqrt().item()
+            if getattr(model.core.read_update, "out", None) is not None:
+                row["read_out_rms"] = model.core.read_update.out.weight.detach().square().mean().sqrt().item()
             if tok0_metrics:
                 row["tok0_nll"] = round(float(np.mean([m["tok0_nll"] for m in tok0_metrics])), 4)
                 row["prose_nll"] = round(float(np.mean([m["prose_nll"] for m in tok0_metrics])), 4)
@@ -492,6 +558,13 @@ def main():
     parser.add_argument("--wm-no-exchange", action="store_true")
     parser.add_argument("--scn-percent", type=int, choices=SCN_LAYOUTS, default=0)
     parser.add_argument("--scn-mode", choices=SCN_MODES, default="dynamic")
+    parser.add_argument("--read-mode", choices=READ_MODES, default="off")
+    parser.add_argument("--read-lr-mult", type=float, default=10.0)
+    parser.add_argument(
+        "--read-freeze", choices=READ_FREEZE, default="none", help="M13: freeze branch inputs or all of it"
+    )
+    parser.add_argument("--read-out-std", type=float, default=0.0, help="M13: random normal output start")
+    parser.add_argument("--read-ramp", action="store_true", help="M13: scale the change like additive M12 growth")
     parser.add_argument("--scn-lr-mult", type=float, help="Defaults to 10 for continuation or 1 from scratch")
     parser.add_argument("--scratch-2m", action="store_true", help="Start with random weights and a peak LR of 0.001")
     args = parser.parse_args()
@@ -507,6 +580,11 @@ def main():
         scn_mode=args.scn_mode,
         scn_lr_mult=args.scn_lr_mult,
         scratch_2m=args.scratch_2m,
+        read_mode=args.read_mode,
+        read_lr_mult=args.read_lr_mult,
+        read_freeze=args.read_freeze,
+        read_out_std=args.read_out_std,
+        read_ramp=args.read_ramp,
     )
 
 

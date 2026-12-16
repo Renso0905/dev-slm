@@ -11,9 +11,10 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint
 
-from dev_slm.config import RecursiveSlmConfig
+from dev_slm.config import READ_RANK, RecursiveSlmConfig
 from dev_slm.memory.batcher import EpisodicMemoryBatch
 from dev_slm.memory.store import TokenIdEpisodicStore
+from dev_slm.model.cooperation import ReadState
 from dev_slm.model.layers import (
     FastRMSNorm,
     RotaryEmbedding,
@@ -260,6 +261,7 @@ class RecursiveSLM(nn.Module):
             relational_num_symbols=cfg.relational_num_symbols,
             scn_percent=cfg.scn_percent,
             scn_mode=cfg.scn_mode,
+            read_mode=cfg.read_mode,
             use_context_gated_lora=cfg.use_context_gated_lora,
             use_gated_attention=cfg.use_gated_attention,
             use_canon_layers=cfg.use_canon_layers,
@@ -413,10 +415,16 @@ class RecursiveSLM(nn.Module):
         *,
         ep_chunk_size: int = 256,
         query_ctx: torch.Tensor | None = None,
+        fact_ids: torch.Tensor | None = None,
     ) -> EncodedEpisodicMemory:
         """Re-encode unique episodes ONCE via chunked/checkpointed bidir Prelude and precompute K/V + [NULL_MEM]."""
         if not self.cfg.use_episodic_memory:
             raise RuntimeError("encode_episodic_memory called on an M1 model with use_episodic_memory=False.")
+        if fact_ids is not None:
+            if self.wm_refiner is not None:
+                raise ValueError("Fact keys and the working-memory refiner both override token keys")
+            if fact_ids.shape != mem_batch.chunk_tok_valid.shape or fact_ids.dtype != torch.long:
+                raise ValueError("Expected integer fact IDs aligned to packed memory tokens")
         assert self.w_k_mem is not None and self.mem_seg_emb is not None and self.k_null is not None
 
         u_ids = mem_batch.unique_ep_ids  # [U, L_ep]
@@ -502,6 +510,21 @@ class RecursiveSLM(nn.Module):
             g = torch.sigmoid(self.wm_refiner.tok_key_gate.float())
             k_tok_live = F.normalize((1.0 - g) * k_ep_exp + g * k_tok_raw, dim=-1)
         else:
+            if fact_ids is not None:
+                # Pool the *same* jointly contextualized states by original observation.
+                # IDs are local to a chunk. Never pool across packed episodes or padding.
+                ids = fact_ids.reshape(bn, k_mem)
+                same = ids[:, :, None] == ids[:, None, :]
+                same &= chunk_ep_idx[:, :, None] == chunk_ep_idx[:, None, :]
+                same &= chunk_valid[:, :, None] & chunk_valid[:, None, :]
+                packed = x_ep.flatten(0, 1).index_select(0, flat_idx).view(bn, k_mem, -1)
+                with torch.autocast(x_ep.device.type, enabled=False):
+                    means = torch.bmm(F.normalize(same.float(), p=1, dim=-1), packed.float())
+                k_tok_live = F.normalize(F.linear(means, self.w_k_mem.weight.float()), dim=-1)
+                # Reuse the exact original key for complete single-fact episodes.
+                # Even a rounding difference here can flip a close bf16 decision.
+                whole = chunk_valid & (same.sum(-1) == u_mask.sum(-1)[chunk_ep_idx])
+                k_tok_live = torch.where(whole.unsqueeze(-1), k_ep_live[chunk_ep_idx], k_tok_live)
             k_u_entry, v_u_entry = self.core.project_mem_kv(x_ep_tagged, use_entry_lora=True)
             k_u_core, v_u_core = self.core.project_mem_kv(x_ep_tagged, use_entry_lora=False)
 
@@ -713,6 +736,7 @@ class RecursiveSLM(nn.Module):
         use_cache: bool = False,
         enc_mem: EncodedEpisodicMemory | None = None,
         recent_states: Sequence[torch.Tensor] | None = None,
+        read_state: ReadState | None = None,
     ) -> tuple[torch.Tensor, tuple[torch.Tensor, torch.Tensor] | None, tuple[torch.Tensor, torch.Tensor] | None]:
         if loop_idx == 0:
             h_in = x_pre
@@ -740,6 +764,7 @@ class RecursiveSLM(nn.Module):
             past_conv=past_conv,
             use_cache=use_cache,
             mem_kv_bias=mem_kv_bias,
+            read_state=read_state,
         )
         return h_out, present_kv, present_conv
 
@@ -815,6 +840,7 @@ class RecursiveSLM(nn.Module):
 
         h = x_pre
         recent_states: list[torch.Tensor] = []
+        read_state = ReadState()
         max_hist = self.cfg.loop_attn_res_window if self.cfg.use_loop_attn_res else 1
         core_kvs: list[tuple[torch.Tensor, torch.Tensor]] = []
         core_convs: list[tuple[torch.Tensor, torch.Tensor]] = []
@@ -833,7 +859,9 @@ class RecursiveSLM(nn.Module):
             if checkpoint_loops and self.training and not use_cache and r_max > 2:
                 w_states = recent_states[-max_hist:]
 
-                def _fn(xp: torch.Tensor, v_init: torch.Tensor, *states: torch.Tensor, r_i: int = r) -> torch.Tensor:
+                def _fn(xp, v_init, previous_read, *states, r_i=r):
+                    # Recompute from this pass's input during backward, never the final state.
+                    local = ReadState(previous_read)
                     out_h, _, _ = self._core_loop_step_cached(
                         states[-1] if states else xp,
                         xp,
@@ -842,10 +870,11 @@ class RecursiveSLM(nn.Module):
                         loop_idx=r_i,
                         enc_mem=enc_mem,
                         recent_states=states,
+                        read_state=local,
                     )
-                    return out_h
+                    return out_h, local.value
 
-                h = checkpoint(_fn, x_pre, v0, *w_states, use_reentrant=False)
+                h, read_state.value = checkpoint(_fn, x_pre, v0, read_state.value, *w_states, use_reentrant=False)
                 present_core_kv, present_core_conv = None, None
             else:
                 h, present_core_kv, present_core_conv = self._core_loop_step_cached(
@@ -859,6 +888,7 @@ class RecursiveSLM(nn.Module):
                     use_cache=use_cache,
                     enc_mem=enc_mem,
                     recent_states=recent_states,
+                    read_state=read_state,
                 )
 
             recent_states.append(h)
@@ -976,6 +1006,7 @@ class RecursiveSLM(nn.Module):
 
         h = x_pre
         recent_states: list[torch.Tensor] = []
+        read_state = ReadState()
         max_hist = self.cfg.loop_attn_res_window if self.cfg.use_loop_attn_res else 1
         use_ckpt = checkpoint_loops and self.training and r_max > 2
         # Midpoint loop index (0-based): always >= 1 (i.e. >= Loop 2) so Loop 1 LoRA_entry stays specialized.
@@ -990,7 +1021,9 @@ class RecursiveSLM(nn.Module):
             if use_ckpt:
                 w_states = recent_states[-max_hist:]
 
-                def _fn(xp: torch.Tensor, v_init: torch.Tensor, *states: torch.Tensor, r_i: int = r) -> torch.Tensor:
+                def _fn(xp, v_init, previous_read, *states, r_i=r):
+                    # Recompute from this pass's input during backward, never the final state.
+                    local = ReadState(previous_read)
                     out_h, _, _ = self._core_loop_step_cached(
                         states[-1] if states else xp,
                         xp,
@@ -999,10 +1032,11 @@ class RecursiveSLM(nn.Module):
                         loop_idx=r_i,
                         enc_mem=enc_mem,
                         recent_states=states,
+                        read_state=local,
                     )
-                    return out_h
+                    return out_h, local.value
 
-                h = checkpoint(_fn, x_pre, v0, *w_states, use_reentrant=False)
+                h, read_state.value = checkpoint(_fn, x_pre, v0, read_state.value, *w_states, use_reentrant=False)
             else:
                 h, _, _ = self._core_loop_step_cached(
                     h,
@@ -1013,6 +1047,7 @@ class RecursiveSLM(nn.Module):
                     use_cache=False,
                     enc_mem=enc_mem,
                     recent_states=recent_states,
+                    read_state=read_state,
                 )
 
             recent_states.append(h)
@@ -1295,6 +1330,9 @@ class _PrefillGraphBucket:
         self.canon_k = cfg.canon_kernel_size
         self._x_pre = torch.empty((1, seq_len, cfg.d_model), device=self.device, dtype=dtype)
         self._h_in = torch.empty((1, seq_len, cfg.d_model), device=self.device, dtype=dtype)
+        self._read_buffer = (
+            self._h_in.new_zeros((1, seq_len, READ_RANK)) if with_mem and model.core.read_update is not None else None
+        )
         self._v0 = torch.empty((1, cfg.n_kv_heads, seq_len, cfg.head_dim), device=self.device, dtype=dtype)
         self._add_mask = torch.zeros((1, 1, seq_len, seq_len), device=self.device, dtype=dtype)
         self._depth_buf = (
@@ -1380,6 +1418,8 @@ class _PrefillGraphBucket:
             mem_kv_bias = (k_m, v_m, bias, self.seq_len)
 
         alpha = self.model.value_residual_alpha(h_in.dtype)
+        # First-pass capture ignores the buffer and overwrites it on every replay.
+        read_state = ReadState(self._read_buffer if loop_idx else None)
         h_out, _, present, present_conv = self.model.core.forward_cached(
             h_in,
             self.model.rope,
@@ -1391,8 +1431,12 @@ class _PrefillGraphBucket:
             past_kv=None,
             use_cache=True,
             mem_kv_bias=mem_kv_bias,
+            read_state=read_state,
             conv_end_pos=self._conv_end_pos,
         )
+        if self._read_buffer is not None:
+            assert read_state.value is not None
+            self._read_buffer.copy_(read_state.value)
         assert present is not None
         ca = present_conv[0] if present_conv is not None else None
         cc = present_conv[1] if present_conv is not None else None
@@ -1512,6 +1556,10 @@ class _TailGraphBucket:
         rotary_half = model.rope.rotary_dim // 2
         self._x_pre = torch.empty((batch_size, tail_len, cfg.d_model), device=self.device, dtype=dtype)
         self._h_in = torch.empty((batch_size, tail_len, cfg.d_model), device=self.device, dtype=dtype)
+        self._read_buffer = (
+            self._h_in.new_zeros((batch_size, tail_len, READ_RANK))
+            if with_mem and model.core.read_update is not None else None
+        )
         self._v0 = torch.empty((batch_size, cfg.n_kv_heads, tail_len, cfg.head_dim), device=self.device, dtype=dtype)
         self._past_k = torch.zeros((1, cfg.n_kv_heads, cache_len, cfg.head_dim), device=self.device, dtype=dtype)
         self._past_v = torch.zeros((1, cfg.n_kv_heads, cache_len, cfg.head_dim), device=self.device, dtype=dtype)
@@ -1614,6 +1662,7 @@ class _TailGraphBucket:
             if (self._past_conv_a is not None and self._past_conv_c is not None)
             else None
         )
+        read_state = ReadState(self._read_buffer if loop_idx else None)
         h_out, _, _ = self.model.core(
             h_in,
             self.model.rope,
@@ -1626,8 +1675,12 @@ class _TailGraphBucket:
             past_conv=past_conv,
             use_cache=False,
             mem_kv_bias=mem_kv_bias,
+            read_state=read_state,
             rope_cos_sin=(self._cos, self._sin),
         )
+        if self._read_buffer is not None:
+            assert read_state.value is not None
+            self._read_buffer.copy_(read_state.value)
         return h_out
 
     @torch.no_grad()
