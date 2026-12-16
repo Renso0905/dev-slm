@@ -3,6 +3,7 @@
 From-scratch developmental Small Language Model family (**2M → 5M → 10M** parameters) built for pure next-word prediction, recursive latent depth (`Prelude → Looped Core × R → Coda`), and token-ID episodic memory on a single native Windows **RTX 3080 (10 GB)**, evaluated on the external unmodified `entailment-lab` benchmark suite.
 
 ## Key Docs
+- [docs/STATUS.md](docs/STATUS.md) — **start here:** current best checkpoint, chance levels, stage-gate status, known gaps and next steps
 - [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) — mission, scientific-purity invariants, and staged milestones
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — repository layout, core invariants, and RTX 3080 runtime rules
 - [docs/SLM_BLUEPRINT.md](docs/SLM_BLUEPRINT.md) — locked v1.2 engineering & scientific blueprint
