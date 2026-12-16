@@ -1,0 +1,73 @@
+{
+  "experiment_revision": "2b90d14",
+  "seed": 1701,
+  "split_sha256": "36b5e0b4a9cefe169bc661872d6d83f6fe832e182cb193759dc898cd7216c964",
+  "development_chains": 27,
+  "confirmation_chains_used": 0,
+  "trials": {
+    "all": 744,
+    "mutual": 360,
+    "combinatorial": 384,
+    "2": 336,
+    "3": 48,
+    "isolated": 702
+  },
+  "models": {
+    "M12": {
+      "checkpoint_sha256": "a77b92d68d54ed757c9cf74678f802f31ce7c7d604706736644c906955647d8a",
+      "correct": {
+        "all": 347,
+        "mutual": 224,
+        "combinatorial": 123,
+        "2": 109,
+        "3": 14,
+        "isolated": 337
+      }
+    },
+    "M14": {
+      "checkpoint_sha256": "5bbe47d32677e13653624bbbaead7245da8fdc35ff881371552f6463f93ebcf0",
+      "correct": {
+        "all": 355,
+        "mutual": 228,
+        "combinatorial": 127,
+        "2": 110,
+        "3": 17,
+        "isolated": 343
+      },
+      "overall_delta_vs_M12_95pct_chain_bootstrap_pp": [
+        -1.03,
+        3.14
+      ]
+    },
+    "M16": {
+      "checkpoint_sha256": "69d61fe85c6395a1bda844342400e9f656a95f20bf3237e1d6d9589d00219608",
+      "correct": {
+        "all": 316,
+        "mutual": 200,
+        "combinatorial": 116,
+        "2": 103,
+        "3": 13,
+        "isolated": 307
+      },
+      "overall_delta_vs_M12_95pct_chain_bootstrap_pp": [
+        -7.5,
+        -1.07
+      ]
+    },
+    "M16-C": {
+      "checkpoint_sha256": "1224b903015119c880e673dce5e15e2446c649419d39d22ebcb8f4480f13a17a",
+      "correct": {
+        "all": 347,
+        "mutual": 210,
+        "combinatorial": 137,
+        "2": 122,
+        "3": 15,
+        "isolated": 336
+      },
+      "overall_delta_vs_M12_95pct_chain_bootstrap_pp": [
+        -3.24,
+        3.39
+      ]
+    }
+  }
+}

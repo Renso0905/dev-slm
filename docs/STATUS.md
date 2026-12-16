@@ -1,13 +1,13 @@
 # Project status
 
-Last updated 2026-12-15, after M13 (#28). This page summarizes where the project stands against [REQUIREMENTS.md](REQUIREMENTS.md) and the [blueprint](SLM_BLUEPRINT.md). The milestone documents hold the detail. Update this page with every milestone.
+Last updated 2026-12-16 through M16-D (#34). This page summarizes progress against [REQUIREMENTS.md](REQUIREMENTS.md) and the [blueprint](SLM_BLUEPRINT.md). Update it with every milestone.
 
 ## In brief
 
 - **No entailment rung is mastered.** The best recipe averages 39.8% on Mode B across five seeds. Chance is 15.7% and each rung needs 80%.
 - **The blueprint's core comparisons are unanswered.** No completed run shows that recursion (M1) beats a dense model (M0), or that episodic memory (M2) beats recursion alone. No dense baseline exists at 10M, the size every result since Stage 2 uses.
-- **Since Stage 3, every experiment is a short continuation of one checkpoint.** Each run is 512 updates (1.57M scored tokens, about 0.3% of the base model's training) from the same Stage 2 10M model.
-- **Only the entailment suite has been tracked since #14.** VP-MTS, LRFFC, Reading and Intraverbal were last scored on the 2M models.
+- **The 10M candidates share a parent.** Matched continuations use 512 updates (1.57M scored tokens) from the Stage 2 checkpoint. M15, M16-B and M16-D are frozen diagnostics.
+- **Keep M12 as the reference.** [M14 through M16-C](M14_M16C.md) found a grouping shortcut and improved isolated copying. [M16-D](M16D.md) shows a large benefit from externally selecting a relevant fact. The unaided reader completed zero of 256 ordinary alias swaps.
 
 ## Current best
 
@@ -79,15 +79,17 @@ The dense model had the lowest loss. All entailment scores are at or below chanc
 
 1. **No dense baseline at 10M.** Results since Stage 2 cannot separate the architecture from training and data.
 2. **Architecture is tested by bolting modules onto a trained model.** Modules added this way start cold at a learning rate of 6e-5. M10-WM barely moved, the M11 branches tied the baseline and the M12 branch hurt while active. The M13 gain comes from training with a branch that is then removed: an effect on training, not a new architecture.
-3. **No held-out confirmation set.** Thirteen rounds of decisions used the same 1,452 trials, and M12 states that the benchmark helped select its candidate.
+3. **Earlier benchmark exposure.** Thirteen rounds used the same 1,452 trials. M14–M16-C used 27 development chains and left the other 26 closed. Earlier selection had already used them.
 4. **The purity invariant needs a precise wording.** Corpus preparation (`procedural_qa`, including two-hop chaining and opposites) and M8–M13 (`procedural_relations`, `cue_contrast`, `cue_diverse`) add generated text with inverse statements, path endpoints and question–answer completions. No benchmark items enter training, and leakage filters apply. The project's claim is now relational behaviour from next-token prediction on a designed curriculum, not on developmental English alone. Invariant 3 does not yet say this, and the curriculum enters as a continuation rather than in pretraining for every arm.
-5. **Only the entailment suite has been scored since #14.** The 5-pillar scorecard exists for the 2M runs only. The 10M capability probe (`reports/capabilities_*`) uses internal tests, not the external suites.
+5. **Incomplete suite coverage.** M14–M16-C included small transfer samples. Full five-suite results still exist only for the 2M runs.
 6. **Unplanned scope.** [M6_M7](M6_M7.md) and [M10](M10.md) refer to a 60M model and scaling gates that appear in neither the requirements nor the blueprint.
 7. **Documentation drift.** [ARCHITECTURE.md](ARCHITECTURE.md) and the blueprint still describe V = 4,096. ARCHITECTURE gives entry LoRA rank 1, while the blueprint specifies 8 / 12 / 16. Fifteen milestone documents must be read in order to find the current reference; this page replaces that step.
 
 ## Proposed next steps
 
-1. **Fix a decide/confirm split.** Choose, in advance and on the project side, a subset of chains for development decisions. Score the rest only at milestone ends. `entailment-lab` stays unmodified.
+The next proposed frozen experiment is [M16-E](M16D.md#where-the-result-stops). Test whether internal memory scores can improve evidence use on fresh examples before committing another training run. The longer-term comparisons below remain open.
+
+1. **Preserve the development split.** Continue to reserve the 26 confirmation chains. The [development scorecard](../reports/m14_m16c_development.json) identifies the exact split used for the 10M experiments.
 2. **Rerun the matched pretraining ablation with current code.** Train M0, M1 and M2 at 2M on the 8,192 tokenizer with three seeds, equal token budgets, and the corrected curriculum mixed into pretraining for every arm. This takes about 4 GPU hours per seed for the three arms. Then repeat at 10M, with M0-10M first.
 3. **State the curriculum policy** in invariant 3, with the human's approval.
 4. **Score all five suites on every milestone,** at least as a regression check.
