@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 VOCAB_SIZE = 4096
 HEAD_DIM = 64
@@ -363,9 +363,23 @@ RECURSIVE_M3_TIERS: dict[str, RecursiveSlmConfig] = {
         loop_attn_res_window=4,
     ),
 }
+# From-scratch 2M test: every M3-10M-V8K system at the M11 scratch dimensions (1,969,412 parameters).
+RECURSIVE_M3_TIERS["M3-2M-V8K"] = replace(
+    RECURSIVE_M3_TIERS["M3-10M-V8K"],
+    tier="M3-2M-V8K",
+    d_model=256,
+    d_emb=64,
+    d_ff=320,
+    n_q_heads=4,
+    lora_rank=8,
+)
 
 DENSE_BASELINES: dict[str, DenseBaselineConfig] = {
     "M0-2M": DenseBaselineConfig(tier="M0-2M", n_layers=6, d_model=192, d_emb=64, d_ff=320, n_q_heads=3, n_kv_heads=1),
+    # The 2M dense anchor with the 8K vocabulary: one layer fewer keeps it under 2M parameters.
+    "M0-2M-V8K": DenseBaselineConfig(
+        tier="M0-2M-V8K", n_layers=5, d_model=192, d_emb=64, d_ff=320, n_q_heads=3, n_kv_heads=1, vocab_size=8192
+    ),
     "M0-5M": DenseBaselineConfig(tier="M0-5M", n_layers=8, d_model=256, d_emb=96, d_ff=480, n_q_heads=4, n_kv_heads=2),
     "M0-10M": DenseBaselineConfig(
         tier="M0-10M", n_layers=8, d_model=384, d_emb=128, d_ff=640, n_q_heads=6, n_kv_heads=2

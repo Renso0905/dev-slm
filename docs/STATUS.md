@@ -87,7 +87,7 @@ The dense model had the lowest loss. All entailment scores are at or below chanc
 
 ## Proposed next steps
 
-1. **Fix a decide/confirm split.** Choose, in advance and on the project side, a subset of chains for development decisions. Score the rest only at milestone ends. `entailment-lab` stays unmodified.
+1. **Fix a decide/confirm split.** Choose, in advance and on the project side, a subset of chains for development decisions. Score the rest only at milestone ends. `entailment-lab` stays unmodified. *Done for the 2M pairwise test: see [PAIRWISE_2M.md](PAIRWISE_2M.md).*
 2. **Rerun the matched pretraining ablation with current code.** Train M0, M1 and M2 at 2M on the 8,192 tokenizer with three seeds, equal token budgets, and the corrected curriculum mixed into pretraining for every arm. This takes about 4 GPU hours per seed for the three arms. Then repeat at 10M, with M0-10M first.
 3. **State the curriculum policy** in invariant 3, with the human's approval.
 4. **Score all five suites on every milestone,** at least as a regression check.
