@@ -1,0 +1,529 @@
+{
+  "protocol": {
+    "mode_b_trials": 1452,
+    "training": "Stage 2 continuation, cue_diverse_bound, 512 steps, branch LR x10",
+    "frozen_out_std": 0.056,
+    "screen_seeds": [
+      1702,
+      1703
+    ]
+  },
+  "replication": [
+    {
+      "seed": "1701",
+      "p0": {
+        "mutual": 342,
+        "combinatorial": 198,
+        "hop2": 179,
+        "hop3": 19,
+        "total": 540
+      },
+      "additive_removed": {
+        "mutual": 379,
+        "combinatorial": 209,
+        "hop2": 183,
+        "hop3": 26,
+        "total": 588
+      },
+      "wins": 86,
+      "losses": 38,
+      "gain": {
+        "mutual": 37,
+        "combinatorial": 11,
+        "hop2": 4,
+        "hop3": 7,
+        "total": 48
+      }
+    },
+    {
+      "seed": "1702",
+      "p0": {
+        "mutual": 341,
+        "combinatorial": 202,
+        "hop2": 181,
+        "hop3": 21,
+        "total": 543
+      },
+      "additive_removed": {
+        "mutual": 380,
+        "combinatorial": 217,
+        "hop2": 191,
+        "hop3": 26,
+        "total": 597
+      },
+      "wins": 103,
+      "losses": 49,
+      "gain": {
+        "mutual": 39,
+        "combinatorial": 15,
+        "hop2": 10,
+        "hop3": 5,
+        "total": 54
+      }
+    },
+    {
+      "seed": "1703",
+      "p0": {
+        "mutual": 333,
+        "combinatorial": 191,
+        "hop2": 172,
+        "hop3": 19,
+        "total": 524
+      },
+      "additive_removed": {
+        "mutual": 367,
+        "combinatorial": 209,
+        "hop2": 183,
+        "hop3": 26,
+        "total": 576
+      },
+      "wins": 89,
+      "losses": 37,
+      "gain": {
+        "mutual": 34,
+        "combinatorial": 18,
+        "hop2": 11,
+        "hop3": 7,
+        "total": 52
+      }
+    },
+    {
+      "seed": "1704",
+      "p0": {
+        "mutual": 326,
+        "combinatorial": 188,
+        "hop2": 164,
+        "hop3": 24,
+        "total": 514
+      },
+      "additive_removed": {
+        "mutual": 370,
+        "combinatorial": 195,
+        "hop2": 169,
+        "hop3": 26,
+        "total": 565
+      },
+      "wins": 91,
+      "losses": 40,
+      "gain": {
+        "mutual": 44,
+        "combinatorial": 7,
+        "hop2": 5,
+        "hop3": 2,
+        "total": 51
+      }
+    },
+    {
+      "seed": "1705",
+      "p0": {
+        "mutual": 340,
+        "combinatorial": 192,
+        "hop2": 171,
+        "hop3": 21,
+        "total": 532
+      },
+      "additive_removed": {
+        "mutual": 366,
+        "combinatorial": 200,
+        "hop2": 174,
+        "hop3": 26,
+        "total": 566
+      },
+      "wins": 81,
+      "losses": 47,
+      "gain": {
+        "mutual": 26,
+        "combinatorial": 8,
+        "hop2": 3,
+        "hop3": 5,
+        "total": 34
+      }
+    },
+    {
+      "seed": "1701 rerun",
+      "p0": {
+        "mutual": 342,
+        "combinatorial": 201,
+        "hop2": 181,
+        "hop3": 20,
+        "total": 543
+      },
+      "additive_removed": {
+        "mutual": 376,
+        "combinatorial": 209,
+        "hop2": 183,
+        "hop3": 26,
+        "total": 585
+      },
+      "wins": 83,
+      "losses": 41,
+      "gain": {
+        "mutual": 34,
+        "combinatorial": 8,
+        "hop2": 2,
+        "hop3": 6,
+        "total": 42
+      }
+    }
+  ],
+  "replication_summary": {
+    "p0_total": {
+      "n": 5,
+      "mean": 530.6,
+      "sd": 11.865917579353061,
+      "min": 514,
+      "max": 543
+    },
+    "additive_removed_total": {
+      "n": 5,
+      "mean": 578.4,
+      "sd": 13.939153489362258,
+      "min": 565,
+      "max": 597
+    },
+    "gain": {
+      "mutual": {
+        "n": 5,
+        "mean": 36,
+        "sd": 6.670832032063167,
+        "min": 26,
+        "max": 44
+      },
+      "combinatorial": {
+        "n": 5,
+        "mean": 11.8,
+        "sd": 4.658325879540846,
+        "min": 7,
+        "max": 18
+      },
+      "hop2": {
+        "n": 5,
+        "mean": 6.6,
+        "sd": 3.646916505762094,
+        "min": 3,
+        "max": 11
+      },
+      "hop3": {
+        "n": 5,
+        "mean": 5.2,
+        "sd": 2.04939015319192,
+        "min": 2,
+        "max": 7
+      },
+      "total": {
+        "n": 5,
+        "mean": 47.8,
+        "sd": 8.012490249604053,
+        "min": 34,
+        "max": 54
+      }
+    }
+  },
+  "screen": {
+    "additive": {
+      "1702": {
+        "removed": {
+          "score": {
+            "mutual": 380,
+            "combinatorial": 217,
+            "hop2": 191,
+            "hop3": 26,
+            "total": 597
+          },
+          "gain": 54,
+          "wins": 103,
+          "losses": 49
+        },
+        "active": {
+          "score": {
+            "mutual": 167,
+            "combinatorial": 132,
+            "hop2": 119,
+            "hop3": 13,
+            "total": 299
+          },
+          "gain": -244,
+          "wins": 33,
+          "losses": 277
+        }
+      },
+      "1703": {
+        "removed": {
+          "score": {
+            "mutual": 367,
+            "combinatorial": 209,
+            "hop2": 183,
+            "hop3": 26,
+            "total": 576
+          },
+          "gain": 52,
+          "wins": 89,
+          "losses": 37
+        },
+        "active": {
+          "score": {
+            "mutual": 153,
+            "combinatorial": 129,
+            "hop2": 117,
+            "hop3": 12,
+            "total": 282
+          },
+          "gain": -242,
+          "wins": 34,
+          "losses": 276
+        }
+      }
+    },
+    "noise": {
+      "1702": {
+        "removed": {
+          "score": {
+            "mutual": 341,
+            "combinatorial": 199,
+            "hop2": 179,
+            "hop3": 20,
+            "total": 540
+          },
+          "gain": -3,
+          "wins": 8,
+          "losses": 11
+        }
+      },
+      "1703": {
+        "removed": {
+          "score": {
+            "mutual": 336,
+            "combinatorial": 191,
+            "hop2": 172,
+            "hop3": 19,
+            "total": 527
+          },
+          "gain": 3,
+          "wins": 7,
+          "losses": 4
+        }
+      },
+      "verdict": "near 0 (settled)"
+    },
+    "frozen_random": {
+      "1702": {
+        "removed": {
+          "score": {
+            "mutual": 338,
+            "combinatorial": 197,
+            "hop2": 178,
+            "hop3": 19,
+            "total": 535
+          },
+          "gain": -8,
+          "wins": 12,
+          "losses": 20
+        },
+        "active": {
+          "score": {
+            "mutual": 334,
+            "combinatorial": 199,
+            "hop2": 179,
+            "hop3": 20,
+            "total": 533
+          },
+          "gain": -10,
+          "wins": 20,
+          "losses": 30
+        }
+      },
+      "1703": {
+        "removed": {
+          "score": {
+            "mutual": 324,
+            "combinatorial": 186,
+            "hop2": 168,
+            "hop3": 18,
+            "total": 510
+          },
+          "gain": -14,
+          "wins": 7,
+          "losses": 21
+        },
+        "active": {
+          "score": {
+            "mutual": 334,
+            "combinatorial": 188,
+            "hop2": 168,
+            "hop3": 20,
+            "total": 522
+          },
+          "gain": -2,
+          "wins": 24,
+          "losses": 26
+        }
+      },
+      "verdict": "near 0 (settled)"
+    },
+    "frozen_inputs": {
+      "1702": {
+        "removed": {
+          "score": {
+            "mutual": 312,
+            "combinatorial": 194,
+            "hop2": 171,
+            "hop3": 23,
+            "total": 506
+          },
+          "gain": -37,
+          "wins": 37,
+          "losses": 74
+        },
+        "active": {
+          "score": {
+            "mutual": 351,
+            "combinatorial": 222,
+            "hop2": 196,
+            "hop3": 26,
+            "total": 573
+          },
+          "gain": 30,
+          "wins": 83,
+          "losses": 53
+        }
+      },
+      "1703": {
+        "removed": {
+          "score": {
+            "mutual": 306,
+            "combinatorial": 173,
+            "hop2": 153,
+            "hop3": 20,
+            "total": 479
+          },
+          "gain": -45,
+          "wins": 27,
+          "losses": 72
+        },
+        "active": {
+          "score": {
+            "mutual": 335,
+            "combinatorial": 202,
+            "hop2": 178,
+            "hop3": 24,
+            "total": 537
+          },
+          "gain": 13,
+          "wins": 64,
+          "losses": 51
+        }
+      },
+      "verdict": "clear loss (not a pre-registered category)"
+    },
+    "scalar": {
+      "1702": {
+        "removed": {
+          "score": {
+            "mutual": 299,
+            "combinatorial": 188,
+            "hop2": 167,
+            "hop3": 21,
+            "total": 487
+          },
+          "gain": -56,
+          "wins": 53,
+          "losses": 109
+        },
+        "active": {
+          "score": {
+            "mutual": 211,
+            "combinatorial": 155,
+            "hop2": 143,
+            "hop3": 12,
+            "total": 366
+          },
+          "gain": -177,
+          "wins": 41,
+          "losses": 218
+        }
+      },
+      "1703": {
+        "removed": {
+          "score": {
+            "mutual": 310,
+            "combinatorial": 191,
+            "hop2": 168,
+            "hop3": 23,
+            "total": 501
+          },
+          "gain": -23,
+          "wins": 68,
+          "losses": 91
+        },
+        "active": {
+          "score": {
+            "mutual": 191,
+            "combinatorial": 153,
+            "hop2": 138,
+            "hop3": 15,
+            "total": 344
+          },
+          "gain": -180,
+          "wins": 53,
+          "losses": 233
+        }
+      },
+      "verdict": "seeds disagree: add seeds"
+    },
+    "nonzero_init": {
+      "1702": {
+        "removed": {
+          "score": {
+            "mutual": 379,
+            "combinatorial": 212,
+            "hop2": 186,
+            "hop3": 26,
+            "total": 591
+          },
+          "gain": 48,
+          "wins": 99,
+          "losses": 51
+        },
+        "active": {
+          "score": {
+            "mutual": 178,
+            "combinatorial": 137,
+            "hop2": 126,
+            "hop3": 11,
+            "total": 315
+          },
+          "gain": -228,
+          "wins": 36,
+          "losses": 264
+        }
+      },
+      "1703": {
+        "removed": {
+          "score": {
+            "mutual": 365,
+            "combinatorial": 205,
+            "hop2": 180,
+            "hop3": 25,
+            "total": 570
+          },
+          "gain": 46,
+          "wins": 88,
+          "losses": 42
+        },
+        "active": {
+          "score": {
+            "mutual": 161,
+            "combinatorial": 128,
+            "hop2": 117,
+            "hop3": 11,
+            "total": 289
+          },
+          "gain": -235,
+          "wins": 31,
+          "losses": 266
+        }
+      },
+      "verdict": "near additive +53 (settled)"
+    }
+  }
+}

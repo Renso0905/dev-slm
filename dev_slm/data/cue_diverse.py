@@ -181,7 +181,10 @@ def one_link_mutual_pair(
 ) -> list[DiverseAccount]:
     """Two disjoint 1-link pairs (a pred b; d pred e), swapping target link (restores & broadens M9 mutual)."""
     a, d, b, e = names[:4]
-    pred, fwd_cue, rev_cue = CUBE_FRAMES[frame_idx]
+    # A single edge needs its own inverse. The cube's cues compose two edges,
+    # so the cube maps two oppositions to sameness even though one is symmetric.
+    pred = CUBE_FRAMES[frame_idx][0]
+    fwd_cue, rev_cue = _CLOZE_INV[pred], pred
     reverse = bool(rng.randrange(2))
     # When querying in reverse from b (given a pred b), answer is a.
     if reverse:
@@ -481,6 +484,7 @@ class DiverseCueContrast:
 
     def audit(self):
         return dict(
+            cue_version=2,
             mode=self.mode,
             batches=self.batches,
             rows=dict(self.counts),

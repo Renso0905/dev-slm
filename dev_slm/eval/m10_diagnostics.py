@@ -40,6 +40,7 @@ from dev_slm.eval.torch_backend import TorchSlmEvalBackend, extract_episodic_que
 from dev_slm.memory import TokenIdEpisodicStore, extract_index_terms, pack_chunk_episodes
 from dev_slm.memory.association import AssociationGraph
 from dev_slm.model import EncodedEpisodicMemory, RecursiveKVCache, RecursiveSLM
+from dev_slm.model.cooperation import ReadState
 from dev_slm.model.layers import allow_mask_to_additive
 from dev_slm.tokenizer import DevelopmentalTokenizer
 from dev_slm.train.continuation import BUDGET, SHARDS, prefix_targets
@@ -212,6 +213,7 @@ def forward_per_loop_last_logits(
         assert v0 is not None
         h = x_pre
         recent_states: list[torch.Tensor] = []
+        read_state = ReadState()
         max_hist = model.cfg.loop_attn_res_window if model.cfg.use_loop_attn_res else 1
         core_kvs: list[tuple[torch.Tensor, torch.Tensor]] = []
         core_convs: list[tuple[torch.Tensor, torch.Tensor]] = []
@@ -230,6 +232,7 @@ def forward_per_loop_last_logits(
                 use_cache=return_cache,
                 enc_mem=enc_mem,
                 recent_states=recent_states,
+                read_state=read_state,
             )
             recent_states.append(h)
             if len(recent_states) > max_hist:

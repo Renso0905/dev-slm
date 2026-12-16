@@ -30,6 +30,8 @@ SCN_SMALL_LAYOUTS = {
 }
 SCN_MODES = ("dynamic", "static", "quad", "dense")
 SCN_RANK = 16
+READ_RANK = 32
+READ_MODES = ("off", "additive", "cooperative", "scalar", "noise")
 
 
 def scn_layout(percent: int, mode: str = "dynamic", d_ff: int = 1408) -> tuple[int, int, int, int]:
@@ -99,6 +101,7 @@ class RecursiveSlmConfig:
     wm_exchange: bool = True
     scn_percent: int = 0
     scn_mode: str = "dynamic"
+    read_mode: str = "off"
 
     def validate(self) -> None:
         if self.memory_policy not in ("legacy", "m4_m7") or not 1 <= self.memory_calls <= 6:
@@ -106,6 +109,10 @@ class RecursiveSlmConfig:
         if self.memory_policy == "m4_m7" and not self.use_episodic_memory:
             raise ValueError("Integrated memory requires episodic attention")
         scn_layout(self.scn_percent, self.scn_mode, self.d_ff)
+        if self.read_mode not in READ_MODES:
+            raise ValueError("Unsupported M12 read mode")
+        if self.read_mode != "off" and (not self.use_episodic_memory or self.wm_rounds or self.scn_percent):
+            raise ValueError("M12 requires episodic memory with M10-WM and M11 disabled")
         if self.scn_percent and self.wm_rounds:
             raise ValueError("M11 requires M10-WM off")
         if self.wm_rounds < 0:
@@ -250,7 +257,9 @@ def estimate_recursive_params(cfg: RecursiveSlmConfig) -> dict[str, int]:
     )
 
     scn = scn_params(d, cfg.scn_percent, cfg.scn_mode, cfg.d_ff)
-    inference_total = blocks_and_final_norm + tied_emb + entry_lora + gates + episodic + wm_params + scn
+    # M13 scalar control matches the M12 count exactly: 2d*r + r*r + r*d. Noise has no weights.
+    read = READ_RANK * (3 * d + READ_RANK) if cfg.read_mode not in ("off", "noise") else 0
+    inference_total = blocks_and_final_norm + tied_emb + entry_lora + gates + episodic + wm_params + scn + read
     mtp_train_only = cfg.mtp_aux_heads * d * cfg.d_emb
     jepa_train_only = (d * d) if cfg.use_reg_jepa else 0
     return {
@@ -261,6 +270,7 @@ def estimate_recursive_params(cfg: RecursiveSlmConfig) -> dict[str, int]:
         "episodic": episodic,
         "wm_params": wm_params,
         "scn_params": scn,
+        "read_params": read,
         "inference_total": inference_total,
         "mtp_train_only": mtp_train_only,
         "jepa_train_only": jepa_train_only,

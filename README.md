@@ -14,6 +14,9 @@ From-scratch developmental Small Language Model family (**2M → 5M → 10M** pa
 - [docs/M10.md](docs/M10.md) — cue switching, working memory and the three-seed comparison
 - [docs/M11.md](docs/M11.md) — optional selective cooperation in the recursive core and paired evaluation
 - [docs/M11_SWEEP.md](docs/M11_SWEEP.md) — matched M11 capacity sweep, controls and 2M scratch comparison
+- [docs/M11_CUE_FIX.md](docs/M11_CUE_FIX.md) — corrected one-link opposition prompts, matched 10M reruns and per-fact memory keys
+- [docs/M12.md](docs/M12.md) — cooperative and additive memory queries, fixed evidence and inference ablations
+- [docs/M13.md](docs/M13.md) — five-seed replication of the M12 training gain and a mechanism screen
 
 ## Local Checks
 ```powershell

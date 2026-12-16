@@ -73,6 +73,55 @@ def test_joint_encoding_reuses_only_original_tokens_and_respects_limits():
     assert [asdict(store.get(i)) for i in range(4)] == before
 
 
+def test_fact_keys_use_one_joint_read_and_preserve_attention_values():
+    torch.manual_seed(4)
+    model = RecursiveSLM(
+        RecursiveSlmConfig(
+            tier="tiny",
+            d_model=64,
+            d_emb=16,
+            d_ff=128,
+            n_q_heads=2,
+            n_kv_heads=1,
+            lora_rank=4,
+            head_dim=32,
+            vocab_size=128,
+            max_seq_len=64,
+        )
+    ).eval()
+    batch = pack_bound_evidence(tiny_store(), [[0, 1], [2]], chunk_size=10, k_mem=12, pad_id=2)
+    plain = model.encode_episodic_memory(batch)
+    # Reuse local ID zero in the second episode and on padded slots.
+    ids = torch.tensor([[[0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0]]])
+    states = []
+    handle = model.prelude.register_forward_hook(lambda _, args, result: states.append(result[0]))
+    try:
+        split = model.encode_episodic_memory(batch, fact_ids=ids)
+    finally:
+        handle.remove()
+    assert len(states) == 1
+    assert plain.k_tok_live is None
+    for field in ("k_ep_live", "k_mem_entry", "v_mem_entry", "k_mem_core", "v_mem_core", "chunk_tok_valid"):
+        assert torch.equal(getattr(plain, field), getattr(split, field))
+    for i, (episode, start) in enumerate(((0, 0), (0, 3), (1, 0))):
+        mean = states[0][episode, start : start + 3].mean(0)
+        expected = torch.nn.functional.normalize(model.w_k_mem(mean), dim=0)
+        torch.testing.assert_close(split.k_tok_live[0, 3 * i : 3 * i + 3], expected.expand(3, -1))
+    assert torch.count_nonzero(split.k_tok_live[:, 9:]) == 0
+    assert torch.equal(split.k_tok_live[0, 6:9], plain.k_ep_live[1].expand(3, -1))
+    assert not torch.equal(*split.k_tok_live[0, [0, 3]])
+    assert torch.equal(split.expand_batch(2).k_tok_live[1], split.k_tok_live[0])
+    h = torch.randn(1, 5, 64)
+    bias = model._compute_mem_bias(h, split)
+    assert bias[..., 9:12].isneginf().all()
+    assert torch.isfinite(bias[..., -1]).all()
+    bias[..., :9].sum().backward()
+    assert model.w_k_mem.weight.grad.norm() > 0
+    for bad in (ids.float(), ids[:, :, :-1]):
+        with pytest.raises(ValueError, match="fact IDs"):
+            model.encode_episodic_memory(batch, fact_ids=bad)
+
+
 def test_backend_sanitizes_graph_query_and_shares_bound_memory(monkeypatch):
     tokenizer = DevelopmentalTokenizer.train(list(FACTS) * 8, vocab_size=512, min_frequency=2)
     cfg = RecursiveSlmConfig(
