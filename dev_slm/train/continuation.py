@@ -179,15 +179,8 @@ def validation(model, val, tok, device):
 
 def scratch_base():
     """Hash the common random initialization before adding any experimental branch."""
-    cfg = replace(
-        RECURSIVE_M3_TIERS["M3-10M-V8K"],
-        tier="M11-2M-V8K",
-        d_model=256,
-        d_emb=64,
-        d_ff=320,
-        n_q_heads=4,
-        lora_rank=8,
-    )
+    # The same dimensions as M3-2M-V8K. The M11 sweep records keep this tier name.
+    cfg = replace(RECURSIVE_M3_TIERS["M3-2M-V8K"], tier="M11-2M-V8K")
     model = RecursiveSLM(cfg)
     digest = hashlib.sha256()
     for name, tensor in model.state_dict().items():
@@ -268,7 +261,15 @@ def train(
     read_freeze="none",
     read_out_std=0.0,
     read_ramp=False,
+    source=None,
+    store=None,
 ):
+    """`source` is a run directory with checkpoint_final.pt and episodic_keys.npz (default SOURCE).
+    A source that already carries the M11 branch keeps it; `scn_percent` may then be 0 or repeat it."""
+    source_dir = Path(source) if source is not None else SOURCE
+    store_dir = Path(store) if store is not None else STORE
+    if scratch_2m and source is not None:
+        raise ValueError("A scratch run has no source checkpoint")
     if read_mode != "off" and (
         read_mode not in READ_MODES
         or scratch_2m
@@ -283,15 +284,11 @@ def train(
         raise ValueError("The 2M scratch comparison uses cue_diverse_bound with integrated memory and WM off")
     if lr is None:
         lr = 0.001 if scratch_2m else 0.00006
-    if scn_lr_mult is None:
-        scn_lr_mult = 1.0 if scratch_2m else 10.0
     if steps < 1 or batch_size < 1 or lr <= 0:
         raise ValueError("Invalid budget")
-    scn_layout(scn_percent, scn_mode)
-    if scn_percent and (wm_rounds or not np.isfinite(scn_lr_mult) or scn_lr_mult <= 0):
-        raise ValueError("M11 requires WM off and a positive finite branch LR multiplier")
     output = Path(output)
-    output.mkdir(parents=True, exist_ok=False)
+    if output.exists():
+        raise FileExistsError(output)
     dev = torch.device(device)
     torch.manual_seed(seed)
     rng = random.Random(seed)
@@ -301,10 +298,22 @@ def train(
         model.to(dev).eval()
         arch, tier = "m3", model.cfg.tier
     else:
-        source = SOURCE / "checkpoint_final.pt"
+        source = source_dir / "checkpoint_final.pt"
         model, ckpt = load_checkpoint_model(source, device=dev)
         arch, tier = ckpt["arch"], ckpt["tier"]
         source_sha = hashlib.sha256(source.read_bytes()).hexdigest()
+    inherited = model.core.scn is not None
+    if inherited:
+        if scn_percent not in (0, model.cfg.scn_percent) or (scn_percent and scn_mode != model.cfg.scn_mode):
+            raise ValueError("The source already has a different M11 branch")
+        scn_percent, scn_mode = model.cfg.scn_percent, model.cfg.scn_mode
+    if scn_lr_mult is None:
+        # A new branch on a trained model learns faster. A branch trained from the start does not.
+        scn_lr_mult = 1.0 if scratch_2m or inherited else 10.0
+    scn_layout(scn_percent, scn_mode, model.cfg.d_ff)
+    if scn_percent and (wm_rounds or not np.isfinite(scn_lr_mult) or scn_lr_mult <= 0):
+        raise ValueError("M11 requires WM off and a positive finite branch LR multiplier")
+    output.mkdir(parents=True)
     policy = "m4_m7" if integrated else "legacy"
     if wm_rounds > 0:
         new_cfg = replace(model.cfg, memory_policy=policy, wm_rounds=wm_rounds, wm_exchange=wm_exchange)
@@ -317,14 +326,14 @@ def train(
     else:
         model.cfg = replace(model.cfg, memory_policy=policy)
         model.cfg.validate()
-    if scn_percent:
+    if scn_percent and not inherited:
         attach_scn(model, scn_percent, scn_mode)
     if read_mode != "off":
         attach_read_update(model, read_mode)
         configure_read_training(model.core.read_update, freeze=read_freeze, out_std=read_out_std)
     elif read_freeze != "none" or read_out_std or read_ramp:
         raise ValueError("M13 branch options need a read mode")
-    if scratch_2m and estimate_recursive_params(model.cfg)["inference_total"] >= 2_000_000:
+    if (scratch_2m or "2M" in model.cfg.tier) and estimate_recursive_params(model.cfg)["inference_total"] >= 2_000_000:
         raise ValueError("Scratch comparison exceeds the 2M parameter budget")
     tok = DevelopmentalTokenizer.load(SHARDS / "tokenizer.json")
     if model.cfg.vocab_size != tok.vocab_size:
@@ -370,7 +379,7 @@ def train(
         arch=arch,
         tier=tier,
         shards_dir=str(SHARDS),
-        store_dir=str(STORE),
+        store_dir=str(store_dir),
         init_from_checkpoint=str(source) if source else None,
         batch_size=batch_size,
         total_steps=steps,
@@ -384,7 +393,7 @@ def train(
         wm_exchange=wm_exchange,
     )
     if scn_percent:
-        cfg.update(scn_percent=scn_percent, scn_mode=scn_mode, scn_lr_mult=scn_lr_mult)
+        cfg.update(scn_percent=scn_percent, scn_mode=scn_mode, scn_lr_mult=scn_lr_mult, scn_inherited=inherited)
     if read_mode != "off":
         cfg.update(read_mode=read_mode, read_lr_mult=read_lr_mult)
         if read_freeze != "none" or read_out_std or read_ramp:
@@ -400,10 +409,10 @@ def train(
     )
     print("Loading", policy, flush=True)
     if scratch_2m:
-        store = TokenIdEpisodicStore.load(STORE)
+        store = TokenIdEpisodicStore.load(store_dir)
         model.refresh_store_dense_keys(store, device=dev, pad_id=tok.pad_id)
     else:
-        store = TokenIdEpisodicStore.load(STORE, keys_path=SOURCE / "episodic_keys.npz")
+        store = TokenIdEpisodicStore.load(store_dir, keys_path=source_dir / "episodic_keys.npz")
     if store.num_dense_keys != len(store) or not len(store):
         raise ValueError("Missing dense keys")
     reader = build_reader(model, tok, device=dev, episodic_store=store, eval_loops=4, use_cuda_graph=False)
@@ -449,9 +458,7 @@ def train(
                 inputs, labels, allow = prefix_targets(torch.tensor(short_mb, device=dev), tok.reg_ids, mb_prefix)
                 foils_t = torch.tensor(foils_mb, device=dev)
                 with torch.autocast(dev.type, dtype=torch.bfloat16, enabled=dev.type == "cuda"):
-                    mb_loss, mb_tel = next_loss_and_tok0(
-                        model, inputs, labels, allow, loops, mem_mb.to(dev), foils_t
-                    )
+                    mb_loss, mb_tel = next_loss_and_tok0(model, inputs, labels, allow, loops, mem_mb.to(dev), foils_t)
                 (mb_loss / n_mb).backward()
                 step_loss_val += mb_loss.item() / n_mb
                 tok0_metrics.append(mb_tel)
@@ -567,6 +574,9 @@ def main():
     parser.add_argument("--read-ramp", action="store_true", help="M13: scale the change like additive M12 growth")
     parser.add_argument("--scn-lr-mult", type=float, help="Defaults to 10 for continuation or 1 from scratch")
     parser.add_argument("--scratch-2m", action="store_true", help="Start with random weights and a peak LR of 0.001")
+    parser.add_argument("--source", type=Path, help=f"Run dir with checkpoint_final.pt and keys (default {SOURCE})")
+    parser.add_argument("--store", type=Path, help=f"Episodic store dir (default {STORE})")
+    parser.add_argument("--lr", type=float, help="Peak LR (default 6e-5, or 1e-3 from scratch)")
     args = parser.parse_args()
     train(
         args.output,
@@ -585,6 +595,9 @@ def main():
         read_freeze=args.read_freeze,
         read_out_std=args.read_out_std,
         read_ramp=args.read_ramp,
+        source=args.source,
+        store=args.store,
+        lr=args.lr,
     )
 
 

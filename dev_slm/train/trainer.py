@@ -15,7 +15,14 @@ from time import perf_counter
 import numpy as np
 import torch
 
-from dev_slm.config import DENSE_BASELINES, RECURSIVE_M3_TIERS, RECURSIVE_TIERS
+from dev_slm.config import (
+    DENSE_BASELINES,
+    RECURSIVE_M3_TIERS,
+    RECURSIVE_TIERS,
+    SCN_LAYOUTS,
+    SCN_MODES,
+    estimate_recursive_params,
+)
 from dev_slm.data import (
     CollatedBatch,
     DevelopmentalCollator,
@@ -34,6 +41,7 @@ from dev_slm.memory import (
 )
 from dev_slm.model import DenseBaselineLM, RecursiveSLM
 from dev_slm.tokenizer import DevelopmentalTokenizer
+from dev_slm.train.branch_health import branch_health
 from dev_slm.train.optim import CooldownEMA, HybridMuonAdamW, WSDSchedule
 
 
@@ -100,6 +108,11 @@ class TrainConfig:
     resume: bool = False
     print_progress: bool = False
     seed: int = 42
+    # M11 pairwise branch on the M3 core (0 = off). "dense" is the equal-parameter plain-MLP control.
+    scn_percent: int = 0
+    scn_mode: str = "dynamic"
+    scn_lr_mult: float = 1.0
+    health_every: int = 0  # Branch health probe cadence in steps (0 = every log step).
 
 
 def build_model_from_tier(
@@ -109,8 +122,12 @@ def build_model_from_tier(
     use_null_mem_bias: bool = False,
     use_reg_jepa: bool = False,
     vocab_size: int | None = None,
+    scn_percent: int = 0,
+    scn_mode: str = "dynamic",
 ) -> DenseBaselineLM | RecursiveSLM:
     arch_norm = arch.lower()
+    if scn_percent and arch_norm != "m3":
+        raise ValueError("The M11 pairwise branch is only wired into the M3 core")
     if arch_norm == "m0":
         key = tier if tier in DENSE_BASELINES else f"M0-{tier}"
         if key not in DENSE_BASELINES:
@@ -151,7 +168,14 @@ def build_model_from_tier(
         cfg = RECURSIVE_M3_TIERS[key]
         if vocab_size is not None:
             cfg = replace(cfg, vocab_size=vocab_size)
-        return RecursiveSLM(cfg)
+        if scn_percent:
+            cfg = replace(cfg, scn_percent=scn_percent, scn_mode=scn_mode)
+        model = RecursiveSLM(cfg)
+        # Exact accounting: the built model must match the analytic budget, branch included.
+        built = sum(p.numel() for p in model.inference_parameters())
+        if built != estimate_recursive_params(cfg)["inference_total"]:
+            raise RuntimeError(f"{cfg.tier}: built {built} inference parameters, estimate disagrees")
+        return model
     raise ValueError(f"Unsupported arch '{arch}'; choose 'm0', 'm1', 'm2', or 'm3'")
 
 
@@ -186,6 +210,8 @@ def train_loop(
         weight_decay=cfg.weight_decay,
         use_normuon=cfg.use_normuon,
         use_cautious_wd=cfg.use_cautious_wd,
+        new_branch=model.core.scn if isinstance(model, RecursiveSLM) else None,
+        branch_lr_mult=cfg.scn_lr_mult,
     )
     sched = WSDSchedule(total_steps=cfg.total_steps, warmup_steps=cfg.warmup_steps, decay_steps=cfg.decay_steps)
     ema = CooldownEMA(model, start_step=sched.decay_start_step, decay=cfg.ema_decay)
@@ -241,6 +267,14 @@ def train_loop(
         and tokenizer is not None
         and len(episodic_store) > 0
     )
+
+    # A fixed probe batch, so branch health is comparable across log steps, arms and seeds.
+    health_probe: torch.Tensor | None = None
+    if isinstance(model, RecursiveSLM) and model.core.scn is not None:
+        probe_ds = val_dataset if val_dataset is not None and len(val_dataset) > 0 else train_dataset
+        n_probe = min(4, len(probe_ds))
+        rows = [probe_ds[int(i * (len(probe_ds) - 1) / max(1, n_probe - 1))][:256] for i in range(n_probe)]
+        health_probe = torch.from_numpy(np.stack(rows).astype(np.int64)).to(dev)
 
     out_path = Path(out_dir) if out_dir is not None else None
     if out_path is not None:
@@ -335,6 +369,7 @@ def train_loop(
                 "anneal_start_step": anneal_start_step,
             },
             "optim_param_counts": optim.param_counts,
+            "param_accounting": (estimate_recursive_params(model.cfg) if isinstance(model, RecursiveSLM) else None),
             "history": history,
         }
 
@@ -689,6 +724,10 @@ def train_loop(
                 }
                 if isinstance(model, RecursiveSLM) and model.null_mem_bias is not None:
                     rec["null_mem_bias"] = round(float(model.null_mem_bias.detach().item()), 4)
+                health_due = cfg.health_every <= 0 or step == 0 or (step + 1) % cfg.health_every == 0
+                if health_probe is not None and health_due:
+                    with torch.amp.autocast("cuda", dtype=torch.bfloat16) if amp_enabled else nullcontext():
+                        rec["scn"] = branch_health(model, health_probe, loops=cfg.r_train_max)  # type: ignore[assignment]
                 history.append(rec)
                 if out_path is not None:
                     _atomic_write_json(_build_summary(status="running"), out_path / "train_summary.json")
@@ -702,9 +741,15 @@ def train_loop(
                         if isinstance(model, RecursiveSLM) and model.null_mem_bias is not None
                         else ""
                     )
+                    scn_rec = rec.get("scn")
+                    scn_tag = (
+                        f" scn_rms={max(scn_rec['residual_rms']):.2e}"  # type: ignore[index]
+                        if isinstance(scn_rec, dict)
+                        else ""
+                    )
                     print(
                         f"[{cfg.arch.upper()}-{cfg.tier} step {step + 1}/{cfg.total_steps}{phase_tag}] "
-                        f"loss={step_loss:.4f} lr={cfg.lr * mult:.2e}{bias_tag} "
+                        f"loss={step_loss:.4f} lr={cfg.lr * mult:.2e}{bias_tag}{scn_tag} "
                         f"tok={total_tokens_seen / 1e6:.1f}M ({total_tokens_seen / elapsed / 1e3:.1f}k/s) "
                         f"eta={eta_min:.1f}m",
                         flush=True,
@@ -919,7 +964,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--resume", action="store_true", help="Resume from out-dir/checkpoint_latest.pt if present")
     parser.add_argument("--print-progress", action="store_true", help="Print live step progress to stdout")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--scn-percent",
+        type=int,
+        choices=sorted(SCN_LAYOUTS),
+        default=0,
+        help="M11 pairwise branch capacity on the M3 core (0 = off)",
+    )
+    parser.add_argument("--scn-mode", choices=SCN_MODES, default="dynamic", help="'dense' = plain-MLP control")
+    parser.add_argument("--scn-lr-mult", type=float, default=1.0, help="Learning-rate multiplier for the branch")
+    parser.add_argument("--health-every", type=int, default=0, help="Branch health cadence (0 = every log step)")
     args = parser.parse_args(argv)
+    if args.scn_percent and args.arch != "m3":
+        parser.error("--scn-percent requires --arch m3")
+    if not args.scn_percent and args.scn_mode != "dynamic":
+        parser.error("--scn-mode needs --scn-percent")
 
     curr_manifest_path = args.shards_dir / "curriculum_manifest.json"
     flat_manifest_path = args.shards_dir / "manifest.json"
@@ -1071,13 +1130,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         resume=args.resume,
         print_progress=args.print_progress,
         seed=args.seed,
+        scn_percent=args.scn_percent,
+        scn_mode=args.scn_mode,
+        scn_lr_mult=args.scn_lr_mult,
+        health_every=args.health_every,
     )
+    branch = dict(scn_percent=cfg.scn_percent, scn_mode=cfg.scn_mode) if cfg.scn_percent else {}
     model = build_model_from_tier(
         cfg.arch,
         cfg.tier,
         use_null_mem_bias=cfg.use_null_mem_bias,
         use_reg_jepa=cfg.use_reg_jepa,
         vocab_size=tok.vocab_size,
+        **branch,
     )
     store = TokenIdEpisodicStore.load(args.store_dir) if args.store_dir is not None else None
     summary = train_loop(

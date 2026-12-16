@@ -10,6 +10,7 @@ from pathlib import Path
 
 import torch
 
+from dev_slm.eval.chain_split import CHOICES
 from dev_slm.eval.continuation import checked_record, evaluate, sha
 from dev_slm.eval.m10_diagnostics import probe_cue_switching, probe_link_and_channel, select_screened_pools
 from dev_slm.eval.memory_ablation import summary
@@ -135,13 +136,14 @@ def main():
     parser.add_argument("--mode-b", action="store_true")
     parser.add_argument("--reference-run", type=Path)
     parser.add_argument("--reference-log", type=Path)
+    parser.add_argument("--chains", choices=CHOICES, default="all", help="Mode B chains: all, or one half of the split")
     args = parser.parse_args()
     if bool(args.reference_run) != bool(args.reference_log) or (args.reference_run and not args.mode_b):
         parser.error("Pairing requires --mode-b, --reference-run and --reference-log")
     reference = checked_record(args.reference_log, args.reference_run) if args.reference_run else None
     args.output.mkdir(parents=True, exist_ok=False)
     if args.mode_b:
-        evaluate("candidate", args.run, args.output, args.device)
+        evaluate("candidate", args.run, args.output, args.device, chains=args.chains)
         if reference is not None:
             record = checked_record(args.output / "candidate.json", args.run)
             scores = paired_scores(record, reference)

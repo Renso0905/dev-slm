@@ -26,6 +26,9 @@ dev = [
 [tool.setuptools.packages.find]
 include = ["dev_slm*"]
 
+[tool.setuptools.package-data]
+"dev_slm.eval" = ["chain_split_2m.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q -m 'not gpu'"

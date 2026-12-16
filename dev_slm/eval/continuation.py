@@ -10,6 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 from dev_slm.architecture import build_reader
+from dev_slm.eval.chain_split import filter_suite, split_sha256
 from dev_slm.eval.memory_ablation import AuditAdapter, summary
 from dev_slm.eval.torch_backend import load_checkpoint_model
 from dev_slm.memory import TokenIdEpisodicStore
@@ -53,7 +54,8 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def evaluate(name, run, output, device, *, disable_read=False):
+def evaluate(name, run, output, device, *, disable_read=False, chains="all"):
+    """Mode B on all 53 held-out chains, or on one half of the fixed 2M split (see chain_split)."""
     sys.dont_write_bytecode = True
     from entailment_lab import entailment
 
@@ -65,15 +67,22 @@ def evaluate(name, run, output, device, *, disable_read=False):
         if model.core.read_update is None:
             raise ValueError("Expected an M12 checkpoint for the branch-off evaluation")
         model.core.read_update = None
-    store = TokenIdEpisodicStore.load(STORE, keys_path=keys)
+    store_dir = Path(data["summary"].get("config", {}).get("store_dir") or STORE)
+    store = TokenIdEpisodicStore.load(store_dir, keys_path=keys)
     if not len(store) or store.num_dense_keys != len(store):
         raise ValueError("Missing matching keys")
     reader = build_reader(model, tok, device=device, eval_loops=8, episodic_store=store, policy="m4_m7", max_calls=4)
-    suite = entailment.build_entailment_suite(seed=42, trials_per_edge=3)
+    suite = filter_suite(entailment.build_entailment_suite(seed=42, trials_per_edge=3), chains)
+    expected = sum(len(episodes) for episodes in suite.eval_rungs.values())
     adapter = PairedAdapter(reader, suite_name="entailment", suite=suite, num_shots=4, include_premises=False)
     report = entailment.evaluate_entailment(adapter, suite, agent_name=name)
     rows = adapter.episode_outcomes
-    if len(rows) != 1452 or abs(sum(r["correct"] for r in rows) / len(rows) - report.overall_trial_accuracy) > 1e-9:
+    accuracy = sum(r["correct"] for r in rows) / max(1, len(rows))
+    if (
+        len(rows) != expected
+        or (chains == "all" and expected != 1452)
+        or abs(accuracy - report.overall_trial_accuracy) > 1e-9
+    ):
         raise ValueError("Expected complete Mode B evaluation")
     training = (
         {
@@ -117,9 +126,11 @@ def evaluate(name, run, output, device, *, disable_read=False):
             include_premises=False,
             sessions=False,
             tokenizer=sha(SHARDS / "tokenizer.json"),
-            store=sha(STORE / "episodic_store.json"),
+            store=sha(store_dir / "episodic_store.json"),
         ),
     )
+    if chains != "all":
+        record["protocol"].update(chains=chains, chain_split=split_sha256())
     if disable_read:
         record["protocol"]["read_update_disabled"] = True
         record["active_parameters"] = sum(p.numel() for p in model.inference_parameters())
