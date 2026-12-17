@@ -4,7 +4,55 @@ import math
 
 import torch
 
-from dev_slm.train.development import Pilot
+from dev_slm.train.development import Pilot, digest
+from dev_slm.train.optim import HybridMuonAdamW, WSDSchedule
+
+
+def optimizer_slots(raw):
+    return {f"{branch}/{i}": v["step"] for branch, part in raw.items() for i, v in part["state"].items()}
+
+
+def expected_slots(optimizer, previous):
+    """Each initialized parameter advances exactly when it has a gradient."""
+    result = previous.copy()
+    for branch in ("muon", "adamw"):
+        index = 0
+        for group in getattr(optimizer, branch).param_groups:
+            for p in group["params"]:
+                key = f"{branch}/{index}"
+                if p.grad is not None:
+                    result[key] = result.get(key, 0) + 1
+                index += 1
+    return result
+
+
+def check_progress(previous, slots, elapsed):
+    if any(k not in slots or not step <= slots[k] <= step + elapsed for k, step in previous.items()):
+        raise ValueError("Optimizer history lost or step drift")
+    if any(step > elapsed for k, step in slots.items() if k not in previous):
+        raise ValueError("Optimizer step predates slot")
+
+
+def check_groups(runtime, cursor, raw, *, live):
+    """Reconstruct the contract without deriving expected settings from mutable groups."""
+    model, opt, _, schedule = runtime
+    spec = Pilot()
+    expected = HybridMuonAdamW(model, lr=spec.lr, weight_decay=spec.decay)
+    if opt.base_lr != expected.base_lr or opt.muon_base_lr != expected.muon_base_lr:
+        raise ValueError("Optimizer base rate drift")
+    if live:
+        wsd = WSDSchedule(spec.updates, spec.wsd[0], spec.wsd[2], spec.wsd[3])
+        if schedule != wsd:
+            raise ValueError("Optimizer schedule drift")
+        if cursor:
+            expected.set_lr_multiplier(wsd.lr_multiplier(cursor - 1))
+    reference = expected.state_dict()
+    for branch in ("adamw", "muon"):
+        if digest(raw[branch]["param_groups"]) != digest(reference[branch]["param_groups"]):
+            raise ValueError("Optimizer settings or grouping drift")
+        for a, b in zip(getattr(opt, branch).param_groups, getattr(expected, branch).param_groups, strict=True):
+            if [id(p) for p in a["params"]] != [id(p) for p in b["params"]]:
+                raise ValueError("Optimizer parameter order drift")
 
 
 @torch.no_grad()

@@ -65,7 +65,7 @@ class Control:
             return pairs[0][1] if self.blind else dict(pairs)[q.split()[-2]]
         if "hold now" in q:
             values = {r[0]: r[-1] for r in facts if r[1] == "holds"}
-            key = next(r[-1] for r in facts if r[1] == "means")
+            key = next(r[-1] for r in facts if r[1] == "means" and r[0] == q.split()[-3])
             return next(iter(values.values())) if self.blind else values[key]
         if "own now" in q:
             owners = re.findall(r"(\w+) owned (\w+)", ctx)
@@ -210,6 +210,7 @@ class Control:
             return places[0 if self.blind or "yesterday" in q else 1]
         if "walked farther" in q:
             trips = re.findall(r"(\w+) walked (\d+) (\w+)", ctx)
+            trips = list(dict.fromkeys(trips))
             if self.blind or len(trips) != 2 or len({unit for _, _, unit in trips}) != 1:
                 return "unknown"
             return max(trips, key=lambda v: int(v[1]))[0]
@@ -254,6 +255,33 @@ class Reduced(Control):
         return super().solve(q, ctx, w, facts)
 
 
+class Omission(Control):
+    """5F failures using only the public read. Omit one operation at a time."""
+
+    def __init__(self, tok, operation):
+        super().__init__(tok, False)
+        self.operation = operation
+
+    def solve(self, q, ctx, w, facts):
+        if self.operation == "distance" and "walked farther" in q:
+            if "Reports" in ctx or not re.search(r"\d", ctx):
+                return "unknown"
+            return w[0] if "steps" in ctx else w[4]
+        if self.operation == "direct_rank" and "keep?" in q:
+            return facts[0][-1]
+        if self.operation == "alias_rank" and "hold now" in q:
+            return next(r[-1] for r in facts if "holds" in r)
+        if self.operation == "count" and "button at" in q:
+            cue = q.split("button at ")[1].split()[0]
+            reward = next(r[2] for r in facts if ("opens" if "gate" in q else "earns") in r)
+            if not any(r[0] == cue or (r[0] == "At" and r[1].rstrip(",") == cue) for r in facts):
+                return "unknown"
+            if any(r[0] == cue and "reversed" in r for r in facts) and sum("reversed" in r for r in facts) == 1:
+                return {"gold": "pink", "pink": "gold", "green": "red", "red": "green"}[reward]
+            return reward
+        return super().solve(q, ctx, w, facts)
+
+
 class PublicReader:
     """All baselines see the same bounded read. Never receive the expected value."""
 
@@ -262,6 +290,7 @@ class PublicReader:
         self.reduced = Reduced(tok, False)
         self.tokenizer = tok
         self.full = Control(tok, False)
+        self.omissions = {}
         self.short = Control(tok, True)
 
     def respond(self, prompt, manager, read):
@@ -276,6 +305,8 @@ class PublicReader:
         )
         if self.targeted:
             self.guesses["reduced"] = self.reduced.respond(prompt, manager, read)[0]
+        for name, control in self.omissions.items():
+            self.guesses[name] = control.respond(prompt, manager, read)[0]
         return self.full.respond(prompt, manager, read)
 
 
@@ -288,6 +319,9 @@ def cell(tok, n, i, d):
     models = ("evidence", "shortcut", "first", "last", "frequent", "abstain")
     if targeted:
         models += ("reduced",)
+    omitted = {2: ("direct_rank", "alias_rank")[:d], 3: ("distance",) if d == 2 else (), 7: ("count",)}.get(i, ())
+    reader.omissions = {name: Omission(tok, name) for name in omitted}
+    models += omitted
     pair = {name: {style: [0, n] for style in ("names", "wording")} for name in models}
     for j in range(n):
         probes = list(cases(g, (j + address) % 4, j, i, d, tok))
@@ -306,7 +340,7 @@ def cell(tok, n, i, d):
                 row, _ = trial(reader, p, calls=4, rank=False)
                 assert reader.view not in views, (i, d, j, p.family, "duplicate")
                 views.add(reader.view)
-                if (i == 1 and p.family.startswith("binding_")) or p.family == "alias_cycle":
+                if p.family.startswith("binding_") or p.family == "alias_cycle" or p.variant.startswith("alias"):
                     swap = p.variant.split("_")[0]
                     ranking = reader.view[1]
                     assert ranking == rankings.setdefault(swap, ranking)
@@ -334,7 +368,7 @@ def cell(tok, n, i, d):
                 assert r[key] == [n, n]
             elif n >= 64:
                 assert r[key][0] < 0.70 * n, (i, d, name, key, r[key])
-    for reader_type in (reader.short, reader.full):
+    for reader_type in (reader.short, reader.full, *reader.omissions.values()):
         assert reader_type.coverage == Counter(requests=counts["trials"])
     if targeted:
         assert reader.reduced.coverage == Counter(requests=counts["trials"])

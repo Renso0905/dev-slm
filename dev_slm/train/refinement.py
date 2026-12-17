@@ -131,26 +131,30 @@ def summarize(index, proof, parent):
         or teaching["conventions"]["same"] != t["same_operator"]
         or teaching["conventions"]["equality_correct"] > 0.55 * t["two_operators"]
         or min(teaching["aliases"][k] for k in ("prefix_lm", "causal_ntp")) < 64
+        or simulations["stalled"]["exposure"].get("recovery_0_0", 0) < 64
         or any(level != 2 for level in simulations["pass"]["levels"])
     ):
-        raise ValueError("Incomplete Phase 5F proof")
+        raise ValueError("Incomplete Phase 5G proof")
     for key, pair in mastery["controls"].items():
         skill, level = key.split("/")
         i, d = SKILLS.index(skill), int(level)
         expected = {"evidence", "shortcut", "first", "last", "frequent", "abstain"}
         if i in (6, 7, 11) or (i == 9 and d > 0) or (i == 3 and d == 2):
             expected.add("reduced")
+        omitted = {2: ("direct_rank", "alias_rank")[:d], 3: ("distance",) if d == 2 else (), 7: ("count",)}.get(i, ())
+        expected.update(omitted)
         for style in ("names", "wording"):
             if (
                 pair["evidence"][style] != [64, 64]
                 or set(pair) != expected
+                or any(pair[name][style] != [0, 64] for name in omitted)
                 or any(pair[name][style][1] != 64 or pair[name][style][0] >= 45 for name in pair if name != "evidence")
                 or any(r["coverage"].get("unparsed", 0) for r in pair.values())
             ):
                 raise ValueError("Mastery control regression")
     artifacts = {p.relative_to(proof).as_posix(): sha(p) for p in proof.rglob("*.json") if p.name != "decision.json"}
     return dict(
-        schema="phase5f-evidence-v1",
+        schema="phase5g-evidence-v1",
         pins=pins,
         parent=PARENT,
         implementation=checks["code"]["evidence"]["revision"],

@@ -226,6 +226,7 @@ def apply_review(s, summary, snapshot):
             if passed:
                 k["passes"] += 1
                 k["misses"] = 0
+                k.pop("remediation", None)
                 reason = "first_pass"
                 if k["passes"] >= 2:
                     if not all(s["skills"][j]["difficulty"] for j in DEPS[i]):
@@ -297,6 +298,14 @@ def lesson(s, source, rng):
     return i, difficulty, bucket, prerequisite
 
 
+def recovery_due(state, skill):
+    learner = state["skills"][skill]
+    if learner["misses"] < 2 or not all(state["skills"][j]["difficulty"] for j in DEPS[skill]):
+        return False
+    learner["remediation"] = learner.get("remediation", 0) + 1
+    return learner["remediation"] % 3 == 0
+
+
 def preview_slot(source, skill, n, p, prefix, memory, bucket):
     """Deterministic practice within purpose. Never writes a mastery field."""
     if bucket == "stretch":
@@ -354,6 +363,11 @@ def plan_update(s, budget=32):
             practice = None
             difficulty = min(2, s["skills"][skill]["difficulty"] + 1)
             delivered = bucket
+        elif practice is not None and recovery_due(s, skill):
+            # Keep two scaffolded slots per full retry. Never promote without a review.
+            practice = None
+            difficulty = s["skills"][skill]["difficulty"]
+            delivered = "recovery"
         elif practice is not None:
             fallback = "two_misses" if s["skills"][skill]["misses"] >= 2 else "empty_bucket"
             if fallback == "two_misses" and practice in POOL[i]:

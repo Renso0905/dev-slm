@@ -1,4 +1,4 @@
-"""Phase 5F local candidate build. No training or confirmation dispatch."""
+"""Phase 5G local candidate build. No training or confirmation dispatch."""
 
 import argparse
 import hashlib
@@ -30,13 +30,13 @@ from dev_slm.train.development import (
     ticket,
 )
 
-PARENT = "aa0910509c0c042cca25373c4558cb57c88295fbae137adf16ea92cbdd544f59"
+PARENT = "e036c31c878f3a9ee4677375f9a581139c31bb3b5a8630ab4d47565752d04049"
 
 
 def reuse(old, out):
     manifest = old / "manifest.json"
     if sha(manifest) != PARENT:
-        raise ValueError("Incorrect Phase 5E parent")
+        raise ValueError("Incorrect Phase 5F parent")
     original = json.loads(manifest.read_bytes())
     out.mkdir(parents=True, exist_ok=False)
     for rel, expected in original["files"].items():

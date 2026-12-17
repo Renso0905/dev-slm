@@ -116,7 +116,7 @@ def accounting(root, proof):
     assert all(sha(p) == digest for p, digest in manifest["implementation"].items())
     assert not list(audit.glob("*.used"))
     review = [
-        "# Review material for Phase 5F",
+        "# Review material for Phase 5G",
         "",
         "Release "
         + sha(root / "manifest.json")

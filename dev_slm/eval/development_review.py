@@ -50,26 +50,29 @@ def cases(g, domain, index, i, d, tok):
             sorted(walks)[1][1],
         )
         if d == 2:
-            yield Probe(
-                "comparison",
-                "unresolved",
-                Request(blank, f"Who walked farther, {a} or {b}?", f"{a} walked three steps. {b} walked two metres."),
-                (a, b),
-                "unknown",
-            )
-            text = f"Reports of the same walk: {a} walked 1 metre. {b} walked 2 metres. {a} walked 3 metres."
-            yield Probe(
-                "comparison", "conflict", Request(blank, f"Who walked farther, {a} or {b}?", text), (a, b), "unknown"
-            )
+            # Cross order and unit. The same opening can describe agreement or conflict.
+            low, mid, high = sorted(rng.sample(range(2, 20), 3))
+            query = f"Who walked farther, {a} or {b}?"
             for j, unit in enumerate(("steps", "metres")):
-                left, right = (3, 2) if not j else (2, 3)
-                text = f"{a} walked {left} {unit}. {b} walked {right} {unit}."
+                for flip in (0, 1):
+                    x, y = (low, high) if flip else (high, low)
+                    text = f"{a} walked {x} {unit}. {b} walked {y} {unit}."
+                    yield Probe("comparison", f"resolved{j}_{flip}", Request(blank, query, text), (a, b), (a, b)[flip])
+                other = ("metres", "steps")[j]
+                text = f"{a} walked {high} {unit}. {b} walked {low} {other}."
+                yield Probe("comparison", f"unresolved{j}", Request(blank, query, text), (a, b), "unknown")
+            for conflict in (0, 1):
+                last = high if conflict else low
+                text = (
+                    f"Reports of the same walk: {a} walked {low} metres. "
+                    f"{b} walked {mid} metres. {a} walked {last} metres."
+                )
                 yield Probe(
                     "comparison",
-                    f"resolved{j}",
-                    Request(blank, f"Who walked farther, {a} or {b}?", text),
+                    ("agreement", "conflict")[conflict],
+                    Request(blank, query, text),
                     (a, b),
-                    (a, b)[j],
+                    "unknown" if conflict else b,
                 )
     if i == 4 and d:
         colors = rng.sample(["red", "blue"], 2)
@@ -104,26 +107,27 @@ def cases(g, domain, index, i, d, tok):
     if i == 2 and d == 2:
         # Keep both current labels and the old local observation fixed.
         # Only the alias changes. A stale value is absent from retrieval.
-        code = g.names(domain, index, 6)[5]
-        old = g.names(domain, index, 6)[4]
+        old, code, spare = g.names(domain, index, 7)[4:]
         history = f"Yesterday {a} held the name {old}. We received a new edition."
-        for flip in range(2):
-            target = w.names[flip]
+        for flip in (0, 1):
             records = (
                 Record("log", "first", "episodic", f"{a} holds {old}.", "ledger", version=1),
                 Record("log", "first", "episodic", f"{a} holds {c}.", "ledger", version=2),
                 Record("log", "second", "episodic", f"{b} holds {e}.", "ledger"),
-                Record("log", "alias", "semantic", f"{code} means {target}.", "ledger"),
+                Record("log", "alias", "semantic", f"{code} means {w.names[flip]}.", "ledger"),
+                Record("log", "spare", "semantic", f"{spare} means {w.names[1 - flip]}.", "ledger"),
             )
-            req = Request(Book(w.scope, records), f"Which name does {code} hold now?", history)
-            yield Probe(
-                "naming",
-                f"alias{flip}",
-                req,
-                (c, e, old),
-                (c, e)[flip],
-                (frozenset({"log/alias@1", ("log/first@2", "log/second@1")[flip]}),),
-            )
+            for j, label in enumerate((code, spare)):
+                query = f"Given {a} and {b} with codes {code} and {spare}, which name does {label} hold now?"
+                support = ("log/alias@1", "log/spare@1")[j], ("log/first@2", "log/second@1")[j ^ flip]
+                yield Probe(
+                    "naming",
+                    f"alias{flip}_{j}",
+                    Request(Book(w.scope, records), query, history),
+                    (c, e, old),
+                    (c, e)[j ^ flip],
+                    (frozenset(support),),
+                )
     if i == 10 and d:
         left = rng.randrange(2)
         for flip in (0, 1):

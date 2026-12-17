@@ -537,6 +537,20 @@ def scene(w, tok, *, edit="", validation=False):
             observe("missing", prompt, r.choice(("uncertain", "still unknown", "pending another check")))
     else:
         prompt, answer = _local(s, d, r, noun, edit)
+        if s == 0 and not basic and (w.get("delivered") == "recovery" or rng("codes").randrange(2)):
+            # Match length and prefix. Edit the requested participant without changing either card.
+            who = rng("holders").sample(PEOPLE, 3)
+            length = rng("size").randint(1, 4) + 4 * d
+            stem = rng("stem").choices("bfgk", k=length - 1)
+            codes = [" ".join([*stem, last]) for last in rng("ends").sample("bfgk", 2)]
+            chosen = rng("owner").randrange(2) ^ int(edit == "symbol")
+            delay = ["", f"{who[2]} checked the {noun}. ", f'{who[2]} read a spare card, "f k". '][d]
+            prompt = (
+                f'{who[0]} wrote "{codes[0]}". {who[1]} wrote "{codes[1]}". '
+                f"{delay}Reading from the same card, {who[chosen]} repeated"
+            )
+            answer = codes[chosen]
+            role_count = 2
         if basic:
             person = r.choice(PEOPLE)
             obj = r.choice(ITEMS)

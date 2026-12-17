@@ -144,7 +144,8 @@ def bindings(g: WorldGenerator, domain: int, index: int):
             for subject in range(min(count, 2)):
                 owner = owners[subject]
                 pos = next(i for i, row in enumerate(pairs) if row[0] == owner)
-                req = Request(book, f"What does {owner} keep?")
+                cue = f"Given {owners[0]} and {owners[1]} together, what" if count > 1 else "What"
+                req = Request(book, f"{cue} does {owner} keep?")
                 yield Probe(
                     f"binding_{count}", f"{swap}_{subject}", req, labels[: max(2, count)], pairs[pos][1], _support(pos)
                 )
@@ -351,6 +352,29 @@ def functions(g: WorldGenerator, domain: int, index: int):
             support.append(3)
         choice = (gate if use_gate else point) ^ (signal == reverse) ^ (variant == "bridge_edit")
         yield Probe("function", variant, req, buttons, buttons[choice], _support(*support))
+    # Both branches have a reversed child. Rewiring them leaves the exact
+    # word multiset, subjects, goal and relation counts untouched.
+    other = g.names(domain, index, 5)[4]
+    for swap in (0, 1):
+        for route in (0, 1):
+            parents = (paired, unrelated)
+            edges = ("paired with", "reversed relative to")
+            rows = [
+                ("episodic", f"At {anchor}, {buttons[origin]} earns a point and {buttons[1 - origin]} loses one."),
+                ("semantic", f"{paired} is {edges[swap]} {anchor}."),
+                ("semantic", f"{unrelated} is {edges[1 - swap]} {anchor}."),
+                ("semantic", f"{reverse} is reversed relative to {parents[route]}."),
+                ("semantic", f"{other} is reversed relative to {parents[1 - route]}."),
+            ]
+            req = Request(_records(w, rows), question(reverse, "earn a point"), rule)
+            yield Probe(
+                "function",
+                f"path{swap}_{route}",
+                req,
+                buttons,
+                buttons[origin ^ 1 ^ route ^ swap],
+                _support(0, 1 + route, 3),
+            )
     for base in (2, 4):
         rows = [
             ("episodic", f"At {anchor} I tap {base} times."),

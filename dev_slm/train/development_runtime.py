@@ -27,6 +27,7 @@ from dev_slm.train.development import (
     restore,
     ticket,
 )
+from dev_slm.train.numerics import check_groups, check_progress, expected_slots, optimizer_slots
 from dev_slm.train.numerics import validate as validate_numerics
 from dev_slm.train.optim import CooldownEMA, HybridMuonAdamW, WSDSchedule
 from dev_slm.train.trainer import build_model_from_tier
@@ -94,10 +95,11 @@ def save(root, state, runtime, manifest, revision, counters, *, authorized_stop=
     if u not in SAVES and not authorized_stop:
         raise ValueError("Not a recovery boundary")
     model, optim, ema, _ = runtime
-    from dev_slm.train.telemetry import evidence, verify_evidence
+    from dev_slm.train.telemetry import controller_digest, evidence, verify_evidence
 
     cursor = restore(state)
     latest = root / "latest.json"
+    previous = dict(update=0, slots={})
     if latest.exists():
         previous = json.loads(latest.read_bytes())
         if previous["update"] >= u:
@@ -106,7 +108,17 @@ def save(root, state, runtime, manifest, revision, counters, *, authorized_stop=
     proof = evidence(root, u)
     if cursor.get("journal", "") != proof["chain"] or cursor.get("journal_cursor", 0) != u:
         raise ValueError("Uncommitted telemetry drift")
+    if controller_digest(cursor) != proof["controller"]:
+        raise ValueError("Controller differs from committed telemetry")
     validate_numerics(runtime, u)
+    raw = optim.state_dict()
+    check_groups(runtime, u, raw, live=proof["mode"] == "live")
+    slots = optimizer_slots(raw)
+    check_progress(previous["slots"], slots, u - previous["update"])
+    if proof["mode"] == "live" and (
+        slots != counters.get("slots") or proof["controller"] != counters.get("controller")
+    ):
+        raise ValueError("Uncommitted training state")
     data = dict(
         evidence=proof,
         cursor=cursor,
@@ -114,7 +126,7 @@ def save(root, state, runtime, manifest, revision, counters, *, authorized_stop=
         phase=phase(max(u, 1)) + 1,
         rng=random_states(),
         model=model.state_dict(),
-        optimizer=optim.state_dict(),
+        optimizer=raw,
         ema=ema.state_dict(),
         manifest=manifest,
         revision=revision,
@@ -131,7 +143,7 @@ def save(root, state, runtime, manifest, revision, counters, *, authorized_stop=
     checksum = sha(tmp)
     target = root / (checksum + ".pt")
     tmp.replace(target)
-    pointer = dict(update=u, sha256=checksum, evidence=proof)
+    pointer = dict(update=u, sha256=checksum, evidence=proof, slots=slots)
     if u in (0, *ENDS):
         atomic(root / f"phase-{u}.json", pointer)
     if u == 3052:
@@ -162,7 +174,7 @@ def resume(root, runtime, manifest, revision):
         or data["next_update"] != state["update"] + 1
     ):
         raise ValueError("Recovery identity mismatch")
-    from dev_slm.train.telemetry import rewind, verify_evidence
+    from dev_slm.train.telemetry import controller_digest, rewind, verify_evidence
 
     if data.get("evidence") != pointer.get("evidence"):
         raise ValueError("Recovery proof mismatch")
@@ -170,7 +182,17 @@ def resume(root, runtime, manifest, revision):
     if state.get("journal", "") != data["evidence"]["chain"] or state.get("journal_cursor", 0) != state["update"]:
         raise ValueError("Checkpoint journal drift")
     model, optim, ema, _ = runtime
-    validate_numerics(runtime, state['update'], data)
+    if controller_digest(state) != data["evidence"]["controller"]:
+        raise ValueError("Recovered controller differs from committed telemetry")
+    validate_numerics(runtime, state["update"], data)
+    check_groups(runtime, state["update"], data["optimizer"], live=data["evidence"]["mode"] == "live")
+    if data["evidence"]["mode"] == "live" and (
+        pointer.get("slots") != data["counters"].get("slots")
+        or data["evidence"]["controller"] != data["counters"].get("controller")
+    ):
+        raise ValueError("Uncommitted recovery state")
+    if optimizer_slots(data["optimizer"]) != pointer.get("slots"):
+        raise ValueError("Optimizer history differs from committed pointer")
     model.core.unmerge_entry_lora()
     model.load_state_dict(data["model"])
     if _fingerprint(model) != data["model_hash"]:
@@ -284,7 +306,7 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
 
     from dev_slm.eval.development_review import review
     from dev_slm.train.development import SOURCES
-    from dev_slm.train.telemetry import commit
+    from dev_slm.train.telemetry import commit, controller_digest
     from dev_slm.train.trainer import development_loss
 
     if authorization != f"authorize:{Pilot().identity}:{digest(manifest)}:{state['update'] + 1}":
@@ -295,6 +317,7 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
     try:
         if (
             not manifest
+            or (state["update"] and controller_digest(state) != counters.get("controller"))
             or documents.identity() != manifest
             or revision != counters["revision"]
             or counters["update"] != state["update"]
@@ -318,12 +341,17 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
         model.train()
         optim.zero_grad()
         optim.set_lr_multiplier(mult)
+        check_groups(runtime, u, optim.state_dict(), live=True)
+        prior_slots = optimizer_slots(optim.state_dict())
+        if prior_slots != counters.get("slots", {}):
+            raise ValueError("Live optimizer history drift")
         metrics = []
         for batch in batches:
             loss, stats = development_loss(model, batch, plan["loops"])
             (loss / len(batches)).backward()
             metrics.append(stats)
         norm = torch.nn.utils.clip_grad_norm_(model.parameters(), Pilot().clip, error_if_nonfinite=True)
+        expected = expected_slots(optim, prior_slots)
         optim.step()
         model.clamp_null_mem_bias()
         ema.update(model, step=step)
@@ -331,7 +359,10 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
         validate_numerics(runtime, u)
         weights = _fingerprint(model)
         elapsed = perf_counter() - start
-        counts = dict(counters, update=u, weights=weights, spacing=documents.last.copy())
+        slots = optimizer_slots(optim.state_dict())
+        if slots != expected:
+            raise ValueError("Optimizer steps differ from active gradients")
+        counts = dict(counters, update=u, weights=weights, spacing=documents.last.copy(), slots=slots)
         totals = {
             k: sum(m[k] for m in metrics)
             for k in ("padding", "physical", "valid", "unique_sources", "duplicates", "calls")
@@ -421,6 +452,7 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
         if u in REVIEWS:
             summary = review(model, tok, new)
             apply_review(new, summary, weights)
+        counts["controller"] = controller_digest(new)
         if plan["save"]:
             val, n = ordinary(model, tok, documents)
             best = min(val, counters.get("best", val))

@@ -17,6 +17,7 @@ from dev_slm.train.development import (
     Pilot,
     apply_review,
     atomic,
+    digest,
     initial,
     phase,
     selected,
@@ -75,6 +76,11 @@ def _extend(previous, raw, artifacts):
     return h.hexdigest()
 
 
+def controller_digest(state):
+    # Exclude only the chain itself and its cursor to avoid a circular hash.
+    return digest({k: v for k, v in state.items() if k not in ("journal", "journal_cursor")})
+
+
 def commit(root, s, mode, metrics, *, battery=None):
     """Exactly one append per committed cursor. Recovery truncates uncommitted tail first."""
     u = s["update"]
@@ -82,7 +88,7 @@ def commit(root, s, mode, metrics, *, battery=None):
         raise ValueError("Missing or unexpected phase battery")
     if mode == "live" and (s.get("journal_cursor", 0) != u - 1 or metrics.get("physical", 32768) != 32768):
         raise ValueError("Telemetry cursor or position drift")
-    event = dict(schema=SCHEMA, mode=mode, update=u, metrics=metrics)
+    event = dict(schema=SCHEMA, mode=mode, update=u, metrics=metrics, controller=controller_digest(s))
     artifacts = []
     if u in REVIEWS:
         event["skills"] = {}
@@ -156,7 +162,13 @@ def evidence(root, u):
             reviews[name] = hashlib.sha256(raw).hexdigest()
             artifacts.append(raw)
         chain = _extend(chain, line, artifacts)
-    return dict(chain=chain, events=hashlib.sha256(b"".join(rows)).hexdigest(), reviews=reviews)
+    return dict(
+        controller=row["controller"] if u else controller_digest(initial()),
+        mode=row["mode"] if u else None,
+        chain=chain,
+        events=hashlib.sha256(b"".join(rows)).hexdigest(),
+        reviews=reviews,
+    )
 
 
 def verify_evidence(root, u, proof):

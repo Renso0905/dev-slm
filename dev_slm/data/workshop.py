@@ -2,7 +2,7 @@
 
 from dev_slm.train.development import seed
 
-VERSION = "workshop-6"
+VERSION = "workshop-7"
 ITEMS = (
     "ribbon spindle pebble pouch mitten buckle paddle basket handle button "
     "sleeve coaster cushion parcel brush cord ruler magnet "

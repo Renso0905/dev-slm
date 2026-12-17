@@ -65,6 +65,10 @@ def simulate(case):
             if w["skill"] is None:
                 continue
             slots[str(w["skill"])] += 1
+            if w["delivered"] == "recovery":
+                exposure[f"recovery_{w['skill']}_{w['difficulty']}"] += 1
+                if w["practice"] is not None or w["fallback"] or w["requested"] != w["skill"]:
+                    raise ValueError("Misreported recovery lesson")
             if w["preview"]:
                 if w["fallback"] or w["delivered"] != "guided" or w["difficulty"] != 0:
                     raise ValueError("Misreported preview")
@@ -107,7 +111,7 @@ def simulate(case):
     levels = [s["difficulty"] for s in state["skills"]]
     if case in ("none", "miss", "provisional", "alternating") and any(levels):
         raise ValueError("False promotion")
-    if case == "stalled" and levels[0]:
+    if case == "stalled" and (levels[0] or exposure["recovery_0_0"] < 64):
         raise ValueError("Stall ignored")
     return dict(
         sources=state["used"],
