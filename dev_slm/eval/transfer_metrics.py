@@ -7,7 +7,7 @@ from statistics import mean
 
 import numpy as np
 
-from dev_slm.eval.world_probes import DOSES, PRIMARY, UNKNOWN
+from dev_slm.eval.world_probes import DOSES, GOAL_EDITS, PRIMARY, UNKNOWN
 
 SHORTCUTS = ("first", "frequent", "lexical", "nearest", "group")
 
@@ -32,16 +32,21 @@ def _interval(values):
 
 
 def _primary(groups, seed, draws):
-    """Resample whole four-trial sets within each domain, sharing indices across baselines."""
+    """Resample whole worlds within domain, keeping both conditions paired."""
     by_domain = defaultdict(list)
     pairs = defaultdict(list)
     for (domain, _), group in groups.items():
         main = group["primary"]
         if set(main) != set(PRIMARY):
             raise ValueError("Incomplete primary world")
+        fixed = group["goal_use"]
+        if set(fixed) != {f"{kind}_{j}" for kind in GOAL_EDITS for j in (0, 1)}:
+            raise ValueError("Incomplete goal-use diagnostic")
+        normal_ok = all(row["correct"] for row in main.values())
+        goal_ok = all(row["correct"] for row in fixed.values())
         by_domain[domain].append(
-            [all(row["correct"] for row in main.values())]
-            + [all(row["shortcuts"][key] for row in main.values()) for key in SHORTCUTS]
+            [normal_ok and goal_ok]
+            + [all(row["shortcuts"][key] for row in (*main.values(), *fixed.values())) for key in SHORTCUTS]
         )
         for variant in PRIMARY[1:]:
             pairs[variant].append(main["original"]["correct"] and main[variant]["correct"])
@@ -61,6 +66,8 @@ def _primary(groups, seed, draws):
     return {
         "worlds": len(groups),
         "decisions": 4 * len(groups),
+        "joint_decisions": (4 + 2 * len(GOAL_EDITS)) * len(groups),
+        "goal_decisions": 2 * len(GOAL_EDITS) * len(groups),
         "macro_complete": float(overall[0]),
         "domain_complete": {d: float(r[0]) for d, r in rates.items()},
         "worst_domain": min(float(r[0]) for r in rates.values()),
@@ -95,6 +102,8 @@ def summarize(rows: list[dict], *, draws=10_000, seed=1701) -> dict:
         for name in families
         if name not in ("preference", "acquisition", "acquisition_reverse", "evidence")
     }
+    result["operational_complete"] = result["complete_sets"]["primary"]
+    result["goal_complete"] = result["complete_sets"]["goal_use"]
     primary = families["primary"]
     has_support = [r for r in primary if r["support_at_decision"]]
     ranked = [r for r in primary if r["rank_correct"] is not None]
@@ -124,7 +133,7 @@ def summarize(rows: list[dict], *, draws=10_000, seed=1701) -> dict:
     if gaps:
         result["retrieval"]["supplied_minus_normal_pp"] = 100 * mean(gaps)
     resolved = [r for r in rows if answerable(r)]
-    result["metric_version"] = "5g.1"
+    result["metric_version"] = "5h.1"
     result["previous_false_abstention"] = _rate(
         r["action"] == UNKNOWN for r in rows if r["expected"] != UNKNOWN and r["family"] != "acquisition"
     )

@@ -16,6 +16,10 @@ from dev_slm.train.development import atomic, phase
 
 
 def validate_targets(p, rows, totals, step, width):
+    if sum(p.stats["by_source"].values()) != p.stats["scored"][0]:
+        raise ValueError("Source target mismatch")
+    for key, value in p.stats["by_source"].items():
+        totals[f"targets_{width}_{key}"] += value
     mem = p.memory
     if not p.stats["positives"]:
         return
@@ -121,6 +125,9 @@ def check(index, out, workers):
         raise ValueError("Charged/compute mismatch")
     c = json.loads(Path("configs/phase5c.json").read_bytes())
     for width in (4, 8):
+        for key, values in expected["by_source"].items():
+            if counts[f"targets_{width}_{key}"] != values["head1"]:
+                raise ValueError("Source reduction drift")
         if (
             counts[f"with_positive{width}"] < c[f"info_batches_{width}"]
             or min(counts[f"phase_{p}_batches_{width}"] for p in range(1, 6)) <= 0

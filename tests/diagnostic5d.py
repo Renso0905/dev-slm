@@ -9,6 +9,7 @@ from pathlib import Path
 from dev_slm.data.worlds import WorldGenerator
 from dev_slm.eval.development_review import cases, variant
 from dev_slm.eval.generalization import parse_action, trial
+from dev_slm.eval.world_probes import acquisition
 from dev_slm.tokenizer import DevelopmentalTokenizer
 from dev_slm.train.development import SKILLS, seed
 
@@ -92,11 +93,11 @@ class Control:
         if "middle distance" in q:
             xs = sorted((int(n), name) for name, n in re.findall(r"(\w+) walked (\d+)", ctx))
             return w[8] if self.blind else xs[1][1]
-        if "piece wins" in q:
+        if "piece wins" in q or "piece loses" in q:
             if self.blind:
                 return w[0 if "lighter" in ctx else 5]
             xs = sorted((int(n), name) for name, n in re.findall(r"(\w+) weighs (\d+)", ctx))
-            return xs[int("heavier" in ctx)][1]
+            return xs[int("heavier" in ctx) ^ int("loses" in q)][1]
         if "piece means go" in q:
             if self.blind:
                 return w[0 if "exchange" in ctx else 3]
@@ -263,6 +264,25 @@ class Omission(Control):
         self.operation = operation
 
     def solve(self, q, ctx, w, facts):
+        if self.operation == "goal_rank" and "tag" in q.split():
+            trait = next(row[2] for row in facts if row[0] == "Use")
+            kind = next(row[1] for row in facts if row[0] == "A" and row[-1] == trait)
+            return next(row[0] for row in facts if row[1:3] == ["is", "a"] and row[3] == kind)
+        if self.operation == "room_rank" and "carries the key" in q:
+            key = next(row[0] for row in facts if row[1] == "opens")
+            return next(row[0] for row in facts if row[1] == "carries" and row[-1] == key)
+        if self.operation == "bin_rank" and "is in bin" in q:
+            case = next(row[1] for row in facts if row[0] == "Case")
+            return next(row[0] for row in facts if row[-1] == case)
+        if self.operation == "anchor_rank" and "end tag" in q:
+            down = "ranks below" in q
+            endpoints = {r[-1 if down else 0] for r in facts} - {r[0 if down else -1] for r in facts}
+            return next(r[-1 if down else 0] for r in facts if r[-1 if down else 0] in endpoints)
+        if self.operation == "site_rank" and "same role as" in q:
+            # Read the two roles, but always choose the same target site.
+            source = q.split()[-1].rstrip("?")
+            place = next(row[-1] for row in facts if row[-1] != source)
+            q = re.sub(r"at (east|west|north) who", f"at {place} who", q)
         if self.operation == "distance" and "walked farther" in q:
             if "Reports" in ctx or not re.search(r"\d", ctx):
                 return "unknown"
@@ -295,6 +315,17 @@ class PublicReader:
 
     def respond(self, prompt, manager, read):
         self.view = (prompt, tuple(h.record.text for h in read.hits))
+        self.packed = ()
+        if read.hits:
+            batch = manager.pack(read)
+            mask = batch.chunk_tok_valid
+            ids = batch.unique_ep_ids.flatten()[batch.chunk_tok_flat_idx][mask].tolist()
+            origins = batch.origins[mask].tolist()
+            assert ids == [v for h in read.hits for v in h.ids]
+            assert origins == [
+                [0, h.row, h.record.offset + j, h.record.version] for h in read.hits for j in range(len(h.ids))
+            ]
+            self.packed = (tuple(ids), tuple(map(tuple, origins)), tuple(h.origins for h in read.hits))
         words = re.findall(r"[a-z]+|[0-9]+", (" ".join(self.view[1]) or prompt.split("Give one answer.")[0]).lower())
         self.guesses = dict(
             shortcut=self.short.respond(prompt, manager, read)[0],
@@ -320,6 +351,9 @@ def cell(tok, n, i, d):
     if targeted:
         models += ("reduced",)
     omitted = {2: ("direct_rank", "alias_rank")[:d], 3: ("distance",) if d == 2 else (), 7: ("count",)}.get(i, ())
+    omitted += {6: ("anchor_rank",), 8: ("goal_rank",), 9: ("room_rank",), 10: ("site_rank",), 11: ("bin_rank",)}.get(
+        i, ()
+    )
     reader.omissions = {name: Omission(tok, name) for name in omitted}
     models += omitted
     pair = {name: {style: [0, n] for style in ("names", "wording")} for name in models}
@@ -331,6 +365,9 @@ def cell(tok, n, i, d):
             views = set()
             rankings = {}
             answerability = {}
+            fixed = {}
+            without_query = {}
+            without_evidence = {}
             for raw in probes:
                 p = variant(raw, alt, d)
                 answerability.setdefault(p.request.query, set()).add(p.expected)
@@ -338,6 +375,13 @@ def cell(tok, n, i, d):
                 counts["max_length"] = max(counts["max_length"], length)
                 assert length <= 1024
                 row, _ = trial(reader, p, calls=4, rank=False)
+                without_query.setdefault((p.request.context, reader.packed), set()).add(p.expected)
+                without_evidence.setdefault(p.request.query, set()).add(p.expected)
+                if p.family in ("goal_use", "bridge", "containment"):
+                    assert p.condition == "supplied" and row["search_calls"] == 0
+                    assert len(reader.packed[2]) == len(p.request.book.records)
+                    key = (p.family, p.variant.rsplit("_", 1)[0])
+                    fixed.setdefault(key, []).append((reader.packed, p))
                 assert reader.view not in views, (i, d, j, p.family, "duplicate")
                 views.add(reader.view)
                 if p.family.startswith("binding_") or p.family == "alias_cycle" or p.variant.startswith("alias"):
@@ -355,6 +399,24 @@ def cell(tok, n, i, d):
                         complete.discard(name)
                     else:
                         counts[name + "_correct"] += 1
+            for (kind, _), ((ev, a), (other, b)) in fixed.items():
+                assert ev == other and a.request.context == b.request.context and a.expected != b.expected
+                assert a.request.query != b.request.query and a.supports[0].isdisjoint(b.supports[0])
+                assert a.supports[0] | b.supports[0] == {r.uid for r in a.request.book.records}
+                counts[kind + "_packed_pairs"] += 1
+            assert len(fixed) == (4 if i in (8, 9, 11) else 0)
+            assert any(len(v) > 1 for v in without_query.values()), (i, d, j, "unchanged answers")
+            counts["query_required"] += 1
+            if i == 12:
+                # Test identifiability separately at the prescribed dose. Do not count twins as fresh families.
+                for twin in acquisition(g, (j + address) % 4, j, change_unseen=True):
+                    if int(twin.variant) == (8, 4, 2)[d]:
+                        p = variant(twin, alt, d)
+                        assert trial(Control(tok, False), p, calls=4, rank=False)[0]["correct"]
+                        without_evidence[p.request.query].add(p.expected)
+                        counts["dose_twins"] += 1
+            assert any(len(v) > 1 for v in without_evidence.values()), (i, d, j, "question-only")
+            counts["evidence_required"] += 1
             for values in answerability.values():
                 if "unknown" in values:
                     assert len(values) > 1, (i, d, "unmatched unknown")

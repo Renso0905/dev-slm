@@ -360,9 +360,10 @@ def scene(w, tok, *, edit="", validation=False):
             observe("action", lead, output[state[j]], paths[j], j)
             if s == 8 and not basic or d:
                 push(f"The goal changed to {output[goal ^ 1]}. The same indicator still showed {output[state[j]]}.")
-                if d == 2:
+                if s == 8 or d == 2:
                     result = "rang" if state[j] != goal else "stayed silent"
-                    push(f"A chime marked a match with the new goal. It {result}.")
+                    if not push(f"A chime marked a match with the new goal. It {result}."):
+                        raise ValueError("Missing goal consequence")
             if not j:
                 push(f"{marker} put the first tag away. The second {noun} had its own installation and its own table.")
                 push(aside(1))

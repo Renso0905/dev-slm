@@ -24,6 +24,8 @@ MEM = [1952, 5130, 12208, 15870, 17091]
 REVIEWS = sorted({*ENDS, *range(100, 3053, 100)})
 SAVES = sorted({0, 31, *REVIEWS})
 BUCKETS = "emerging maintenance transfer difficult stretch".split()
+RETENTION_N = 1024
+SCREEN_N = 64
 DEFAULT = Path("configs/unified_2m_pilot.json")
 
 
@@ -182,6 +184,32 @@ def checked(pair):
     return count(*pair)
 
 
+def flagged(base, now):
+    # Compare integer ratios. Exactly five percentage points is acceptable.
+    a, n = base
+    b, m = now
+    return 20 * (a * m - b * n) > n * m
+
+
+def retention_total(base, result):
+    """Keep both stages auditable. Partial or missing required stages are provisional."""
+    if result is None or base.get("families") != RETENTION_N:
+        return checked(result)
+    if not isinstance(result, dict) or set(result) - {"screen", "extra"}:
+        raise ValueError("Expected staged retention data")
+    screen = checked(result.get("screen"))
+    if screen["families"] != SCREEN_N:
+        return checked(None)
+    if not flagged([base["complete"], RETENTION_N], result["screen"]):
+        if "extra" in result:
+            raise ValueError("Unexpected retention expansion")
+        return screen
+    extra = checked(result.get("extra"))
+    if extra["families"] != RETENTION_N - SCREEN_N:
+        return checked(None)
+    return count(screen["complete"] + extra["complete"], RETENTION_N)
+
+
 def apply_review(s, summary, snapshot):
     """Validate all feedback before committing any change. Only aggregate pairs cross this boundary."""
     t = ticket(s, snapshot)
@@ -193,7 +221,7 @@ def apply_review(s, summary, snapshot):
         raise ValueError("Unexpected retention probe")
     drops = []
     for tag, b in required.items():
-        now = checked(summary["retention"].get(tag))
+        now = retention_total(b["score"], summary["retention"].get(tag))
         if now["families"] >= 64:
             drops.append(round(100 * (b["score"]["rate"] - now["rate"]), 8))
     drop = max(drops, default=0) if len(drops) == len(required) else None
@@ -234,7 +262,7 @@ def apply_review(s, summary, snapshot):
                         # make the next review less useful than a previous miss.
                         k["passes"] = 1
                         reason = "prerequisite_practice"
-                    elif base["families"] >= 64:
+                    elif base["families"] >= 64 or any(b["difficulty"] == d for b in k["baselines"]):
                         if not any(b["difficulty"] == d for b in k["baselines"]):
                             k["baselines"].append(dict(difficulty=d, review=t["review_id"], score=base))
                         k.update(difficulty=min(2, d + 1), passes=0, capped=d >= 1)

@@ -22,7 +22,7 @@ from dev_slm.eval.development_review import cases, review
 from dev_slm.eval.generalization import _fingerprint, audit, parse_action, trial
 from dev_slm.eval.library_reader import LibraryReader
 from dev_slm.eval.transfer_metrics import summarize
-from dev_slm.eval.world_probes import controls, primary
+from dev_slm.eval.world_probes import controls, goal_use, primary
 from dev_slm.tokenizer import CONTROL_TOKENS, DevelopmentalTokenizer
 from dev_slm.train.development import (
     DEFAULT,
@@ -270,7 +270,7 @@ def frozen(tok, model, out):
         gen = WorldGenerator(1701)
         for domain in range(4):
             w = gen.world(domain, 0)
-            for p in [*primary(w), *list(controls(w))[:5]]:
+            for p in [*primary(w), *goal_use(w), *list(controls(w))[:5]]:
                 r, _ = trial(reader, p, calls=4, rank=True)
                 rows.append(dict(r, domain=w.domain.noun, world=0))
         report = summarize(rows, seed=1701, draws=10000)
@@ -397,7 +397,9 @@ def dashboard_check(out):
 
 
 def forecast(tok, measured):
+    from dev_slm.eval.development_review import needs_baseline
     from dev_slm.eval.world_probes import probes
+    from dev_slm.train.development import RETENTION_N, SCREEN_N
 
     gen = WorldGenerator(1701)
     sizes = [[len(list(cases(gen, 0, 0, i, d, tok))) for d in range(3)] for i in range(13)]
@@ -418,8 +420,8 @@ def forecast(tok, measured):
             if i in selected(u):
                 n = 64 * sizes[i][k["difficulty"]]
                 fresh += 2 * n
-                if k["passes"]:
-                    baseline += n
+                if needs_baseline(state, i):
+                    baseline += n * (RETENTION_N // SCREEN_N)
                 results[SKILLS[i]] = dict(families=64, names=[64, 64], wording=[64, 64], baseline=[64, 64])
         apply_review(state, dict(**ticket(state, "fixture"), results=results, retention=retention), "fixture")
     return dict(
@@ -432,12 +434,14 @@ def forecast(tok, measured):
             fresh=fresh,
             baseline=baseline,
             retention=retained,
+            max_extra=retained * (RETENTION_N // SCREEN_N - 1),
             total=fresh + baseline + retained,
             cpu_hours=(fresh + baseline + retained + phase_trials) * measured / 3600,
         ),
         cpu_hours=(trials + phase_trials) * measured / 3600,
         trial_seconds=measured,
-        assumptions="64 families and two forms. Initial and all-pass scenarios use one measured mean. "
+        assumptions="64 fresh families in two forms, 1024 for baseline, 64 for each unflagged retest. "
+        "Initial and all-pass scenarios use one measured mean. "
         "Candidate ranking cost and ordinary validation may differ from this estimate.",
     )
 
@@ -620,7 +624,10 @@ def run(root, out, config, index=None, approval_sha256=None):
 
     def generator():
         result = audit(tok, 1701, 128)
-        require(not result["shortcut_alarm"] and result["support_present"] == 2048, "Generator quarantine")
+        require(
+            not result["shortcut_alarm"] and result["support_present"] == result["fixed_goal_pairs"] == 2048,
+            "Generator quarantine",
+        )
         return result
 
     generator_ok = check("generator", generator, tok)

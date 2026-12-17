@@ -14,12 +14,13 @@ from dev_slm.eval.world_probes import (
     acquisition,
     bindings,
     functions,
+    goal_use,
     primary,
     relations,
     structural_transfer,
 )
 from dev_slm.memory.library import Record
-from dev_slm.train.development import SKILLS, seed, selected, ticket
+from dev_slm.train.development import DEPS, RETENTION_N, SCREEN_N, SKILLS, flagged, seed, selected, ticket
 
 
 def cases(g, domain, index, i, d, tok):
@@ -167,12 +168,17 @@ def cases(g, domain, index, i, d, tok):
             check_name(name)
             if len(tok.encode(name)) != length:
                 raise ValueError("Wrong symbol length")
-        for j, name in enumerate(names):
-            text = f'The {a} code reads "{names[0]}". The {b} code reads "{names[1]}".'
-            text += " We waited for the next turn." * (1 + min(d, 8))
-            yield Probe(
-                "symbols", str(j), Request(blank, f"Repeat the code for {w.names[j]} exactly.", text), names, name
-            )
+        for flip in (0, 1):
+            text = f'The {a} code reads "{names[flip]}". The {b} code reads "{names[1 - flip]}".'
+            text += " We waited for the next turn." * (1 + d)
+            for j, owner in enumerate(w.names):
+                yield Probe(
+                    "symbols",
+                    f"{flip}_{j}",
+                    Request(blank, f"Repeat the code for {owner} exactly.", text),
+                    names,
+                    names[flip ^ j],
+                )
     elif i == 1:
         for p in bindings(g, domain, index):
             if p.family == ("binding_5" if d else "binding_2"):
@@ -184,23 +190,23 @@ def cases(g, domain, index, i, d, tok):
     elif i == 2:
         # Matched question and answer inventories with both assignments.
         attributes = rng.sample(["striped", "plain"], 2)
-        ask = rng.randrange(2)
         for swap in (0, 1):
             context = " ".join(f"The {x} stone is called {w.names[j ^ swap]}." for j, x in enumerate(attributes))
-            yield Probe(
-                "naming",
-                f"forward{swap}",
-                Request(blank, f"Name the {attributes[ask]} stone.", context),
-                w.names,
-                w.names[ask ^ swap],
-            )
-            yield Probe(
-                "naming",
-                f"reverse{swap}",
-                Request(blank, f"Is {w.names[ask]} striped or plain?", context),
-                ("striped", "plain"),
-                attributes[ask ^ swap],
-            )
+            for ask in (0, 1):
+                yield Probe(
+                    "naming",
+                    f"forward{swap}_{ask}",
+                    Request(blank, f"Name the {attributes[ask]} stone.", context),
+                    w.names,
+                    w.names[ask ^ swap],
+                )
+                yield Probe(
+                    "naming",
+                    f"reverse{swap}_{ask}",
+                    Request(blank, f"Is {w.names[ask]} striped or plain?", context),
+                    ("striped", "plain"),
+                    attributes[ask ^ swap],
+                )
     elif i in (3, 4):
         values = sorted(rng.sample(range(2, 20), 2))
         for flip in (0, 1):
@@ -225,6 +231,13 @@ def cases(g, domain, index, i, d, tok):
                         w.names,
                         w.names[j ^ flip],
                     )
+                    yield Probe(
+                        "arbitrary",
+                        f"loses{cue}{flip}",
+                        Request(blank, "Which piece loses?", text),
+                        w.names,
+                        w.names[1 ^ j ^ flip],
+                    )
     elif i in (5, 6, 9):
         for p in relations(g, domain, index):
             if (
@@ -235,26 +248,42 @@ def cases(g, domain, index, i, d, tok):
                 or i == 9
                 and p.family in ("bridge", "alias_cycle")[: 1 + d]
             ):
-                yield p
+                # Keep operational search in the phase battery. Remove ranking from
+                # mastery when it could identify the requested branch or target.
+                yield replace(p, condition="supplied") if p.family.startswith(("links_", "inverse_", "bridge")) else p
         if i == 9 and d == 2:
-            records = tuple(
-                Record("log", "mark", "episodic", f"{a} carries {value}.", "diary", version=j)
-                for j, value in enumerate((c, e), 1)
-            )
-            req = Request(
-                Book(w.scope, records),
-                f"What does {a} carry now?",
-                f"{a} carried {c} yesterday. " + "Time passed. " * 8,
-            )
-            yield Probe("revision", "delay", req, (c, e), e, (frozenset({"log/mark@2"}),))
+            old, spare = g.names(domain, index, 6)[4:]
+            for swap in (0, 1):
+                records = tuple(
+                    Record("log", str(j), "episodic", f"{who} carries {value}.", "diary", version=v)
+                    for j, who in enumerate(w.names)
+                    for v, value in enumerate(((old, spare)[j], (c, e)[j ^ swap]), 1)
+                )
+                for j, who in enumerate(w.names):
+                    req = Request(
+                        Book(w.scope, records),
+                        f"Of {a} and {b}, what does {who} carry now?",
+                        f"{a} carried {old} yesterday. {b} carried {spare}." + " Time passed." * 8,
+                    )
+                    yield Probe(
+                        "revision",
+                        f"delay{swap}_{j}",
+                        req,
+                        (c, e, old, spare),
+                        (c, e)[j ^ swap],
+                        (frozenset({f"log/{j}@2"}),),
+                    )
     elif i == 7:
         yield from (
-            p for p in functions(g, domain, index) if p.family in ("function", "indeterminate", "magnitude")[: 1 + d]
+            replace(p, condition="supplied")
+            for p in functions(g, domain, index)
+            if p.family in ("function", "indeterminate", "magnitude")[: 1 + d]
         )
     elif i == 8:
         # Preserve the four original interventions. Extend with the missing
         # joint change, then alter the rule rather than replaying duplicates.
         yield from primary(w)
+        yield from goal_use(w)
         if d:
             changed = w.change("binding").change("goal")
             yield replace(next(primary(changed)), variant="joint")
@@ -264,7 +293,9 @@ def cases(g, domain, index, i, d, tok):
                 yield replace(p, variant="manual_" + p.variant)
     elif i in (10, 11):
         families = ("analogy",) if i == 10 else ("perspective", "hierarchy", "containment")
-        yield from (p for p in structural_transfer(g, domain, index) if p.family in families)
+        yield from (
+            replace(p, condition="supplied") for p in structural_transfer(g, domain, index) if p.family in families
+        )
         if i == 11 and d:
             text = f'{a} said yesterday, "I am at {c}." Today {a} told {b}, "I am now at {e}."'
             for day, room in (("yesterday", c), ("today", e)):
@@ -343,6 +374,24 @@ def measure(reader, address, i, d, n, paired=True):
     )
 
 
+def retest(base, sample):
+    """Expand a flagged screen with disjoint development families, retaining all results."""
+    screen = sample(SCREEN_N, "screen")
+    data = {"screen": screen}
+    if flagged(base, screen):
+        data["extra"] = sample(RETENTION_N - SCREEN_N, "extra")
+    return data
+
+
+def needs_baseline(state, i):
+    k = state["skills"][i]
+    return (
+        k["passes"]
+        and all(state["skills"][j]["difficulty"] for j in DEPS[i])
+        and not any(b["difficulty"] == k["difficulty"] for b in k["baselines"])
+    )
+
+
 @torch.inference_mode()
 def review(model, tok, state, *, n=64):
     snapshot = _fingerprint(model)
@@ -355,17 +404,24 @@ def review(model, tok, state, *, n=64):
         results, retention = {}, {}
         for i, k in enumerate(state["skills"]):
 
-            def separate(d, i=i):
-                return measure(reader, seed(t["seed"], i, d, "retention"), i, d, n, False)["names"]
+            def separate(d, size, stream, i=i):
+                address = seed(t["seed"], i, d, "retention", stream)
+                return measure(reader, address, i, d, size, False)["names"]
 
             for b in k["baselines"]:
                 d = b["difficulty"]
-                retention[f"{i}/{d}"] = separate(d)
+                score = b["score"]
+                if score["families"] != RETENTION_N:
+                    raise ValueError("Uncalibrated live baseline")
+                retention[f"{i}/{d}"] = retest(
+                    [score["complete"], RETENTION_N],
+                    lambda size, stream, d=d, separate=separate: separate(d, size, stream),
+                )
             if i in selected(state["update"]):
                 d = k["difficulty"]
                 r = measure(reader, seed(t["seed"], i, "fresh"), i, d, n)
-                if k["passes"]:
-                    r["baseline"] = separate(d)
+                if needs_baseline(state, i) and n >= 64 and r["names"][0] >= 0.8 * n and r["wording"][0] >= 0.7 * n:
+                    r["baseline"] = separate(d, RETENTION_N, "baseline")
                 results[SKILLS[i]] = r
         return dict(**t, results=results, retention=retention)
     finally:

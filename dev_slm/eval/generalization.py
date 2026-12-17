@@ -16,7 +16,7 @@ from dev_slm.data.worlds import DOMAINS, VERSION, WorldGenerator
 from dev_slm.eval.library_reader import LibraryReader
 from dev_slm.eval.torch_backend import load_checkpoint_model
 from dev_slm.eval.transfer_metrics import SHORTCUTS, summarize
-from dev_slm.eval.world_probes import UNKNOWN, Probe, primary, probes
+from dev_slm.eval.world_probes import UNKNOWN, Probe, goal_use, primary, probes
 from dev_slm.memory.library import MemoryManager, Read, digest
 from dev_slm.memory.store import extract_index_terms
 from dev_slm.model.initialize import TIER
@@ -105,7 +105,7 @@ def trial(reader, p: Probe, *, calls: int, rank: bool):
             rank_correct=(ranked == p.expected if rank and p.expected != UNKNOWN else None),
             support_at_decision=any(s <= ids for s in p.supports),
             support_ever=any(s <= ever for s in p.supports),
-            shortcuts=shortcuts(p, read) if p.family == "primary" else {},
+            shortcuts=shortcuts(p, read) if p.family in ("primary", "goal_use") else {},
             search_calls=len(read.searches),
             source_ids=sum(s["tokens"] for s in read.searches) or read.tokens,
             index_seconds=build,
@@ -128,8 +128,12 @@ def trial(reader, p: Probe, *, calls: int, rank: bool):
 
 
 def _fingerprint(model):
+    return tensor_digest(model.state_dict())
+
+
+def tensor_digest(tensors):
     state = hashlib.sha256()
-    for name, tensor in model.state_dict().items():
+    for name, tensor in tensors.items():
         state.update(name.encode())
         state.update(tensor.detach().cpu().contiguous().numpy().tobytes())
     return state.hexdigest()
@@ -140,7 +144,7 @@ def audit(tokenizer, seed, worlds=128):
     gen = WorldGenerator(seed)
     counts = dict.fromkeys(SHORTCUTS, 0)
     domains = {}
-    complete = largest = 0
+    complete = largest = paired = 0
     for domain, spec in enumerate(DOMAINS["development"]):
         sides = [0, 0]
         for index in range(worlds):
@@ -160,6 +164,38 @@ def audit(tokenizer, seed, worlds=128):
                     largest = max(largest, size)
                     complete += int(any(path <= read.visible for path in p.supports))
                     results.append(shortcuts(p, read))
+            # Supplied evidence must not act as a query-dependent selector.
+            checks = list(goal_use(w))
+            for a, b in zip(checks[::2], checks[1::2], strict=True):
+                views = []
+                for p in (a, b):
+                    with MemoryManager(tokenizer) as manager:
+                        read = _select(manager, p, 4)
+                        if (
+                            read.searches
+                            or read.visible != {r.uid for r in p.request.book.records}
+                            or not any(path <= read.visible for path in p.supports)
+                        ):
+                            raise ValueError("Incomplete goal control")
+                        packed = manager.pack(read)
+                        mask = packed.chunk_tok_valid
+                        ids = packed.unique_ep_ids.flatten()[packed.chunk_tok_flat_idx][mask].tolist()
+                        origins = packed.origins[mask].tolist()
+                        if ids != [x for h in read.hits for x in h.ids] or origins != [
+                            [0, h.row, h.record.offset + j, h.record.version]
+                            for h in read.hits
+                            for j in range(len(h.ids))
+                        ]:
+                            raise ValueError("Packed evidence drift")
+                        views.append((ids, origins, [h.origins for h in read.hits]))
+                if (
+                    views[0] != views[1]
+                    or a.expected == b.expected
+                    or a.request.query == b.request.query
+                    or not a.supports[0].isdisjoint(b.supports[0])
+                ):
+                    raise ValueError("Unmatched goal switch")
+                paired += 1
             for key in counts:
                 counts[key] += int(all(result[key] for result in results))
         domains[spec.noun] = sides
@@ -171,6 +207,7 @@ def audit(tokenizer, seed, worlds=128):
         seed=seed,
         original_sides=domains,
         support_present=complete,
+        fixed_goal_pairs=paired,
         largest_book_ids=largest,
         shortcut_complete=counts,
         shortcut_alarm=max(counts.values()) / total >= 0.2,
@@ -185,6 +222,9 @@ def protocol():
     }
     return dict(
         version=VERSION,
+        metric_version="5h.1",
+        primary="joint normal four and supplied eight, with separate operational rates",
+        retention="fresh 1024 baseline, 64 screen, expand to 1024 above five percentage points",
         code=code,
         tokenizer_sha256=TOKENIZER_SHA256,
         seed_rule="sha256(canonical plan bytes + checkpoint sha256 hex), first 64 bits",
@@ -303,6 +343,9 @@ def main(argv=None):
     report["protocol"] = dict(
         split=generator.split,
         version=VERSION,
+        metric_version="5h.1",
+        primary="joint normal four and supplied eight, with separate operational rates",
+        retention="fresh 1024 baseline, 64 screen, expand to 1024 above five percentage points",
         seed=seed,
         checkpoint_sha256=ckpt_hash,
         tokenizer_sha256=tok_hash,

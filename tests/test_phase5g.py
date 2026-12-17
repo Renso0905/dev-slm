@@ -165,9 +165,30 @@ def test_live_schedule_and_active_slots(tmp_path):
     s = initial()
     for _ in range(31):
         advance_plan(s, "none")
-        telemetry.commit(tmp_path, s, "live", dict(physical=32768))
+        from dev_slm.train.development import SOURCES
+
+        u = s["update"]
+        targets = {k: 100 * u for k in SOURCES}
+        counters = dict(
+            update=u,
+            controller=telemetry.controller_digest(s),
+            slots={},
+            revision="fixture",
+            scored=[900 * u] * 4,
+            by_source=targets,
+            weights=rt._fingerprint(model),
+        )
+        metrics = dict(physical=32768)
+        if u in (25, 31):
+            metrics.update(dict.fromkeys(telemetry.HEADS, 900 * u))
+            metrics.update({"targets_" + k: v for k, v in targets.items()})
+        if u == 31:
+            counters["best"] = 7.5
+            metrics.update(vocabulary_loss=7.5, validation_targets=50, relative_change_pct=0)
+        telemetry.commit(
+            tmp_path, s, "live", metrics, counters=counters, reductions=([900] * 4, dict.fromkeys(SOURCES, 100))
+        )
     opt.set_lr_multiplier(schedule.lr_multiplier(30))
-    counters = dict(update=31, controller=telemetry.controller_digest(s), slots={})
     rt.save(tmp_path, s, run, {}, "fixture", counters)
     assert rt.resume(tmp_path, run, {}, "fixture") == (s, counters)
 

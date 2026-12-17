@@ -275,6 +275,7 @@ def launch(args):
         return [(f.stat().st_size, f.stat().st_mtime_ns) for f in [directory / k for k in files]]
 
     pinned = stamp()
+    committed_counters = digest(counters)
 
     def guard(u):
         if (root / "STOP").exists() or (root / "failure.json").exists():
@@ -282,6 +283,7 @@ def launch(args):
         if (
             read_grant() != grant
             or revision() != rev
+            or digest(counters) != committed_counters
             or pinned != stamp()
             or sha(ck) != rt.INITIAL
             or sha(plan) != contract["plan"]
@@ -296,7 +298,7 @@ def launch(args):
         return True
 
     def execute(u):
-        nonlocal state, counters
+        nonlocal state, counters, committed_counters
         state, counters = rt.advance(
             runtime,
             state,
@@ -309,6 +311,7 @@ def launch(args):
             size=args.size,
             authorization=f"authorize:{config.identity}:{digest(identity)}:{u}",
         )
+        committed_counters = digest(counters)
         if u == 3052:
             export_ema(
                 root / "evaluation-ema.pt", runtime[0], runtime[2], state, identity, contract["plan"], receipt=grant

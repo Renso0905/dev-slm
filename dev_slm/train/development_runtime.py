@@ -12,7 +12,7 @@ import numpy as np
 import torch
 
 from dev_slm.data.development_sources import TOKENIZER, sha
-from dev_slm.eval.generalization import _fingerprint
+from dev_slm.eval.generalization import _fingerprint, tensor_digest
 from dev_slm.train.development import (
     ENDS,
     REVIEWS,
@@ -88,6 +88,41 @@ def random_states():
     )
 
 
+def check_snapshot(data):
+    from dev_slm.train.development import SOURCES
+    from dev_slm.train.telemetry import HEADS
+
+    c = data["counters"]
+    proof = data["evidence"]
+    actual = tensor_digest(data["model"])
+    if actual != data["model_hash"] or c.get("weights", actual) != actual:
+        raise ValueError("Named tensor fingerprint drift")
+    if data["manifest"].get("approval") and not {"weights", "contract", "revision", "update"} <= c.keys():
+        raise ValueError("Incomplete live identity")
+    if "contract" in c and (c.get("revision") != data["revision"] or c.get("weights") != actual):
+        raise ValueError("Missing live identity")
+    if not data["cursor"]["update"]:
+        if ("weights" in c and actual != TENSORS) or set(c) - {"update", "weights", "revision", "contract"}:
+            raise ValueError("Invalid initial counters")
+        return
+    if proof["mode"] != "live":
+        if "contract" in c or "approval" in data["manifest"]:
+            raise ValueError("Missing live journal")
+        return
+    totals = proof["totals"]
+    if (
+        digest(c) != proof["counters"]
+        or c.get("weights") != actual
+        or c.get("revision") != data["revision"]
+        or c.get("update") != data["cursor"]["update"]
+        or c.get("scored") != [totals[k] for k in HEADS]
+        or c.get("by_source") != {k: totals["targets_" + k] for k in SOURCES}
+        or ("best" in c) != ("best" in totals)
+        or c.get("best") != totals.get("best")
+    ):
+        raise ValueError("Checkpoint differs from committed counters or validation history")
+
+
 def save(root, state, runtime, manifest, revision, counters, *, authorized_stop=False):
     u = state["update"]
     if counters.get("update", u) != u:
@@ -133,6 +168,7 @@ def save(root, state, runtime, manifest, revision, counters, *, authorized_stop=
         counters=counters,
         model_hash=_fingerprint(model),
     )
+    check_snapshot(data)
     root.mkdir(parents=True, exist_ok=True)
     # An immutable object and a single atomic pointer keep the previous commit readable on interruption.
     tmp = root / "pending.tmp"
@@ -140,6 +176,15 @@ def save(root, state, runtime, manifest, revision, counters, *, authorized_stop=
         torch.save(data, f)
         f.flush()
         os.fsync(f.fileno())
+    staged = torch.load(tmp, map_location="cpu", weights_only=False)
+    if (
+        staged["evidence"] != proof
+        or staged["model_hash"] != data["model_hash"]
+        or staged["cursor"] != cursor
+        or digest(staged["counters"]) != digest(counters)
+    ):
+        raise ValueError("Staged checkpoint drift")
+    check_snapshot(staged)
     checksum = sha(tmp)
     target = root / (checksum + ".pt")
     tmp.replace(target)
@@ -193,6 +238,7 @@ def resume(root, runtime, manifest, revision):
         raise ValueError("Uncommitted recovery state")
     if optimizer_slots(data["optimizer"]) != pointer.get("slots"):
         raise ValueError("Optimizer history differs from committed pointer")
+    check_snapshot(data)
     model.core.unmerge_entry_lora()
     model.load_state_dict(data["model"])
     if _fingerprint(model) != data["model_hash"]:
@@ -391,10 +437,8 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
                 w["memory"] and w["skill"] in (7, 8) and w["links"] == depth and w["retrieval"] % 17 != 0
                 for w in plan["windows"]
             )
-        counts["by_source"] = {
-            key: counters.get("by_source", {}).get(key, 0) + sum(m["by_source"].get(key, 0) for m in metrics)
-            for key in SOURCES
-        }
+        sources = {key: sum(m["by_source"].get(key, 0) for m in metrics) for key in SOURCES}
+        counts["by_source"] = {k: counters.get("by_source", {}).get(k, 0) + v for k, v in sources.items()}
         counts["by_channel"] = {k: v for k, v in counts.items() if k.startswith("events_")}
         counts["clipped"] = counters.get("clipped", 0) + int(norm.item() > Pilot().clip)
         details = {}
@@ -469,7 +513,15 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
 
             report = battery(model, tok, plan["review_seed"])
             details.update(score_metrics(report))
-        commit(root, new, "live", details, battery=report if u in ENDS else None)
+        commit(
+            root,
+            new,
+            "live",
+            details,
+            battery=report if u in ENDS else None,
+            counters=counts,
+            reductions=(scores, sources),
+        )
         if plan["save"]:
             save(root, new, runtime, manifest, revision, counts)
         return new, counts

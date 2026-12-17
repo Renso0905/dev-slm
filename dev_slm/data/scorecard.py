@@ -1,4 +1,4 @@
-"""Reconcile workshop-6 exposures with workshop-7, with no evaluation or training dispatch."""
+"""Reconcile workshop-7 exposures with workshop-8, with no evaluation or training dispatch."""
 
 import argparse
 import json

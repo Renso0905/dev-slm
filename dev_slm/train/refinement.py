@@ -134,7 +134,7 @@ def summarize(index, proof, parent):
         or simulations["stalled"]["exposure"].get("recovery_0_0", 0) < 64
         or any(level != 2 for level in simulations["pass"]["levels"])
     ):
-        raise ValueError("Incomplete Phase 5G proof")
+        raise ValueError("Incomplete Phase 5H proof")
     for key, pair in mastery["controls"].items():
         skill, level = key.split("/")
         i, d = SKILLS.index(skill), int(level)
@@ -142,6 +142,21 @@ def summarize(index, proof, parent):
         if i in (6, 7, 11) or (i == 9 and d > 0) or (i == 3 and d == 2):
             expected.add("reduced")
         omitted = {2: ("direct_rank", "alias_rank")[:d], 3: ("distance",) if d == 2 else (), 7: ("count",)}.get(i, ())
+        omitted += {
+            6: ("anchor_rank",),
+            8: ("goal_rank",),
+            9: ("room_rank",),
+            10: ("site_rank",),
+            11: ("bin_rank",),
+        }.get(i, ())
+        coverage_counts = pair["evidence"]["coverage"]
+        if (
+            coverage_counts["query_required"] != 128
+            or coverage_counts["evidence_required"] != 128
+            or i in (8, 9, 11)
+            and coverage_counts[{8: "goal_use", 9: "bridge", 11: "containment"}[i] + "_packed_pairs"] != 512
+        ):
+            raise ValueError("Missing matched evidence or query contrasts")
         expected.update(omitted)
         for style in ("names", "wording"):
             if (
@@ -152,9 +167,20 @@ def summarize(index, proof, parent):
                 or any(r["coverage"].get("unparsed", 0) for r in pair.values())
             ):
                 raise ValueError("Mastery control regression")
+    diagnostic = read(proof / "goal_use.json")
+    calibration = read(proof / "calibration.json")
+    if (
+        diagnostic["release"] != m
+        or diagnostic["reference"]["joint"] != 512
+        or diagnostic["omitted"]["joint"]
+        or diagnostic["reference"]["supported"] != 6144
+        or calibration["baseline"] != 1024
+        or calibration["screen"] != 64
+    ):
+        raise ValueError("Missing 5H diagnostics")
     artifacts = {p.relative_to(proof).as_posix(): sha(p) for p in proof.rglob("*.json") if p.name != "decision.json"}
     return dict(
-        schema="phase5g-evidence-v1",
+        schema="phase5h-evidence-v1",
         pins=pins,
         parent=PARENT,
         implementation=checks["code"]["evidence"]["revision"],
@@ -166,6 +192,8 @@ def summarize(index, proof, parent):
         exposure=t,
         teaching=teaching,
         controls=mastery["controls"],
+        goal_use=diagnostic,
+        calibration=calibration,
         language=reports["scorecard"]["language"],
         heuristics=h,
         adaptive_types=matrix["sampled_types"],

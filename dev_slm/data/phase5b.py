@@ -1,4 +1,4 @@
-"""Phase 5G local candidate build. No training or confirmation dispatch."""
+"""Phase 5H local candidate build. No training or confirmation dispatch."""
 
 import argparse
 import hashlib
@@ -30,13 +30,13 @@ from dev_slm.train.development import (
     ticket,
 )
 
-PARENT = "e036c31c878f3a9ee4677375f9a581139c31bb3b5a8630ab4d47565752d04049"
+PARENT = "27875d145cc1ac72949bc9306d6f2627246a95ab19e2acb9b8003df493468986"
 
 
 def reuse(old, out):
     manifest = old / "manifest.json"
     if sha(manifest) != PARENT:
-        raise ValueError("Incorrect Phase 5F parent")
+        raise ValueError("Incorrect Phase 5G parent")
     original = json.loads(manifest.read_bytes())
     out.mkdir(parents=True, exist_ok=False)
     for rel, expected in original["files"].items():
@@ -155,8 +155,11 @@ def twins(w, a, tok, packed):
         depth = a.structure["links"]
         for i in (0, 1):
             switched = scene(w, tok, edit=f"tab{i}")
-            if (switched.book != a.book or switched.events[i].answer == a.events[i].answer
-                    or switched.events[1-i].answer != a.events[1-i].answer):
+            if (
+                switched.book != a.book
+                or switched.events[i].answer == a.events[i].answer
+                or switched.events[1 - i].answer != a.events[1 - i].answer
+            ):
                 raise ValueError("Unnecessary tab or coupled stations")
             c["tab_edits"] = c.get("tab_edits", 0) + 1
             if len(a.events[i].support) != depth:

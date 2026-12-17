@@ -11,6 +11,7 @@ from pathlib import Path
 from dev_slm.train.development import (
     ENDS,
     REVIEWS,
+    SAVES,
     SCHEMA,
     SKILLS,
     SOURCES,
@@ -31,7 +32,8 @@ GROUPS = {
     "External memory": "enabled attempted hit empty irrelevant support_decision support_ever supplied retrieved "
     "given_support retrieval_gap_pp generate token_copy span_copy revisions stale_reads calls search_ms",
     "Generalization": "lock bell wheel boatman worst_domain paired_lower paired_upper first frequent lexical nearest "
-    "group free ranked expression_gap_pp appropriate_abstention false_abstention conflict invalid coverage "
+    "group operational_complete goal_complete free ranked "
+    "expression_gap_pp appropriate_abstention false_abstention conflict invalid coverage "
     "attempted_accuracy dose_0 dose_1 dose_2 dose_4 dose_8 dose_16",
     "Training health": "lr depth_2 depth_3 depth_4 depth_5 depth_6 depth_7 depth_8 loss mtp midpoint jepa infonce "
     "gradient_norm branch_residual working_gate steering router_generate router_token router_span gpu_mib "
@@ -81,7 +83,62 @@ def controller_digest(state):
     return digest({k: v for k, v in state.items() if k not in ("journal", "journal_cursor")})
 
 
-def commit(root, s, mode, metrics, *, battery=None):
+HEADS = ("ntp_targets", "mtp2_targets", "mtp3_targets", "mtp4_targets")
+
+
+def validate_reductions(scored, sources):
+    """Commit batch reductions separately from the mutable cumulative state."""
+    if set(sources) != set(SOURCES):
+        raise ValueError("Incomplete source counts")
+    values = [sources[k] for k in SOURCES]
+    if (
+        len(scored) != 4
+        or any(type(v) is not int or not 0 <= v <= 32768 for v in [*scored, *values])
+        or scored != sorted(scored, reverse=True)
+        or not scored[0]
+        or sum(values) != scored[0]
+    ):
+        raise ValueError("Invalid target reductions")
+    return values
+
+
+def ledger(counters, scored, sources):
+    return dict(heads=scored, sources=validate_reductions(scored, sources), counters=digest(counters))
+
+
+def _accumulate(totals, row):
+    u = row["update"]
+    m = row["metrics"]
+    entry = row.get("ledger")
+    if not entry:
+        raise ValueError("Missing committed reductions")
+    heads = entry["heads"]
+    sources = dict(zip(SOURCES, entry["sources"], strict=True))
+    validate_reductions(heads, sources)
+    for key, delta in zip(HEADS, heads, strict=True):
+        totals[key] += delta
+    for key, delta in sources.items():
+        totals["targets_" + key] += delta
+    for key, value in totals.items():
+        if key == "best":
+            continue
+        if u % 25 == 0 or u in SAVES or key in m:
+            if type(m.get(key)) is not int or m[key] != value:
+                raise ValueError("Cumulative telemetry drift")
+    fields = {"vocabulary_loss", "validation_targets", "relative_change_pct"}
+    if u in SAVES:
+        loss = number(m.get("vocabulary_loss"))
+        if not loss or loss <= 0 or type(m.get("validation_targets")) is not int or m["validation_targets"] <= 0:
+            raise ValueError("Missing or invalid validation loss")
+        best = min(loss, totals.get("best", loss))
+        if number(m.get("relative_change_pct")) != 100 * (loss / best - 1):
+            raise ValueError("Validation history drift")
+        totals["best"] = best
+    elif fields.intersection(m):
+        raise ValueError("Unscheduled validation loss")
+
+
+def commit(root, s, mode, metrics, *, battery=None, counters=None, reductions=None):
     """Exactly one append per committed cursor. Recovery truncates uncommitted tail first."""
     u = s["update"]
     if mode == "live" and (u in ENDS) != (battery is not None):
@@ -89,6 +146,10 @@ def commit(root, s, mode, metrics, *, battery=None):
     if mode == "live" and (s.get("journal_cursor", 0) != u - 1 or metrics.get("physical", 32768) != 32768):
         raise ValueError("Telemetry cursor or position drift")
     event = dict(schema=SCHEMA, mode=mode, update=u, metrics=metrics, controller=controller_digest(s))
+    if mode == "live":
+        if counters is None or reductions is None or counters.get("update") != u:
+            raise ValueError("Missing live counters")
+        event["ledger"] = ledger(counters, *reductions)
     artifacts = []
     if u in REVIEWS:
         event["skills"] = {}
@@ -137,6 +198,8 @@ def evidence(root, u):
     rows = _prefix(root, u)
     reviews = {}
     chain = ""
+    totals = dict.fromkeys((*HEADS, *("targets_" + k for k in SOURCES)), 0)
+    mode = None
     for i, line in enumerate(rows, 1):
         row = json.loads(line)
         if (
@@ -146,6 +209,11 @@ def evidence(root, u):
             or not line.endswith(b"\n")
         ):
             raise ValueError("Invalid committed event")
+        if mode is not None and mode != row["mode"]:
+            raise ValueError("Mixed telemetry modes")
+        mode = row["mode"]
+        if mode == "live":
+            _accumulate(totals, row)
         if row.get("metrics", {}).get("physical", 32768) != 32768:
             raise ValueError("Charged position drift")
         artifacts = []
@@ -164,7 +232,9 @@ def evidence(root, u):
         chain = _extend(chain, line, artifacts)
     return dict(
         controller=row["controller"] if u else controller_digest(initial()),
-        mode=row["mode"] if u else None,
+        mode=mode,
+        totals=totals if mode == "live" else None,
+        counters=row["ledger"]["counters"] if mode == "live" else None,
         chain=chain,
         events=hashlib.sha256(b"".join(rows)).hexdigest(),
         reviews=reviews,
@@ -391,6 +461,7 @@ def score_metrics(report):
         "complete_sets",
         {k: k for k in ("inverse_time", "inverse_rank", "inverse_space", "links_2", "links_3", "function")},
     )
+    rates("complete_sets", dict(primary="operational_complete", goal_use="goal_complete"))
     rates("both_correct", dict(binding="binding_pair", goal="goal_pair", order="invariance"))
     rates(
         "retrieval",

@@ -79,6 +79,21 @@ def primary(w: World):
         yield Probe("primary", variant, Request(v.book(), v.query), v.names, expected, (path,))
 
 
+GOAL_EDITS = ("base", "binding", "property_map", "rule")
+
+
+def goal_use(w: World):
+    """Each evidence link and the requested goal must matter with ranking removed."""
+    # A separate placement from the operational trials. Never sort by relevance.
+    base = replace(w, order=w.order[::-1])
+    for change in GOAL_EDITS:
+        book = base if change == "base" else replace(base, **{change: 1 - getattr(base, change)})
+        for j in (0, 1):
+            v = replace(book, goal=book.goal ^ j)
+            answer, path = solve(v)
+            yield Probe("goal_use", f"{change}_{j}", Request(v.book(), v.query), v.names, answer, (path,), "supplied")
+
+
 def controls(w: World):
     base = next(primary(w))
     book = base.request.book
@@ -178,6 +193,15 @@ def relations(g: WorldGenerator, domain: int, index: int):
                     answer,
                     _support(edges.index(edge)),
                 )
+            for cue, answer, edge in ((forward, d, (d, e)), (backward, f, (e, f))):
+                yield Probe(
+                    "inverse_" + frame,
+                    f"other{flip}_{cue}",
+                    Request(book, f"Which item {cue} {e}?"),
+                    (a, b, d, f),
+                    answer,
+                    _support(edges.index(edge)),
+                )
     # Equal-length disjoint paths. Rewire one layer while preserving every
     # subject/object count and both candidate endpoints in each paired book.
     nodes = list(g.names(domain, index, 8))
@@ -199,34 +223,37 @@ def relations(g: WorldGenerator, domain: int, index: int):
                         pairs.append(edge if inverse else edge[::-1])
                 edges = [pairs[i] for i in positions]
                 book = _records(w, [("episodic", f"{x} outranks {y}.") for x, y in edges])
-                used = [positions.index(2 * j + (anchor ^ (flip if j > cut else 0))) for j in range(depth)]
-                yield Probe(
-                    f"links_{depth}",
-                    f"{flip}_{relation}",
-                    Request(book, query),
-                    tuple(layers[-1]),
-                    layers[-1][anchor ^ flip],
-                    _support(*used),
-                )
+                for side in (anchor, 1 - anchor):
+                    used = [positions.index(2 * j + (side ^ (flip if j > cut else 0))) for j in range(depth)]
+                    yield Probe(
+                        f"links_{depth}",
+                        f"{flip}_{relation}_{side}",
+                        Request(book, query.replace(layers[0][anchor] + "?", layers[0][side] + "?")),
+                        tuple(layers[-1]),
+                        layers[-1][side ^ flip],
+                        _support(*used),
+                    )
     # Bridge and goal switches within one group, with no answer-bearing record order.
+    placement = rng.sample(range(4), 4)
     for swap in (0, 1):
-        x, y = (d, e) if swap else (e, d)
-        notes = [
-            ("episodic", f"{a} carries {x}."),
-            ("episodic", f"{b} carries {y}."),
-            ("semantic", f"{d} opens {f}."),
-            ("semantic", f"{e} opens {h}."),
-        ]
-        for i, room in enumerate((f, h)):
-            owner = 0 if (d, e)[i] == x else 1
-            yield Probe(
-                "bridge",
-                f"{swap}_{i}",
-                Request(_records(w, notes), f"Who carries the key to open {room}?"),
-                (a, b),
-                (a, b)[owner],
-                _support(owner, 2 + i),
-            )
+        for doors in (0, 1):
+            notes = [
+                ("episodic", f"{a} carries {(d, e)[swap]}."),
+                ("episodic", f"{b} carries {(e, d)[swap]}."),
+                ("semantic", f"{d} opens {(f, h)[doors]}."),
+                ("semantic", f"{e} opens {(h, f)[doors]}."),
+            ]
+            book = _records(w, [notes[k] for k in placement])
+            for i, room in enumerate((f, h)):
+                owner = i ^ doors ^ swap
+                yield Probe(
+                    "bridge",
+                    f"{swap}_{doors}_{i}",
+                    Request(book, f"Who carries the key to open {room}?"),
+                    (a, b),
+                    (a, b)[owner],
+                    _support(placement.index(owner), placement.index(2 + (i ^ doors))),
+                )
     # Two disjoint alias cycles. Every carrier participates. Rewire only
     # the aliases while holding the two observed possessions fixed.
     order = rng.sample(range(6), 6)
@@ -472,6 +499,18 @@ def structural_transfer(g: WorldGenerator, domain: int, index: int):
                 (a, b)[j ^ source ^ target],
                 _support(order.index(0), order.index(1)),
             )
+            # Change just the requested target site. The other guide pair is now relevant.
+            site = f"At {loc[2]} who has the same role as {who} at {loc[0]}?"
+            if not swap:
+                voice = int("guided by" in observations[2])
+                yield Probe(
+                    "analogy",
+                    f"site{j}",
+                    Request(guide_book, site),
+                    (a, b, e, f),
+                    (e, f)[j ^ source ^ voice],
+                    _support(order.index(0), order.index(2)),
+                )
         # Both observers are plausible. Questions share the same ordered read.
         notes = [f"{a} saw the map in room {room} at dawn.", f"{b} saw the map in room {other} at noon."]
         order_seen = g.rng(domain, index, "observers").sample(range(2), 2)
@@ -516,8 +555,34 @@ def structural_transfer(g: WorldGenerator, domain: int, index: int):
         ]
         for family, observations, question, answer, path in scenes:
             order = g.rng(domain, index, family).sample(range(len(observations)), len(observations))
+            if family == "containment":
+                for doors in (0, 1):
+                    observations[2:] = [f"Case {c} is in bin {(e, f)[doors]}.", f"Case {d} is in bin {(f, e)[doors]}."]
+                    book = _records(w, [("episodic", observations[i]) for i in order])
+                    for j, destination in enumerate((e, f)):
+                        slot = j ^ doors
+                        yield Probe(
+                            family,
+                            f"{swap}_{doors}_{j}",
+                            Request(book, f"Which item is in bin {destination}?"),
+                            (a, b),
+                            (left, right)[slot],
+                            _support(order.index(slot), order.index(2 + slot)),
+                        )
+                continue
             book = _records(w, [("episodic", observations[i]) for i in order])
-            options = (c, d) if family == "perspective" else (a, b)
+            if family == "hierarchy":
+                changed = observations[:2] + [f"No {c} can swim.", f"Every {d} can swim."]
+                other_book = _records(w, [("episodic", changed[i]) for i in order])
+                yield Probe(
+                    family,
+                    f"ability{swap}",
+                    Request(other_book, question),
+                    (a, b),
+                    right,
+                    _support(order.index(1), order.index(3)),
+                )
+            options = (a, b)
             yield Probe(
                 family, str(swap), Request(book, question), options, answer, _support(*(order.index(i) for i in path))
             )
@@ -526,6 +591,7 @@ def structural_transfer(g: WorldGenerator, domain: int, index: int):
 def probes(g: WorldGenerator, domain: int, index: int, *, diagnostics: bool = True):
     w = g.world(domain, index)
     yield from primary(w)
+    yield from goal_use(w)
     if diagnostics:
         yield from controls(w)
         yield from bindings(g, domain, index)
