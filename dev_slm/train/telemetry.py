@@ -1,0 +1,408 @@
+"""Bounded, aggregate-only workbench data. No model, trace or checkpoint reader."""
+
+import json
+import math
+import re
+import time
+from pathlib import Path
+
+from dev_slm.train.development import (
+    REVIEWS,
+    SCHEMA,
+    SKILLS,
+    SOURCES,
+    Pilot,
+    apply_review,
+    atomic,
+    initial,
+    phase,
+    selected,
+    ticket,
+)
+
+GROUPS = {
+    "Language": "vocabulary_loss assisted_loss sequence_loss validation_targets relative_change_pct",
+    "Reasoning and action": "inverse_rank inverse_time inverse_space links_2 links_3 binding_pair goal_pair invariance "
+    "function direct_action conditional_transfer revaluation ambiguity",
+    "External memory": "enabled attempted hit empty irrelevant support_decision support_ever supplied retrieved "
+    "given_support retrieval_gap_pp generate token_copy span_copy revisions stale_reads calls search_ms",
+    "Generalization": "lock bell wheel boatman worst_domain paired_lower paired_upper first frequent lexical nearest "
+    "group free ranked expression_gap_pp appropriate_abstention false_abstention conflict invalid coverage "
+    "attempted_accuracy dose_0 dose_1 dose_2 dose_4 dose_8 dose_16",
+    "Training health": "lr depth_2 depth_3 depth_4 depth_5 depth_6 depth_7 depth_8 loss mtp midpoint jepa infonce "
+    "gradient_norm branch_residual working_gate steering router_generate router_token router_span gpu_mib "
+    "positions_s targets_s elapsed_s",
+    "Data and recovery": "ntp_targets mtp2_targets mtp3_targets mtp4_targets "
+    "duplicates rejected padding physical valid unique_sources latest_checkpoint replay_verified "
+    "filter_pass drift",
+    "Window counts": " ".join(SOURCES),
+}
+KEYS = set(" ".join(GROUPS.values()).split())
+REASONS = {
+    "advance_one_level",
+    "prerequisite_practice",
+    "below_threshold",
+    "first_pass",
+    "unreviewed",
+    "provisional",
+    "unknown",
+    "baseline_required",
+}
+MODES = ("simulation", "frozen", "live")
+
+
+def start(root, mode):
+    if mode not in MODES:
+        raise ValueError("Unknown run mode")
+    atomic(root / "run_manifest.json", dict(schema=SCHEMA, mode=mode, model=Pilot().tier, config=Pilot().identity))
+
+
+def commit(root, s, mode, metrics):
+    """Exactly one append per committed cursor. Recovery truncates uncommitted tail first."""
+    u = s["update"]
+    event = dict(schema=SCHEMA, mode=mode, update=u, metrics=metrics)
+    if u in REVIEWS:
+        event["skills"] = {}
+        for i in selected(u):
+            k = s["skills"][i]
+            h = k["history"][-1]
+            event["skills"][SKILLS[i]] = dict(
+                difficulty=k["difficulty"],
+                passes=k["passes"],
+                misses=k["misses"],
+                reason=k["reason"],
+                names=h["names"]["complete"],
+                wording=h["wording"]["complete"],
+                n=h["names"]["families"],
+                nw=h["wording"]["families"],
+                drop=h["retention_drop_pp"],
+                low=(h["names"]["interval"] or [None])[0],
+                high=(h["names"]["interval"] or [None, None])[1],
+                **{f"d{j}": h["slices"].get(f"domain/{j}", {}).get("rate") for j in range(4)},
+            )
+        atomic(root / "reviews" / f"{u}.json", event)
+    if u % 25 == 0 or u in REVIEWS or u == 31:
+        atomic(root / "controller.json", s)
+    with (root / "events.jsonl").open("a", encoding="utf8") as f:
+        f.write(json.dumps(event, allow_nan=False) + "\n")
+
+
+def rewind(root, u):
+    path = root / "events.jsonl"
+    if path.exists():
+        rows = path.read_bytes().splitlines(keepends=True)[:u]
+        if len(rows) != u or any(json.loads(v)["update"] != j for j, v in enumerate(rows, 1)):
+            raise ValueError("Missing committed event")
+        atomic(path, b"".join(rows).decode().replace("\r\n", "\n"))
+
+
+def fixture(root):
+    start(root, "simulation")
+    s = initial()
+    for u in (100, 200, 300, 305, 400):
+        s["update"] = u
+        snap = f"fixture-{u}"
+        results = {}
+        for i in selected(u):
+            n = 20 if i == 6 else 64
+            wins = min(n, 45 + (u // 100) * 3 + i % 3)
+            if i == 1:
+                wins = 52 if u <= 200 else 56
+            results[SKILLS[i]] = dict(
+                families=n,
+                names=[wins, n],
+                wording=[min(n, 45), n],
+                baseline=[54, 64],
+                slices={f"domain/{j}": [min(n // 4, (wins + j) // 4), n // 4] for j in range(4)},
+            )
+        ret = {f"{i}/{b['difficulty']}": [52, 64] for i, k in enumerate(s["skills"]) for b in k["baselines"]}
+        apply_review(s, dict(**ticket(s, snap), results=results, retention=ret), snap)
+        metrics = {k: [(i * 3 + u // 50) % 63, 64] for i, k in enumerate(sorted(KEYS))}
+        metrics.update(
+            vocabulary_loss=9 - u / 400,
+            assisted_loss=8 - u / 400,
+            sequence_loss=7 - u / 400,
+            validation_targets=16384,
+            relative_change_pct=0,
+            enabled=[32 * u // 4, 32 * u],
+            hit=[u, 2 * u],
+            stale_reads=0,
+            padding=0,
+            drift=0,
+            rejected=2,
+            duplicates=0,
+            latest_checkpoint=u,
+            filter_pass=1,
+            replay_verified=1,
+            lr=0.001,
+            positions_s=4120,
+            targets_s=3800,
+            gpu_mib=1350,
+            elapsed_s=8 * u,
+            **{name: round(32 * u * q / 97664) for name, q in Pilot().sources.items()},
+        )
+        metrics.update(
+            empty=[u, 2 * u],
+            attempted=[u * 8, 32 * u],
+            physical=u * 32768,
+            valid=u * 32768,
+            unique_sources=u * 7,
+            loss=8 - u / 400,
+            mtp=1.6,
+            midpoint=7,
+            jepa=0.5,
+            infonce=0.2,
+            generate=[40, 64],
+            token_copy=[16, 64],
+            span_copy=[8, 64],
+            router_generate=0.625,
+            router_token=0.25,
+            router_span=0.125,
+            gradient_norm=0.92,
+            working_gate=0.15,
+            steering=0.07,
+            branch_residual=0.4,
+            calls=3 * u,
+            revisions=3,
+            search_ms=1.5,
+        )
+        for gap, a, b in (("retrieval_gap_pp", "supplied", "retrieved"), ("expression_gap_pp", "ranked", "free")):
+            metrics[gap] = 100 * (metrics[a][0] - metrics[b][0]) / 64
+        metrics.update(ntp_targets=u * 31800, mtp2_targets=u * 31744, mtp3_targets=u * 31688, mtp4_targets=u * 31632)
+        metrics["worst_domain"] = min(metrics[k] for k in ("lock", "bell", "wheel", "boatman"))
+        for j in range(7):
+            metrics[f"depth_{j + 2}"] = [(u + j) // 7, u]
+        commit(root, s, "simulation", metrics)
+
+
+def number(x):
+    if x is not None and (type(x) not in (int, float) or not math.isfinite(x)):
+        raise ValueError("Expected finite measurement")
+    return x
+
+
+def clean(event, mode):
+    u = event["update"]
+    if event["schema"] != SCHEMA or event["mode"] != mode or type(u) is not int or not 0 <= u <= 3052:
+        raise ValueError("Wrong event header")
+    metrics = {}
+    for key, value in event["metrics"].items():
+        if key in KEYS:
+            if isinstance(value, list):
+                a, b = value
+                if not 0 <= number(a) <= number(b):
+                    raise ValueError("Invalid denominator")
+                metrics[key] = [a, b]
+            else:
+                metrics[key] = number(value)
+    skills = {}
+    for name, k in event.get("skills", {}).items():
+        if name not in SKILLS or k["reason"] not in REASONS:
+            raise ValueError("Invalid skill")
+        fields = "difficulty passes misses names wording n nw drop low high d0 d1 d2 d3".split()
+        skills[name] = dict(reason=k["reason"], **{key: number(k.get(key)) for key in fields})
+    return dict(update=u, positions=u * 32768, metrics=metrics, skills=skills)
+
+
+def contained(base, name):
+    if not re.fullmatch("[a-zA-Z0-9_.-]{1,90}", name) or name.startswith("."):
+        raise ValueError("Invalid run")
+    path = (base / name).resolve()
+    if path.parent != base.resolve() or path.name != name:
+        raise ValueError("Outside run")
+    return path
+
+
+def dashboard(base: Path, name):
+    root = contained(base, name)
+    result = dict(
+        schema=SCHEMA, groups=GROUPS, skills=SKILLS, planned=Pilot().sources, events=[], warnings=[], blockers=[]
+    )
+
+    def read(key):
+        path = contained(root, key)
+        if not path.exists():
+            return {}
+        if path.stat().st_size > 524288:
+            raise ValueError("Snapshot too large")
+        return json.loads(path.read_bytes())
+
+    try:
+        m = read("run_manifest.json")
+        if not m:
+            result["warnings"].append("No saved telemetry")
+            return result
+        if (
+            m["schema"] != SCHEMA
+            or m["mode"] not in MODES
+            or m["model"] != Pilot().tier
+            or m["config"] != Pilot().identity
+        ):
+            raise ValueError("Unexpected manifest")
+        result.update(mode=m["mode"], config=m["config"], model=m["model"])
+        for item in read("readiness.json").get("checks", []):
+            if item["status"] != "pass" and re.fullmatch("[a-z_0-9]{1,44}", item["id"]):
+                result["blockers"].append(item["id"])
+        events = contained(root, "events.jsonl")
+        if not events.exists():
+            return result
+        if time.time() - events.stat().st_mtime > 300:
+            result["warnings"].append("Stale telemetry")
+        if events.stat().st_size > 8 * 1024**2:
+            raise ValueError("Oversize log")
+        last = -1
+        for line in events.read_bytes().splitlines(keepends=True):
+            if not line.endswith(b"\n"):
+                break
+            try:
+                row = clean(json.loads(line), m["mode"])
+                if row["update"] <= last:
+                    raise ValueError("Order")
+                last = row["update"]
+                if row["metrics"] or row["skills"]:
+                    result["events"].append(row)
+            except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+                if "Damaged event" not in result["warnings"]:
+                    result["warnings"].append("Damaged event")
+        result.update(
+            update=max(0, last), phase=phase(max(1, last)) + 1, next_review=next((u for u in REVIEWS if u > last), None)
+        )
+    except (OSError, KeyError, ValueError, TypeError, AttributeError):
+        result["warnings"].append("Unreadable snapshot")
+    return result
+
+
+def score_metrics(report):
+    """Allowlist scalar scorecard fields. Retain denominators even at zero accuracy."""
+    metrics = {}
+
+    def rates(section, mapping):
+        for field, key in mapping.items():
+            value = report[section].get(field)
+            if value:
+                n = value["n"]
+                metrics[key] = [round(n * (value["rate"] or 0)), n]
+
+    rates(
+        "complete_sets",
+        {k: k for k in ("inverse_time", "inverse_rank", "inverse_space", "links_2", "links_3", "function")},
+    )
+    rates("both_correct", dict(binding="binding_pair", goal="goal_pair", order="invariance"))
+    rates(
+        "retrieval",
+        dict(
+            full_at_decision="support_decision",
+            ever_found="support_ever",
+            given_full_support="given_support",
+            ranking="ranked",
+        ),
+    )
+    rates(
+        "uncertainty",
+        dict(
+            appropriate_abstention="appropriate_abstention",
+            false_abstention="false_abstention",
+            coverage="coverage",
+            accuracy_when_attempted="attempted_accuracy",
+            invalid="invalid",
+        ),
+    )
+    rates("trial_accuracy", dict(primary="free", indeterminate="ambiguity"))
+    rates(
+        "variants",
+        {
+            "function/direct": "direct_action",
+            "function/revalue_pair": "revaluation",
+            "evidence/supplied": "supplied",
+            "primary/original": "retrieved",
+            "evidence/conflict": "conflict",
+        },
+    )
+    metrics.update(
+        paired_lower=report["paired_gap_ci95"][0],
+        paired_upper=report["paired_gap_ci95"][1],
+        retrieval_gap_pp=report["retrieval"].get("supplied_minus_normal_pp"),
+        expression_gap_pp=report["retrieval"]["expression_gap_pp"],
+    )
+    worlds = report["worlds"]
+    for k, v in report["domain_complete"].items():
+        n = worlds // len(report["domain_complete"])
+        metrics[k] = [round(v * n), n]
+    metrics["worst_domain"] = min(metrics[k] for k in report["domain_complete"])
+    for k, v in report["shortcut_complete"].items():
+        metrics[k] = [round(worlds * v), worlds]
+    if "transfer_given_direct" in report:
+        direct = report["transfer_given_direct"]
+        metrics["conditional_transfer"] = [round(direct["n"] * (direct["rate"] or 0)), direct["n"]]
+    if "acquisition" in report:
+        for dose in ("0", "1", "2", "4", "8", "16"):
+            correct = sum(v["accuracy"][dose] for v in report["acquisition"].values()) * 2 * n
+            metrics["dose_" + dose] = [round(correct), 2 * worlds]
+    return metrics
+
+
+class BranchMetrics:
+    """Short-lived hooks for a single forward. Capture detached reductions before recomputation."""
+
+    def __init__(self, model, prepared):
+        self.model = model
+        self.prepared = prepared
+        self.handles = []
+        self.residual = []
+        self.steering = []
+        self.router = []
+        self.values = {}
+
+    def __enter__(self):
+        def branch(module, inputs, value):
+            self.residual.append(value.detach().float().square().mean().sqrt())
+
+        def steering(module, inputs, value):
+            self.steering.append(value.detach().float().tanh().square().mean().sqrt())
+
+        def route(module, inputs, value):
+            self.router.append(value.detach().float())
+
+        for module, fn in (
+            (self.model.core.scn, branch),
+            (self.model.core.read_update.out, steering),
+            (self.model.pointer.router, route),
+        ):
+            self.handles.append(module.register_forward_hook(fn))
+        return self.values
+
+    def __exit__(self, kind, *exc):
+        import torch
+
+        for hook in self.handles:
+            hook.remove()
+        if kind:
+            return
+        self.values["working_gate"] = self.model.wm_refiner.tok_key_gate.detach().sigmoid().item()
+        for key, values in (("branch_residual", self.residual), ("steering", self.steering)):
+            if values:
+                self.values[key] = torch.stack(values).mean().item()
+        if not self.router:
+            return
+        logits = torch.cat(self.router, dim=1)
+        memory = self.prepared.memory
+        ids = memory.unique_ep_ids.flatten()[memory.chunk_tok_flat_idx]
+        valid = memory.chunk_tok_valid & (ids >= 16) & (ids != 272)
+        adjacent = (memory.origins[:, :, 1:] - memory.origins[:, :, :-1] == torch.tensor([0, 0, 1, 0])).all(-1)
+        span = (valid[:, :, 1:] & valid[:, :, :-1] & adjacent).any(-1)
+        token = valid.any(-1)
+        allowed = torch.stack((torch.ones_like(token), token, span), -1).repeat_interleave(128, 1)
+        scores = logits.masked_fill(~allowed.to(logits.device), -torch.inf).softmax(-1)
+        mask = torch.from_numpy(self.prepared.batch.ntp_labels != -100).to(logits.device)
+        mass = scores[mask].mean(0).tolist()
+        self.values.update(dict(zip(("router_generate", "router_token", "router_span"), mass)))
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Write invented dashboard data only.")
+    parser.add_argument("--out", type=Path, required=True)
+    path = parser.parse_args().out
+    path.mkdir(parents=True, exist_ok=False)
+    fixture(path)

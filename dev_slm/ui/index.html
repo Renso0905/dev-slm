@@ -130,6 +130,29 @@
     .stat-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
     .stat-val { font-size: 19px; font-weight: 700; font-family: var(--mono); margin-top: 4px; }
     .err-msg { color: #fca5a5; font-family: var(--mono); font-size: 12px; }
+    #tab-development .devgrid {display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);gap:16px}
+    #tab-development .card {min-width:0}
+    #tab-development .stat-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+    #tab-development .stat-val {font-size:clamp(15px,1.5vw,20px)}
+    #tab-development .metric {display:flex;justify-content:space-between;width:100%;border:0;
+      background:none;color:var(--text);padding:6px 0;gap:6px;cursor:pointer;text-align:left}
+    #tab-development .metric:hover,#tab-development .metric:focus {color:#a5b4fc}
+    #tab-development .metric b {font-family:var(--mono);font-weight:500;color:#93e8d2}
+    #tab-development td {padding:8px 5px;font-size:12px}
+    #tab-development td button {border:0;background:none;color:#b8bfff;font:inherit;cursor:pointer}
+    #tab-development .selected {background:#222c48}
+    #tab-development .notes {background:#302518;padding:10px 14px;border-radius:8px;color:#ffcf86;margin:12px 0}
+    #tab-development .overview {display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+    #tab-development .badge {background:#302a5b;color:#d8cfff;padding:4px 10px;border-radius:5px;font-weight:700}
+    #tab-development svg {width:100%;font-family:var(--mono);font-size:11px;fill:#aabbda}
+    #tab-development #devRun {max-width:100%}
+    .devcards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+    @media(max-width:1050px){header{flex-wrap:wrap;gap:10px}.tabs{flex-wrap:wrap}
+      #tab-development .devgrid {display:block}}
+    @media(max-width:640px){header{position:static;padding:12px} main{padding:12px}
+      #tab-development .stat-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+      #tab-development .card {padding:12px} .tab-btn{padding:6px 8px}
+      #tab-development td:nth-child(n+5),#tab-development th:nth-child(n+5){display:none}}
   </style>
 </head>
 <body>
@@ -140,6 +163,7 @@
     </div>
     <nav class="tabs">
       <button class="tab-btn active" data-tab="playground">Playground</button>
+      <button class="tab-btn" data-tab="development">Development</button>
       <button class="tab-btn" data-tab="monitor">Training Monitor</button>
       <button class="tab-btn" data-tab="scorecards">Benchmark Scorecards</button>
       <button class="tab-btn" data-tab="memory">Memory Explorer</button>
@@ -151,6 +175,11 @@
 
   <main>
     <!-- TAB 1: PLAYGROUND -->
+    <section id="tab-development" class="panel">
+      <div class="overview"><select aria-label="Development run" id="devRun"></select>
+        <span id="devIdentity" class="model-meta"></span></div>
+      <div id="devBody" aria-live="polite">No saved telemetry</div>
+    </section>
     <section id="tab-playground" class="panel active">
       <div class="grid-2">
         <div class="card">
@@ -565,6 +594,102 @@
       if (document.getElementById("auto-refresh").checked) loadRuns();
     }, 5000);
     loadRuns();
+  </script>
+  <script>
+    const runPicker = document.querySelector("#devRun"), bodyDev = document.querySelector("#devBody");
+    let skillDev="discrimination", metricDev="names", snapshotDev, busyDev=false;
+    const readable = x=>esc(x.replaceAll("_"," "));
+    const formatDev = x=>x==null?"—":Array.isArray(x)?x[1]?fmtPct(x[0]/x[1])+" · "+x.join("/"):"—":x.toLocaleString("en-US",{maximumFractionDigits:4});
+    function trend(data,label) {
+      const pts=data.filter(([x,y])=>Number.isFinite(y));
+      if(!pts.length) return "<p class='model-meta'>No measurements</p>";
+      const values=pts.map(p=>p[1]), low=Math.min(...values), high=Math.max(...values);
+      const xy=pts.map(([x,y])=>[54+273*(x-pts[0][0])/(pts.at(-1)[0]-pts[0][0]||1),
+        low===high?78:130-108*(y-low)/(high-low)]);
+      const marks=xy.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="#86efd2"><title>'+
+        formatDev(pts[i][0])+' positions · '+formatDev(pts[i][1])+'</title></circle>').join("");
+      return '<svg role="img" aria-label="'+readable(label)+' by input positions" viewBox="0 0 350 178">'+
+        '<path d="M54 22H327 M54 76H327 M54 130H327" stroke="#34405b"/>'+
+        '<text x="0" y="25">'+formatDev(high)+'</text><text x="0" y="132">'+formatDev(low)+'</text>'+
+        '<polyline points="'+xy.join(" ")+'" stroke="#77dac4" stroke-width="2.5" fill="none"/>'+marks+
+        '<text x="52" y="154">'+formatDev(pts[0][0]/1e6)+'M</text><text text-anchor="end" x="333" y="154">'+
+        formatDev(pts.at(-1)[0]/1e6)+'M</text><text x="190" y="174" text-anchor="middle">Input positions</text></svg>';
+    }
+    function acquisitionDev(metrics) {
+      const doses=[0,1,2,4,8,16], values=doses.map(n=>metrics["dose_"+n]);
+      if(values.some(x=>!Array.isArray(x)||!x[1]))return "";
+      const pts=values.map(([a,b],i)=>[36+56*i,126-110*a/b]);
+      const labels=pts.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" fill="#86efd2" r="4"><title>'+
+        formatDev(values[i])+'</title></circle><text text-anchor="middle" x="'+x+'" y="144">'+doses[i]+'</text>').join("");
+      const reached=doses.find((n,i)=>n&&values.slice(i).every(([a,b])=>a/b>=.8));
+      return '<svg viewBox="0 0 340 170" role="img" aria-label="Action accuracy by demonstrations">'+
+        '<path d="M36 38H316" stroke="#927c5c" stroke-dasharray="5 3"/><text x="1" y="42">80%</text>'+
+        '<polyline points="'+pts.join(" ")+'" stroke="#77dac4" stroke-width="2" fill="none"/>'+labels+
+        '<text text-anchor="middle" x="175" y="164">Demonstrations · sustained 80% at '+(reached||"over 16")+'</text></svg>';
+    }
+    function drawDev(d){
+      if(!d.mode){bodyDev.textContent=d.warnings?.join(" · ")||"No saved telemetry";return}
+      const u=d.update||0,skillRows=d.events.flatMap(e=>Object.entries(e.skills)),current=Object.fromEntries(skillRows);
+      const metrics=Object.assign({},...d.events.map(e=>e.metrics));
+      const warn=[...d.warnings,...d.blockers.map(k=>readable(k))];
+      const title=d.mode==="simulation"?"SIMULATION · invented scores · zero optimizer steps":d.mode==="frozen"?"FROZEN · execution check only":"LIVE RUN";
+      document.querySelector("#devIdentity").innerHTML='<span class="badge">'+title+'</span> &nbsp; '+esc(d.model)+' · '+esc(d.config.slice(0,10))+" · Refreshed "+new Date().toLocaleTimeString();
+      const stat=(label,x)=>'<div class="stat-card"><div class="model-meta">'+label+'</div><div class="stat-val">'+x+'</div></div>';
+      const cell=(s,k,a,b)=>'<button data-skill="'+s+'" data-metric="'+k+'">'+(b?a+"/"+b:"—")+'</button>';
+      const matrix=d.skills.map((s,i)=>{
+        const k=current[s]||{};
+        return '<tr class="'+(s===skillDev?"selected":"")+'"><td><button data-skill="'+s+'" data-metric="names">'+
+          String(i).padStart(2,"0")+" "+s+'</button></td><td>'+formatDev(k.difficulty)+'</td><td>'+
+          cell(s,"names",k.names,k.n)+'</td><td>'+cell(s,"wording",k.wording,k.nw)+'</td><td>'+formatDev(k.drop)+
+          '</td><td>'+(k.passes==null?"—":k.passes+" / "+k.misses)+'</td><td>'+readable(k.reason||"unknown")+'</td></tr>';
+      }).join("");
+      const focus=current[skillDev]||{}, chosen=skillDev?skillDev+" · "+metricDev:metricDev;
+      const points=d.events.map(e=>{
+        const k=e.skills[skillDev],n=k?.[metricDev==="names"?"n":"nw"],v=e.metrics[metricDev];
+        return [e.positions,skillDev?n?k[metricDev]/n:null:Array.isArray(v)?v[0]/v[1]:v]
+      });
+      const cards=Object.entries(d.groups).map(([name,keys])=>'<div class="card"><h2>'+esc(name)+'</h2>'+
+        (name==="Generalization"?acquisitionDev(metrics):"")+
+        keys.split(" ").map(key=>'<button class="metric" data-metric="'+key+'"><span>'+readable(key)+'</span><b>'+
+          formatDev(metrics[key])+(d.planned[key]?" / "+formatDev(d.planned[key])+" · "+(u&&metrics[key]!=null?fmtPct(metrics[key]/(32*u)):"—")+
+          " vs "+fmtPct(d.planned[key]/97664):"")+'</b></button>').join("")+'</div>').join("");
+      bodyDev.innerHTML=(warn.length?'<div class="notes">Review required &nbsp; · &nbsp; '+warn.join(" · ")+'</div>':"")+
+        '<div class="stat-grid">'+stat("Update",formatDev(u)+" / 3,052")+stat("Input positions",formatDev(u*32768))+
+        stat("Phase",formatDev(d.phase)+" / 5")+stat("Next review",formatDev(d.next_review))+'</div>'+
+        '<div class="model-meta" style="margin-bottom:12px">Budget 100,007,936 positions · Free generation first · 8 loops · 4 searches · 96 evidence IDs · 16 emitted IDs · — unavailable</div>'+
+        '<div class="devgrid"><div class="card"><h2>Development · complete sets</h2><div class="chart-wrap"><table>'+
+        '<thead><tr><th>Skill</th><th>Level</th><th>Names</th><th>Wording</th><th>Drop pp</th><th>Pass / miss</th><th>Decision</th></tr></thead>'+
+        '<tbody>'+matrix+'</tbody></table></div></div><div><div class="card"><h2>'+readable(chosen)+'</h2>'+trend(points,chosen)+
+        (skillDev?'<div class="model-meta">Name rate · 95% Wilson interval &nbsp; '+fmtPct(focus.low)+' to '+fmtPct(focus.high)+
+          '<br>Retention loss '+formatDev(focus.drop)+' pp · '+readable(focus.reason||"unreviewed")+
+          '<br>Pass / miss streak &nbsp; '+formatDev(focus.passes)+' / '+formatDev(focus.misses)+'</div>':"")+'</div>'+
+        (skillDev?'<div class="card"><h2>Domain · '+skillDev+'</h2>'+["Lock","Bell","Wheel","Boatman"].map((v,j)=>
+          '<div class="metric"><span>'+v+'</span><b>'+fmtPct(focus["d"+j])+'</b></div>').join("")+'</div>':"")+
+        '<div class="model-meta">Select a score or metric to inspect its history. Fewer than 64 families is provisional.</div></div></div>'+
+        '<div class="devcards">'+cards+'</div>';
+    }
+    bodyDev.addEventListener("click",e=>{
+      const b=e.target.closest("[data-metric]"); if(!b)return;
+      skillDev=b.dataset.skill||"";metricDev=b.dataset.metric;drawDev(snapshotDev);
+      if(!skillDev||innerWidth<1050) bodyDev.querySelector("svg")?.parentElement.scrollIntoView({block:"center"});
+    });
+    async function refreshDev(){
+      if(busyDev||!document.querySelector("#tab-development.active"))return;
+      busyDev=true;
+      try{
+        const {runs}=await (await fetch("/api/development")).json();
+        const active=runPicker.value||decodeURIComponent(location.hash.split("/")[1]||"");
+        runPicker.replaceChildren(...runs.map(k=>new Option(k,k,false,k===active)));
+        if(!runs.length){bodyDev.textContent="No saved telemetry";return}
+        snapshotDev=await (await fetch("/api/development/"+encodeURIComponent(runPicker.value))).json();
+        drawDev(snapshotDev);
+      }catch{bodyDev.textContent="Telemetry unavailable"}finally{busyDev=false}
+    }
+    runPicker.onchange=refreshDev;
+    const devTab=document.querySelector('[data-tab="development"]');
+    devTab.addEventListener("click",refreshDev);
+    if(location.hash.startsWith("#development"))devTab.click();
+    setInterval(refreshDev,15000);
   </script>
 </body>
 </html>
