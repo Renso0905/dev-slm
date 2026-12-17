@@ -220,3 +220,18 @@ def test_joint_primary_is_required():
     del fixed["rule_1"]
     with pytest.raises(ValueError):
         _primary(group, 1, 10)
+
+
+def test_local_chain_snapshot(monkeypatch):
+    from dev_slm.data import leakage_filter, worlds
+    from dev_slm.memory.library import MemoryManager
+
+    def deny():
+        pytest.fail("Dynamic external lookup")
+
+    monkeypatch.setattr(leakage_filter, "load_held_out_chains", deny)
+    assert worlds.FILTER.chains is leakage_filter.HELD_OUT_CHAIN_SPECS
+    tok = DevelopmentalTokenizer.train(["blue white label."] * 40, vocab_size=768)
+    with MemoryManager(tok) as manager:
+        assert manager.filter.chains is leakage_filter.HELD_OUT_CHAIN_SPECS
+        assert len(manager.filter.chains) == 53

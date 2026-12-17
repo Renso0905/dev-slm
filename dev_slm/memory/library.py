@@ -13,7 +13,7 @@ from pathlib import Path
 
 import torch
 
-from dev_slm.data.leakage_filter import ZeroLeakageParaphraseFilter
+from dev_slm.data.leakage_filter import HELD_OUT_CHAIN_SPECS, ZeroLeakageParaphraseFilter
 from dev_slm.memory.batcher import EpisodicMemoryBatch, pack_chunk_episodes
 from dev_slm.memory.store import TokenIdEpisodicStore, extract_index_terms
 from dev_slm.tokenizer import DevelopmentalTokenizer
@@ -101,7 +101,7 @@ def _terms(text: str) -> list[str]:
 class MemoryManager(AbstractContextManager):
     def __init__(self, tokenizer: DevelopmentalTokenizer, path: str | Path = ":memory:"):
         self.tok = tokenizer
-        self.filter = ZeroLeakageParaphraseFilter()
+        self.filter = ZeroLeakageParaphraseFilter(HELD_OUT_CHAIN_SPECS)
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         self.db.executescript("""

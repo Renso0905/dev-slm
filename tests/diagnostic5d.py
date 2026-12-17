@@ -341,8 +341,8 @@ class PublicReader:
         return self.full.respond(prompt, manager, read)
 
 
-def cell(tok, n, i, d):
-    address = seed("new", i, d)
+def cell(tok, n, i, d, *, address=None):
+    address = seed("new", i, d) if address is None else address
     g = WorldGenerator(address, "development")
     targeted = i in (6, 7, 11) or (i == 9 and d > 0) or (i == 3 and d == 2)
     reader = PublicReader(tok, targeted)

@@ -11,12 +11,12 @@ from dataclasses import asdict, dataclass, replace
 import numpy as np
 
 from dev_slm.data.collator import CollatedBatch, build_prefix_lm_allow_mask
-from dev_slm.data.leakage_filter import ZeroLeakageParaphraseFilter
+from dev_slm.data.leakage_filter import HELD_OUT_CHAIN_SPECS, ZeroLeakageParaphraseFilter
 from dev_slm.memory.library import MemoryManager, Record, Scope
 from dev_slm.memory.store import HELD_OUT_CHAIN_NODE_WORDS, extract_index_terms
 
 VERSION = "worlds-v1"
-FILTER = ZeroLeakageParaphraseFilter()
+FILTER = ZeroLeakageParaphraseFilter(HELD_OUT_CHAIN_SPECS)
 LEVELS = (
     "symbols",
     "discrimination",
