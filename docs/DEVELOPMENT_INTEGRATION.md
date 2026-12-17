@@ -1,6 +1,6 @@
 # Unified 2M development and readiness
 
-The [Phase 5E record](PHASE5E.md) covers the v6 corpus, mastery and lesson audits, telemetry integrity and local verification. See [Phase 5D](PHASE5D.md) for the preserved v5 parent and separately authorized export recovery.
+The [Phase 5F record](PHASE5F.md) covers the v7 corpus, numerical state validation, matched reviews and both live batch sizes. See [Phase 5E](PHASE5E.md) for the preserved v6 parent and [Phase 5D](PHASE5D.md) for separately authorized export recovery.
 The [Phase 5B record](PHASE5B.md) covers the v3 candidate and the separate bounded pilot interface.
 Only inspection and frozen checks have been exercised against this release.
 

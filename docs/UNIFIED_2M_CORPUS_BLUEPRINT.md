@@ -1,6 +1,6 @@
 # Unified 2M corpus blueprint
 
-[Phase 5E](PHASE5E.md) identifies the current local candidate, preserved parent,
+[Phase 5F](PHASE5F.md) identifies the current local candidate, preserved parent,
 signal validation and independent review steps.
 
 **Phase 5 · Source selection for [issue #46](https://github.com/Renso0905/dev-slm/issues/46) · 17 December 2026 · Proposed v1**
