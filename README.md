@@ -1,5 +1,7 @@
 # dev-slm
 
+See the [unified 2M research roadmap](docs/ROADMAP.md) for curriculum preparation, the proposed pilot and the tests for generalization with external memory.
+
 From-scratch developmental Small Language Model family (**2M → 5M → 10M** parameters) built for pure next-word prediction, recursive latent depth (`Prelude → Looped Core × R → Coda`), and token-ID episodic memory on a single native Windows **RTX 3080 (10 GB)**, evaluated on the external unmodified `entailment-lab` benchmark suite.
 
 ## Key Docs
