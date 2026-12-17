@@ -123,7 +123,8 @@ def summarize(index, proof, parent):
         or h["conflict_checked"] < 64
         or any(teaching["lessons"][f"{SKILLS[i]}/{d}"]["tab_changes"] != 128 for i in (7, 8) for d in range(3))
         or any(
-            teaching["local"][k] < 64 or teaching["local"][k + "_first"] >= 0.65 * teaching["local"][k]
+            teaching["local"][k] < 64
+            or max(teaching["local"].get(f"{k}_slot_{j}", 0) for j in range(5)) >= 0.65 * teaching["local"][k]
             for k in ("competing", "local_alias")
         )
         or teaching["conventions"]["two"] != t["two_operators"]

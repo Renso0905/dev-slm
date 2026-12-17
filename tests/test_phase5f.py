@@ -187,3 +187,20 @@ def test_observer_matched_identity(tok):
         assert any(b.request.context == p.request.context and b.expected != p.expected for b in group)
         assert any(b.request.query == p.request.query and b.expected != p.expected for b in group)
     assert all("watched" in p.request.context for p in group)
+
+
+def test_all_five_positions():
+    from collections import Counter
+
+    from dev_slm.data.scorecard import local_binding
+
+    c = Counter()
+    for site, name in zip("east west rear upper side".split(), "oak birch elm ash maple".split(), strict=True):
+        text = (
+            "lamp east: oak. lamp west: birch. lamp rear: elm. lamp upper: ash. lamp side: maple. "
+            f"lamp river means {site}.\nUnder river the name was {name}."
+        )
+        local_binding(text, 9, c)
+    assert c["local_alias_first"] == 1
+    for group in ("competing", "local_alias"):
+        assert [c[f"{group}_slot_{j}"] for j in range(5)] == [1] * 5

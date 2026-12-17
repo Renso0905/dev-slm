@@ -115,9 +115,11 @@ def local_binding(text, skill, counts):
     for group in ("local", f"local_{skill}", "competing" if len(pairs) > 1 else "single"):
         counts[group] += 1
         counts[group + "_first"] += int(value == first)
+        counts[f"{group}_slot_{pairs.index((key, value))}"] += 1
     if alias:
         counts["local_alias"] += 1
         counts["local_alias_first"] += int(value == first)
+        counts[f"local_alias_slot_{pairs.index((key, value))}"] += 1
 
 
 def heuristics(root):
@@ -240,7 +242,9 @@ def check_refinement(s, t, c):
         s["lexical_n"] != n
         or any(s[f"station_pairs_{j}"] != n or abs(s[f"station_first_{j}"] / n - 0.5) > 0.05 for j in (0, 1))
         or any(
-            s[k] < 64 or max(s[k + "_first"], s[k] - s[k + "_first"] if k == "local_alias" else 0) > 0.65 * s[k]
+            s[k] < 64
+            or sum(s.get(f"{k}_slot_{j}", 0) for j in range(5)) != s[k]
+            or max(s.get(f"{k}_slot_{j}", 0) for j in range(5)) > 0.65 * s[k]
             for k in ("competing", "local_alias")
         )
         or s["physical_checks"] != 2 * n
