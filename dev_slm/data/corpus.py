@@ -1,0 +1,208 @@
+"""Read a pinned Phase 5 candidate. Independent review and pilot authorization are separate."""
+
+import hashlib
+import json
+from collections import Counter
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+
+from dev_slm.data.development_sources import TOKENIZER, sha
+from dev_slm.data.development_stream import Observation
+from dev_slm.data.workshop import render
+from dev_slm.data.worlds import Book
+from dev_slm.memory.library import Scope, tokenizer_id
+from dev_slm.train.development import Pilot
+
+SCHEMA = "unified-corpus-v2"
+
+
+def verify_files(root, release):
+    """Require exact paths and hashes, including every actual training input."""
+    required = {
+        "index/tokenizer.json",
+        "index/content.bin",
+        "index/documents.jsonl",
+        "index/windows.jsonl",
+        "replay/forward.json",
+        "replay/schedule.json",
+        "schedule.jsonl",
+    }
+    required.update(f"{folder}/{n}.jsonl" for folder in ("books", "worlds") for n in range(6))
+    required.update(f"worlds/{n}.bin" for n in range(6))
+    if (
+        release["schema"] != SCHEMA
+        or release["config"] != Pilot().identity
+        or release["files"].get("index/tokenizer.json") != TOKENIZER
+        or not required.issubset(release["files"])
+    ):
+        raise ValueError("Incomplete corpus release")
+    for name, expected in release["files"].items():
+        path = (root / name).resolve()
+        if not path.is_relative_to(root) or not path.is_file() or sha(path) != expected:
+            raise ValueError(f"Changed corpus file: {name}")
+    if sha(Path(__file__).with_name("workshop.py")) != release["generator"]:
+        raise ValueError("Workshop revision mismatch")
+
+
+def lines(path):
+    with path.open(encoding="utf8") as stream:
+        for line in stream:
+            yield json.loads(line)
+
+
+def validate_pack(lengths):
+    if not lengths or lengths[0] < 129 or min(lengths) < 1 or sum(lengths) > 1020:
+        raise ValueError("Invalid independent segment budget")
+
+
+class PackedCorpus:
+    """Use for frozen checks by default. Only an independently pinned ledger unlocks identity()."""
+
+    def __init__(self, root, tok, *, approval_sha256=None):
+        self.root = Path(root).resolve()
+        root = self.root
+        self.last = {}
+        self.tokenizer = tok
+        manifest = root / "manifest.json"
+        release = json.loads(manifest.read_bytes())
+        verify_files(root, release)
+        self.digest = sha(manifest)
+        self.approval = approval_sha256
+        if approval_sha256 is not None:
+            path = root / "reviewed.json"
+            if sha(path) != approval_sha256 or json.loads(path.read_bytes()) != {
+                "release": self.digest,
+                "decision": "approved",
+                "schema": SCHEMA,
+            }:
+                raise ValueError("Missing or mismatched independent review")
+        if tokenizer_id(tok) != tokenizer_id(type(tok).load(root / "index/tokenizer.json")):
+            raise ValueError("Wrong tokenizer")
+        self.slots = {w["id"]: w for w in lines(root / "schedule.jsonl")}
+        if set(self.slots) != set(range(1, 97665)):
+            raise ValueError("Missing curriculum address")
+        self.ids = np.memmap(root / "index/content.bin", mode="r", dtype="<u2")
+        self.docs = {}
+        self.validation = []
+        families = {}
+        offset = 0
+        for d in lines(root / "index/documents.jsonl"):
+            if (
+                d["id"] in self.docs
+                or d["offset"] != offset
+                or d["n"] < 1
+                or d["split"] not in ("train", "validation")
+                or families.setdefault(d["family"], d["split"]) != d["split"]
+                or hashlib.sha256(d["text"].encode()).hexdigest() != d["clean"]
+            ):
+                raise ValueError("Invalid source document")
+            offset += d["n"]
+            self.docs[d["id"]] = (d["offset"], d["n"], d["split"], d["kind"])
+            if d["split"] == "validation" and d["provider"] in ("simple", "tiny", "wiki") and d["n"] >= 129:
+                m = SimpleNamespace(document=d["document"], split="validation", replay=False)
+                self.validation.append((m, tuple(self.ids[d["offset"] : offset].tolist()), set()))
+        if offset != len(self.ids) or not self.validation:
+            raise ValueError("Missing content or validation")
+        self.parts = {}
+        used = set()
+        counts = Counter()
+        for w in lines(root / "index/windows.jsonl"):
+            number = w["id"]
+            purpose = "dialogue" if w["kind"] in ("task", "soda") else "english"
+            if number in self.parts or w["source"] != purpose or self.slots[number]["source"] != purpose:
+                raise ValueError("External slot mismatch")
+            lengths = []
+            for idx in w["parts"]:
+                _, size, split, kind = self.docs[idx]
+                if idx in used or split != "train" or kind != w["kind"]:
+                    raise ValueError("Repeated or reserved record")
+                lengths.append(size)
+                used.add(idx)
+            validate_pack(lengths)
+            if sum(lengths) != w["n"]:
+                raise ValueError("External token count")
+            self.parts[number] = w["parts"]
+            counts[w["kind"]] += 1
+        if used != {i for i, d in self.docs.items() if d[2] == "train"} or counts != dict(
+            task=1953, soda=4883, tiny=4883, simple=9766, explain=6000, describe=3767
+        ):
+            raise ValueError("Published source drift")
+        self.replay = {}
+        data = json.loads((root / "replay/forward.json").read_bytes())
+        last = {}
+        for w in json.loads((root / "replay/schedule.json").read_bytes()):
+            num = w["id"]
+            if num in self.replay or self.slots[num]["source"] != "replay" or (len(self.replay) + 1) * 50 > num:
+                raise ValueError("Replay quota failure")
+            docs = [data[i] for i in w["records"]]
+            validate_pack([len(d["ids"]) for d in docs])
+            if len(set(w["records"])) != len(docs) or any(d["split"] != "train" for d in docs):
+                raise ValueError("Unauthorized repetition")
+            for d in docs:
+                key = d["chain"]
+                if key:
+                    pos = (num - 1) * 1024
+                    if pos - last.get(key, -1536) < 1536:
+                        raise ValueError("Replay spacing")
+                    last[key] = pos + 1023
+            self.replay[num] = tuple(tuple(d["ids"]) for d in docs)
+        self.conversations = {}
+        self.worlds = {}
+        for n in range(6):
+            for d in lines(root / f"worlds/{n}.jsonl"):
+                if d["split"] == "validation":
+                    continue
+                w = d["window"]
+                num = w["id"]
+                if (
+                    num in self.worlds
+                    or self.slots[num]["source"] != w["source"]
+                    or num in self.parts
+                    or num in self.replay
+                ):
+                    raise ValueError("World address mismatch")
+                self.worlds[num] = d["sha256"]
+                if w["source"] == "dialogue":
+                    self.conversations[num] = w["conversation"]
+        if (
+            len(self.worlds) != 64459
+            or len(self.replay) != 1953
+            or set(self.conversations.values()) != set(range(2931))
+            or len(self.conversations) != 2931
+        ):
+            raise ValueError("Incomplete development schedule")
+
+    def identity(self):
+        if not self.approval:
+            raise PermissionError("Candidate only. Independent release review required")
+        return dict(schema=SCHEMA, config=Pilot().identity, release=self.digest, approval=self.approval)
+
+    def observe(self, window, tok):
+        number = window["id"]
+        slot = self.slots[number]
+        if tok is not self.tokenizer or any(
+            window[k] != slot[k] for k in ("world", "source", "cursor", "retrieval", "memory", "layout")
+        ):
+            raise ValueError("Sampler or tokenizer drift")
+        if number in self.worlds:
+            request = window
+            if number in self.conversations:
+                request = dict(window, conversation=self.conversations[number])
+            text, ids, book = render(request, tok)
+            if all(slot[k] == window[k] for k in ("skill", "practice", "difficulty", "bucket")):
+                if hashlib.sha256(text.encode()).hexdigest() != self.worlds[number]:
+                    raise ValueError("Non-reproducible lesson")
+            parts = (ids,)
+        else:
+            book = Book(Scope(f"local-{number}", "train"), ())
+            if number in self.replay:
+                parts = self.replay[number]
+            else:
+                segments = []
+                for idx in self.parts[number]:
+                    off, size, _, _ = self.docs[idx]
+                    segments.append(tuple(self.ids[off : off + size].tolist()))
+                parts = tuple(segments)
+        return Observation(book, parts[0], window["source"], window["layout"], window["memory"], segments=parts[1:])

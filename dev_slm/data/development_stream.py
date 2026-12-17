@@ -22,10 +22,13 @@ class Observation:
     layout: str
     allowed: bool
     fixture: bool = False
+    segments: tuple[tuple[int, ...], ...] = ()
 
 
 def observation(window, tok, documents=None, *, fixture=False):
     """Original documents are never inferred from a shard name or corpus ratio."""
+    if not fixture and hasattr(documents, "observe"):
+        return documents.observe(window, tok)
     source = window["source"]
     enabled = window["memory"]
     layout = window["layout"]
@@ -232,6 +235,32 @@ class Prepared:
     memory: EpisodicMemoryBatch | None
     stats: dict
     origins: list
+    segments: tuple[CollatedBatch, ...] = ()
+
+
+def separate_segments(rows, tok):
+    """Each additional record gets its own causal sequence, without evidence or register reuse."""
+    groups = {}
+    for row in rows:
+        if row.segments and (row.book.records or row.source not in ("english", "dialogue", "replay")):
+            raise ValueError("Only external records without a book may share a budget")
+        if len(row.ids) + sum(map(len, row.segments)) > 1020:
+            raise ValueError("Window budget exceeded")
+        for segment in row.segments:
+            if not segment or any((x < 16 and x != 11) or x >= 8192 for x in segment):
+                raise ValueError("Invalid segment")
+            groups.setdefault((len(segment) - 1) // 128, []).append(segment)
+    for group in groups.values():
+        width = max(map(len, group))
+        x = np.full((len(group), width), tok.pad_id, dtype=np.int64)
+        y = np.full((len(group), 4, width), -100, dtype=np.int64)
+        for i, segment in enumerate(group):
+            x[i, : len(segment)] = segment
+            seq = (*segment, tok.eos_id)
+            for ahead in range(1, min(5, len(seq))):
+                y[i, ahead - 1, : len(seq) - ahead] = seq[ahead:]
+        # Right padding never precedes a scored position. Causal attention is sufficient.
+        yield CollatedBatch("causal_ntp", x, y[:, 0], y[:, 1:], None, None)
 
 
 def collate(rows, tok):
@@ -260,23 +289,30 @@ def collate(rows, tok):
     batch = CollatedBatch(mode, x, y[:, 0], y[:, 1:], p, allow)
     stats = Counter(dict.fromkeys(["enabled", "attempts", "hits", "calls", "attempted_windows", "nonempty_windows"], 0))
     mem, origins = _pools(rows, x, tok, p, stats)
-    padded = int((~valid).sum())
+    segments = tuple(separate_segments(rows, tok))
+    scored = (y != -100).sum((0, 2))
+    for part in segments:
+        scored[0] += (part.ntp_labels != -100).sum()
+        scored[1:] += (part.mtp_labels != -100).sum((0, 2))
+    padded = int((~valid).sum()) - sum(int((s.ntp_labels != -100).sum()) for s in segments)
     return Prepared(
         batch,
         mem,
         dict(
             stats,
             physical=x.size,
-            valid=int(valid.sum()),
+            valid=x.size - padded,
+            compute_positions=x.size + sum(s.input_ids.size for s in segments),
             padding=padded,
             padding_warning=padded / x.size > 0.15,
-            scored=(y != -100).sum((0, 2)).tolist(),
+            scored=scored.tolist(),
             duplicates=len(rows) - len({r.ids for r in rows}),
             sources=dict(Counter(r.source for r in rows)),
             fixture=any(r.fixture for r in rows),
             cpu_seconds=perf_counter() - start,
         ),
         origins,
+        segments,
     )
 
 

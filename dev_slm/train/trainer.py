@@ -1144,6 +1144,27 @@ def development_loss(model, prepared, loops):
         if "deep_sup_loss" in metrics:
             main = (main - .3 * metrics["deep_sup_loss"]) / .7
         metrics["mtp"] = main - metrics["sequence_loss"]
+    # Independent forward calls reset all convolution histories, read state, copy and MTP boundaries.
+    # Weight each sub-batch by its own count of next-token decisions.
+    if prepared.segments:
+        count = int((b.ntp_labels != -100).sum())
+        combined = count * loss
+        for part in prepared.segments:
+            tensors = [torch.from_numpy(a).to(device) for a in (part.input_ids, part.ntp_labels, part.mtp_labels)]
+            with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
+                term, _ = model.compute_loss(
+                    *tensors, num_loops=loops, checkpoint_loops=True, chunk_tokens=4096,
+                    mtp_weight=.2, deep_supervision=loops >= 4, deep_sup_weight=.3,
+                    mem_batch=None, prefix_len=None, jepa_weight=0., infonce_weight=0.,
+                )
+            n = int((part.ntp_labels != -100).sum())
+            combined = combined + n * term
+            count += n
+        if count != prepared.stats["scored"][0] or not torch.isfinite(combined):
+            raise ValueError("Segment loss or accounting drift")
+        loss = combined / count
+        metrics["loss"] = loss.item()
+        metrics["ntp_valid_tokens"] = float(count)
     elapsed = perf_counter() - started + prepared.stats["cpu_seconds"]
     return loss, dict(metrics, **prepared.stats, seconds=elapsed, positions_s=b.input_ids.size/elapsed,
                       targets_s=prepared.stats["scored"][0]/elapsed)

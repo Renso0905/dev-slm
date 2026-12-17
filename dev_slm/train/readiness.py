@@ -503,25 +503,45 @@ def run(root, out, config, index=None, approval_sha256=None):
 
     def proof():
         nonlocal documents
+        from dev_slm.data.corpus import PackedCorpus
         from dev_slm.data.development_sources import reviewed_index
         from dev_slm.train.development import REVIEWS
 
-        candidate = reviewed_index(index, approval_sha256, tok)
+        packed = (index / "manifest.json").is_file() and (index / "index/windows.jsonl").is_file()
+        if packed:
+            candidate = PackedCorpus(index, tok, approval_sha256=approval_sha256)
+        else:
+            candidate = reviewed_index(index, approval_sha256, tok)
         state = initial()
         for u in range(1, 3053):
             plan = plan_update(state)
             for w in plan["windows"]:
-                if w["source"] in ("english", "dialogue", "replay"):
+                if packed:
+                    saved = candidate.slots[w["id"]]
+                    require(all(saved[k] == v for k, v in w.items()), "Frozen curriculum address drift")
+                elif w["source"] in ("english", "dialogue", "replay"):
                     candidate.sample(w)
             if u in REVIEWS:
                 snap = f"proof-{u}"
                 apply_review(state, dict(**ticket(state, snap), results={}, retention={}), snap)
         candidate.last.clear()
         documents = candidate
+        if packed and not approval_sha256:
+            add("candidate_index", "pass", dict(sha256=candidate.digest, windows=len(candidate.slots)))
+            return None
         return candidate.identity()
 
     if index:
-        check("provenance", proof, tok)
+        if tok and (index / "index/windows.jsonl").is_file() and not approval_sha256:
+            try:
+                proof()
+            except Exception as exc:
+                documents = None
+                add("provenance", "fail", f"{type(exc).__name__}: {exc}")
+            else:
+                add("provenance", "blocked", "Candidate inspected. Independent release review still pending.")
+        else:
+            check("provenance", proof, tok)
     else:
         add(
             "provenance",
