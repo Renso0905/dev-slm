@@ -1,0 +1,127 @@
+{
+  "issue": 46,
+  "hold_phase6": true,
+  "status": {
+    "request_sha256": "43d7712f1d7615fd9b86c9e51d03441afe8f99c2163c45b6b969524305dc5c48",
+    "source_revision": "a7dd79e2bf09bd1ab5987b7a672fb8886d88b904",
+    "counts": {
+      "entailment": {
+        "train": 119,
+        "validation": 3
+      },
+      "intraverbal": {
+        "train": 572,
+        "validation": 12
+      },
+      "lrffc": {
+        "train": 634,
+        "validation": 16
+      },
+      "reading": {
+        "train": 72,
+        "validation": 6
+      },
+      "sort": {
+        "train": 192,
+        "validation": 8
+      },
+      "vp": {
+        "train": 164,
+        "validation": 8
+      }
+    },
+    "groups": 362,
+    "original_units": 1806,
+    "status": "awaiting independent inventory",
+    "release_created": false
+  },
+  "provider_revisions_verified": 5,
+  "provider_files_verified": 16,
+  "incident": {
+    "source_submission": "70e64c6218e0ce72687cc5518e50ef09d38c2095",
+    "evidence_files": 34,
+    "preliminary_manifest": "dc309b33214f403de692f8aca727f380bbf451b11e70d02690aae9ba3ea39e51",
+    "final_manifest": "e5063cfcf811c284c6c11fa0ec1eff78849c4e13f33e59a0b982be65c2d61c52",
+    "submitted_files": 57,
+    "changed_files": [
+      "audit/confirmation-final.json"
+    ],
+    "identical_files": 56,
+    "implementation_diff": [
+      "dev_slm/data/worlds.py",
+      "dev_slm/memory/library.py"
+    ],
+    "matching_control_cells": 39,
+    "preliminary_log_marks": 60,
+    "changed_vs_main": [
+      "0",
+      "26"
+    ],
+    "incident_disposition": "pending independent decision",
+    "review_granted": false
+  },
+  "overlap_diagnostic": {
+    "records": {
+      "wiki True": 785,
+      "simple True": 825,
+      "tiny True": 551,
+      "task True": 160,
+      "soda True": 561,
+      "replay True": 10,
+      "generated True": 1318,
+      "book True": 1318,
+      "tiny False": 17329,
+      "soda False": 19295,
+      "wiki False": 38055,
+      "simple False": 25422,
+      "task False": 3881,
+      "replay False": 352,
+      "generated False": 64459,
+      "book False": 34403
+    },
+    "flags": {},
+    "validation_spans": 1922459,
+    "unique_normalized": 193781,
+    "unique_ids": 193781
+  },
+  "opening_screen": {
+    "train_raw": 167,
+    "train_ids": 34962,
+    "train_long": 100,
+    "train_excerpt": 7,
+    "validation_raw": 5,
+    "validation_ids": 498,
+    "validation_long": 1,
+    "train_clean": 1
+  },
+  "nearest_pair": {
+    "cos": 0.8014018535614014,
+    "valid": [
+      "wiki",
+      356
+    ],
+    "train": [
+      "wiki",
+      42194
+    ],
+    "word3": 0.6037735849056604,
+    "rows": [
+      356,
+      42194
+    ]
+  },
+  "focused_tests": 60,
+  "technical_checks_only": true,
+  "authenticated_inventory_present": false,
+  "release_created": false,
+  "integration_performed": false,
+  "optimizer_steps": 0,
+  "packet_members": {
+    "README.md": "4b9c12f190ccd2ecb0d578c0292383d1c1f61bf2cc032da1a9be8f6e316ed6cf",
+    "unit_request.json": "43d7712f1d7615fd9b86c9e51d03441afe8f99c2163c45b6b969524305dc5c48",
+    "requested_ids.csv": "5963467e01814ae76fbd5f783fdaa5c634045d1d875b8ebb2796e2f8e23f6d09",
+    "review_summary.json": "af963c3b0a1675abe85d3a83734b2913b39dc167d79b3c9d4fc3780163efab41",
+    "providers.json": "44fcb2354dd7036ba994c4c7442fb2554cf712c97f068ae0ce9a6f3e880d556c"
+  },
+  "request_packet_sha256": "db1e69433bd428a62e29cebb2f03236ea28135dcd4fc4516a060f4cb8f5d7481"
+}
