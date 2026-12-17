@@ -1,4 +1,4 @@
-"""Reconcile workshop-4 exposures with workshop-5, with no evaluation or training dispatch."""
+"""Reconcile workshop-5 exposures with workshop-6, with no evaluation or training dispatch."""
 
 import argparse
 import json
@@ -87,6 +87,39 @@ def missing(w, tok, a):
             raise ValueError("Missing case is solvable")
 
 
+def local_binding(text, skill, counts):
+    """Read the ordinary local ledger before looking at its continuation."""
+    import re
+
+    lines = text.splitlines()
+    pattern = r"(?:kite|lamp|drum|wagon) (\w+): ([a-z ]+)\."
+    for j, row in enumerate(lines):
+        pairs = re.findall(pattern, row)
+        if pairs:
+            break
+    else:
+        raise ValueError("Missing local list")
+    lead, first = lines[j + 1], pairs[0][1]
+    alias = re.search(r"river means (\w+)\.", row)
+    # The two fields in the public list are a location and its label.
+    hits = [(k, v) for k, v in pairs if lead.endswith(" " + v + ".")]
+    if len(hits) != 1:
+        raise ValueError("Ambiguous list completion")
+    key, value = hits[0]
+    prompt = lead[: -len(value) - 1]
+    if alias:
+        if key != alias[1] or "river" not in prompt:
+            raise ValueError("Wrong local alias")
+    elif not re.search(r"\b" + key + r"\b", prompt):
+        raise ValueError("Wrong local binding")
+    for group in ("local", f"local_{skill}", "competing" if len(pairs) > 1 else "single"):
+        counts[group] += 1
+        counts[group + "_first"] += int(value == first)
+    if alias:
+        counts["local_alias"] += 1
+        counts["local_alias_first"] += int(value == first)
+
+
 def heuristics(root):
     scores = Counter()
     tok = DevelopmentalTokenizer.load(root / "index/tokenizer.json")
@@ -106,6 +139,8 @@ def heuristics(root):
             i = w["skill"]
             if i not in (1, 2, 4, 6, 7, 8, 9, 12):
                 continue
+            if i in (1, 2, 9) and not w["memory"]:
+                local_binding(doc["text"], i, scores)
             if i in (1, 4, 9) and channel(w) != "missing":
                 continue
             a = scene(w, tok)
@@ -155,6 +190,15 @@ def heuristics(root):
                     if result != tok.decode(list(a.events[j].answer)) or depth != w["links"]:
                         raise ValueError("World disagrees with published records")
                     scores["physical_checks"] += 1
+                    (entry,) = (r for r in records if stations[j] + ":" in r and " gives " in r)
+                    options = [pair.split()[0] for pair in entry.split(": ")[1].split(", ")]
+                    if len(set(options)) != 2 or tags[j] not in options:
+                        raise ValueError("Missing competing tab")
+                    outputs = [physical_response(a.book.records, stations[j], option)[0] for option in options]
+                    if set(outputs) != {"red", "blue"}:
+                        raise ValueError("Station alone determines reading")
+                    scores[f"station_first_{j}"] += int(outputs[0] == result)
+                    scores[f"station_pairs_{j}"] += 1
 
                 def candidate(r):
                     found = re.findall(r"\b(red|blue)\b", r)
@@ -194,6 +238,11 @@ def check_refinement(s, t, c):
     n = t["memory_actions"]
     if (
         s["lexical_n"] != n
+        or any(s[f"station_pairs_{j}"] != n or abs(s[f"station_first_{j}"] / n - 0.5) > 0.05 for j in (0, 1))
+        or any(
+            s[k] < 64 or max(s[k + "_first"], s[k] - s[k + "_first"] if k == "local_alias" else 0) > 0.65 * s[k]
+            for k in ("competing", "local_alias")
+        )
         or s["physical_checks"] != 2 * n
         or s["missing_checked"] != t["missing"]
         or s["lexical_correct"] / n > c["lexical_max"]

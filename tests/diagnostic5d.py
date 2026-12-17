@@ -117,7 +117,8 @@ class Control:
             return next(r[-1] if reverse else r[0] for r in facts if r[0 if reverse else -1] == anchor)
         if "taps at" in q:
             signal = q.split()[-1].rstrip("?")
-            return next(("3" if "above" in r else "1") for r in facts if r[0] == signal)
+            base = 2 if self.blind else int(next(r[4] for r in facts if "tap" in r))
+            return str(base + next(1 if "above" in r else -1 for r in facts if r[0] == signal))
         if "button at" in q:
             signal = q.split("button at ")[1].split()[0]
             gate = "gate" in q
@@ -196,23 +197,67 @@ class Control:
                 return people[0][0]
             return next(r[0] for r in people if r[-1] in swimmers)
         if "last see" in q:
-            return next(r[6] for r in facts if "saw" in r)
+            who = q.split(" last see")[0].split()[-1]
+            return next(r[6] for r in facts if "saw" in r and (self.blind or r[0] == who))
         if "look first" in q:
-            return (
-                ctx.split(".")[0].split()[-1] if self.blind or "watched" not in ctx else ctx.split(".")[1].split()[-1]
-            )
+            observer = ctx.split("While ")[1].split()[0]
+            seen = observer == q.split(" look first")[0].split()[-1]
+            return ctx.split(".")[int(seen and not self.blind)].split()[-1]
         if "was the speaker" in q:
             places = re.findall(r"\bat (\w+)", ctx)
             return places[0 if self.blind or "yesterday" in q else 1]
-        if any(x in q for x in ("walked farther", "arrived earlier", "who carries the key", "the same as", "outrank ")):
-            return "unknown"
+        if "walked farther" in q:
+            trips = re.findall(r"(\w+) walked (\d+) (\w+)", ctx)
+            if self.blind or len(trips) != 2 or len({unit for _, _, unit in trips}) != 1:
+                return "unknown"
+            return max(trips, key=lambda v: int(v[1]))[0]
+        if "arrived earlier" in q or "outrank " in q:
+            local = "arrived" in q
+            edges = re.findall(r"(\w+) arrived before (\w+)", ctx) if local else [(r[0], r[-1]) for r in facts]
+            first = [x for x, y in edges if any(z == y for z, t in edges)]
+            if self.blind or len(first) != 1:
+                return "unknown"
+            return first[0] if local else ("yes" if first[0] == q.split(" outrank")[0].split()[-1] else "no")
+        if "the same as" in q:
+            matches = sum("matches" in r for r in facts)
+            return (
+                "unknown"
+                if self.blind or not matches or len({r[0] for r in facts}) < 2
+                else ("yes" if matches == 2 else "no")
+            )
         return None
+
+
+class Reduced(Control):
+    """5E failure controls. Solve companion tasks normally using public information."""
+
+    def solve(self, q, ctx, w, facts):
+        if "button at" in q:
+            signal = q.split("button at ")[1].split()[0]
+            facts = [r for r in facts if "opens" not in r]
+            if not any(r[0] == signal or (r[0] == "At" and r[1] == signal + ",") for r in facts):
+                return "unknown"
+            point = next(r for r in facts if "earns" in r)
+            return point[7 if "gate" in q or any(r[0] == signal and "reversed" in r for r in facts) else 2]
+        if "taps at" in q:
+            return next("3" if "above" in r else "1" for r in facts if r[0] == q.split()[-1][:-1])
+        if "last see" in q:
+            return next(r[6] for r in facts if "saw" in r)
+        if "look first" in q:
+            return ctx.split(".")[int("watched" in ctx)].split()[-1]
+        if " carry" in q and any("names" in r for r in facts):
+            return next(r[-1] for r in facts if "carries" in r and any("names" in t and r[0] in t for t in facts))
+        if any(word in q for word in ("walked farther", "arrived earlier", "the same as", "outrank ")):
+            return "unknown"
+        return super().solve(q, ctx, w, facts)
 
 
 class PublicReader:
     """All baselines see the same bounded read. Never receive the expected value."""
 
-    def __init__(self, tok):
+    def __init__(self, tok, targeted):
+        self.targeted = targeted
+        self.reduced = Reduced(tok, False)
         self.tokenizer = tok
         self.full = Control(tok, False)
         self.short = Control(tok, True)
@@ -227,15 +272,20 @@ class PublicReader:
             frequent=Counter(words).most_common(1)[0][0] if words else "unknown",
             abstain="unknown",
         )
+        if self.targeted:
+            self.guesses["reduced"] = self.reduced.respond(prompt, manager, read)[0]
         return self.full.respond(prompt, manager, read)
 
 
 def cell(tok, n, i, d):
     address = seed("new", i, d)
     g = WorldGenerator(address, "development")
-    reader = PublicReader(tok)
+    targeted = i in (6, 7, 11) or (i == 9 and d > 0) or (i == 3 and d == 2)
+    reader = PublicReader(tok, targeted)
     counts = Counter()
     models = ("evidence", "shortcut", "first", "last", "frequent", "abstain")
+    if targeted:
+        models += ("reduced",)
     pair = {name: {style: [0, n] for style in ("names", "wording")} for name in models}
     for j in range(n):
         probes = list(cases(g, (j + address) % 4, j, i, d, tok))
@@ -244,8 +294,10 @@ def cell(tok, n, i, d):
             complete = set(models)
             views = set()
             rankings = {}
+            answerability = {}
             for raw in probes:
                 p = variant(raw, alt, d)
+                answerability.setdefault(p.request.query, set()).add(p.expected)
                 length = len(tok.encode(p.request.prompt)) + len(tok.reg_ids) + 16
                 counts["max_length"] = max(counts["max_length"], length)
                 assert length <= 1024
@@ -267,6 +319,10 @@ def cell(tok, n, i, d):
                         complete.discard(name)
                     else:
                         counts[name + "_correct"] += 1
+            for values in answerability.values():
+                if "unknown" in values:
+                    assert len(values) > 1, (i, d, "unmatched unknown")
+                    counts["ambiguity_pairs"] += 1
             for name in complete:
                 pair[name][style][0] += 1
     for name, r in pair.items():
@@ -278,6 +334,8 @@ def cell(tok, n, i, d):
                 assert r[key][0] < 0.70 * n, (i, d, name, key, r[key])
     for reader_type in (reader.short, reader.full):
         assert reader_type.coverage == Counter(requests=counts["trials"])
+    if targeted:
+        assert reader.reduced.coverage == Counter(requests=counts["trials"])
     return pair
 
 

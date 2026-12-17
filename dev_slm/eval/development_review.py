@@ -57,6 +57,20 @@ def cases(g, domain, index, i, d, tok):
                 (a, b),
                 "unknown",
             )
+            text = f"Reports of the same walk: {a} walked 1 metre. {b} walked 2 metres. {a} walked 3 metres."
+            yield Probe(
+                "comparison", "conflict", Request(blank, f"Who walked farther, {a} or {b}?", text), (a, b), "unknown"
+            )
+            for j, unit in enumerate(("steps", "metres")):
+                left, right = (3, 2) if not j else (2, 3)
+                text = f"{a} walked {left} {unit}. {b} walked {right} {unit}."
+                yield Probe(
+                    "comparison",
+                    f"resolved{j}",
+                    Request(blank, f"Who walked farther, {a} or {b}?", text),
+                    (a, b),
+                    (a, b)[j],
+                )
     if i == 4 and d:
         colors = rng.sample(["red", "blue"], 2)
         go = rng.randrange(2)
@@ -74,6 +88,19 @@ def cases(g, domain, index, i, d, tok):
             w.names,
             "unknown",
         )
+        conflict = f"Accounts of one race: {a} arrived before {b}. {b} arrived before {a}."
+        yield Probe(
+            "indeterminate",
+            "arrival_conflict",
+            Request(blank, f"Who arrived earlier, {a} or {b}?", conflict),
+            w.names,
+            "unknown",
+        )
+        for j, (first, last) in enumerate(((a, b), (b, a))):
+            req = Request(
+                blank, f"Who arrived earlier, {a} or {b}?", f"{first} arrived before {c}. {c} arrived before {last}."
+            )
+            yield Probe("resolution", f"arrival{j}", req, w.names, first)
     if i == 2 and d == 2:
         # Keep both current labels and the old local observation fixed.
         # Only the alias changes. A stale value is absent from retrieval.
@@ -113,15 +140,20 @@ def cases(g, domain, index, i, d, tok):
                     (e, c)[j ^ left ^ flip],
                 )
     if i == 11 and d == 2:
-        for seen in (0, 1):
-            cue = f"While {a} watched" if seen else f"In secret while {a} was away"
-            yield Probe(
-                "perspective",
-                f"move{seen}",
-                Request(blank, f"Where will {a} look first?", f"{a} left the box at {c}. {cue}, {b} took it to {e}."),
-                (c, e),
-                (c, e)[seen],
+        mover = g.names(domain, index, 5)[4]
+        for seen, observer in enumerate((a, b)):
+            story = (
+                f"{a} and {b} left the box at {c}. While {observer} watched, {mover} took it to {e}. "
+                "The other person was away and heard nothing."
             )
+            for j, who in enumerate((a, b)):
+                yield Probe(
+                    "perspective",
+                    f"move{seen}_{j}",
+                    Request(blank, f"Where will {who} look first?", story),
+                    (c, e),
+                    e if who == observer else c,
+                )
     if i == 0:
         length = 1 + index % 4 + 4 * d
         rng = g.rng(domain, index, "letters")
@@ -195,7 +227,7 @@ def cases(g, domain, index, i, d, tok):
                 i == 5
                 and p.family in ("inverse_time", "inverse_rank", "inverse_space")[: 1 + d]
                 or i == 6
-                and p.family in ("indeterminate", "links_3" if d else "links_2")
+                and p.family in ("indeterminate", "resolution", "links_3" if d else "links_2")
                 or i == 9
                 and p.family in ("bridge", "alias_cycle")[: 1 + d]
             ):

@@ -27,6 +27,7 @@ from dev_slm.train.development import (
     restore,
     ticket,
 )
+from dev_slm.train.numerics import validate as validate_numerics
 from dev_slm.train.optim import CooldownEMA, HybridMuonAdamW, WSDSchedule
 from dev_slm.train.trainer import build_model_from_tier
 
@@ -105,6 +106,7 @@ def save(root, state, runtime, manifest, revision, counters, *, authorized_stop=
     proof = evidence(root, u)
     if cursor.get("journal", "") != proof["chain"] or cursor.get("journal_cursor", 0) != u:
         raise ValueError("Uncommitted telemetry drift")
+    validate_numerics(runtime, u)
     data = dict(
         evidence=proof,
         cursor=cursor,
@@ -168,6 +170,7 @@ def resume(root, runtime, manifest, revision):
     if state.get("journal", "") != data["evidence"]["chain"] or state.get("journal_cursor", 0) != state["update"]:
         raise ValueError("Checkpoint journal drift")
     model, optim, ema, _ = runtime
+    validate_numerics(runtime, state['update'], data)
     model.core.unmerge_entry_lora()
     model.load_state_dict(data["model"])
     if _fingerprint(model) != data["model_hash"]:
@@ -325,8 +328,7 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
         model.clamp_null_mem_bias()
         ema.update(model, step=step)
         optim.zero_grad()
-        if not all(torch.isfinite(p).all() for p in model.parameters()):
-            raise FloatingPointError("Nonfinite parameters")
+        validate_numerics(runtime, u)
         weights = _fingerprint(model)
         elapsed = perf_counter() - start
         counts = dict(counters, update=u, weights=weights, spacing=documents.last.copy())

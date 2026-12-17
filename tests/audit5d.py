@@ -51,6 +51,13 @@ def lesson_checks(tok):
                     edit = "alias"
                 a = scene(w, tok)
                 b = scene(w, tok, edit=edit)
+                if i in (7, 8):
+                    for device in (0, 1):
+                        switched = scene(w, tok, edit=f"tab{device}")
+                        assert a.book == switched.book and a.events[device].answer != switched.events[device].answer
+                        assert a.events[1 - device].answer == switched.events[1 - device].answer
+                        collate([switched.public(w)], tok)
+                        counts["tab_changes"] += 1
                 event = int(i == 12)
                 assert a.events[event].answer != b.events[event].answer
                 if a.events[event].channel in ("mixed", "book"):
@@ -143,6 +150,9 @@ def audit(root):
     print(counts, flush=True)
     s = initial()
     history = []
+    from dev_slm.data.scorecard import local_binding
+
+    local = Counter()
     aliases = Counter()
     for u in range(1, 3053):
         plan = advance_plan(s, "pass")
@@ -150,6 +160,8 @@ def audit(root):
             k = s["skills"][12]
             history.append([u, k["difficulty"], k["reason"]])
         for w in plan["windows"]:
+            if w["skill"] in (1, 2, 9) and not w["memory"]:
+                local_binding(scene(w, tok).text, w["skill"], local)
             if w["skill"] != 2 or w["difficulty"] != 2 or channel(w) != "book":
                 continue
             row = corpus.observe(w, tok)
@@ -168,6 +180,9 @@ def audit(root):
                 collate([item], tok, audit=trace)
                 assert trace[0][0]["sufficient"] and trace[0][0]["copy"]
             aliases[w["layout"]] += 1
+    assert min(local["competing"], local["local_alias"]) >= 64
+    for k in ("competing", "local_alias"):
+        assert local[k + "_first"] / local[k] < 0.65
     assert min(aliases["prefix_lm"], aliases["causal_ntp"]) >= 64
     print(aliases, history, flush=True)
     assert len(retired) >= 8 and sum(retired.values()) >= 64
@@ -186,6 +201,7 @@ def audit(root):
         lessons=lesson_checks(tok),
         conventions=counts,
         aliases=aliases,
+        local=local,
         acquisition=history,
         single_misses=singles,
     )

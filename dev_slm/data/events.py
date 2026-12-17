@@ -222,7 +222,11 @@ def scene(w, tok, *, edit="", validation=False):
     def context():
         if not w["memory"]:
             live = {x.key: x for x in records}
-            push(" ".join(x.text for x in live.values()))
+            visible = list(live.values())
+            if s in (1, 2, 9):
+                # Candidate order is independent of the requested place and label.
+                rng("local record order").shuffle(visible)
+            push(" ".join(x.text for x in visible))
             records.clear()
 
     focus = s if s is not None else -1 - w.get("conversation", w["cursor"]) % 3
@@ -299,7 +303,9 @@ def scene(w, tok, *, edit="", validation=False):
         if links not in (1, 2, 3):
             raise ValueError("Bad depth")
         stations = rng("devices").sample(["east", "west", "north", "south", "upper", "lower", "front", "back"], 2)
-        tags = rng("tags").sample(["gold", "black", "green", "white", "pink", "silver", "yellow", "brown"], 2)
+        options = rng("tags").sample(["gold", "black", "green", "white", "pink", "silver", "yellow", "brown"], 2)
+        choices = [rng(f"attempt{j}").randrange(2) ^ int(edit == f"tab{j}") for j in range(2)]
+        tags = [options[k] for k in choices]
         goal = rng("goal").randrange(2) ^ int(edit == "goal")
         paths = []
         state = []
@@ -321,8 +327,11 @@ def scene(w, tok, *, edit="", validation=False):
                 paths.append([])
                 state.append(None)
                 continue
+            # Both tabs work at either station. Hide neither outcome nor the competing installation.
+            entries = [f"{value} gives {pair[bit ^ k]}" for k, value in enumerate(options)]
+            rng(f"tab order{j}").shuffle(entries)
             path = [
-                fact(key, f"{topic} {station}: {tag} gives {pair[bit]}.", old=f"{topic} {station}: {tag} disconnected.")
+                fact(key, f"{topic} {station}: {', '.join(entries)}.", old=f"{topic} {station}: panel disconnected.")
             ]
             if links == 3:
                 a, b = traits
@@ -339,7 +348,7 @@ def scene(w, tok, *, edit="", validation=False):
                     a, b, left, right = b, a, right, left
                 path.append(fact(f"rule{j}", f"{topic} {station}: {a} shows {left}, {b} shows {right}.", "procedural"))
             paths.append(path)
-            state.append(bit ^ bridge ^ rule)
+            state.append(bit ^ choices[j] ^ bridge ^ rule)
         rule_count = links
         role_count = 2
         context()
@@ -375,7 +384,10 @@ def scene(w, tok, *, edit="", validation=False):
         # Check both prospective names before choosing the intervention. A whole-word
         # comparison alone misses tokens reused at the start of a longer word.
         alias = (s == 9 and d >= 1) or (s == 2 and d == 2)
-        prompt = name_phrase(style, marker, "river" if alias else places[0], topic)
+        # The ordered set of places is itself sampled uniformly. A private sibling
+        # can ask for another member while keeping the whole local list unchanged.
+        target = int(count > 1 and (edit == "alias" if alias else edit == "place"))
+        prompt = name_phrase(style, marker, "river" if alias else places[target], topic)
         retired = rng("retired").choice(
             ("cedar", "willow", "maple", "birch", "spruce", "pine", "oak", "elm", "ash", "juniper")
         )
@@ -389,6 +401,14 @@ def scene(w, tok, *, edit="", validation=False):
 
         for redraws in range(32):
             names = labels(tok, family if not redraws else seed(family, "redraw", redraws), max(2, count), length)
+            if not w["memory"] and count > 2 and length > 2:
+                # A long label must not stand out from three short distractors.
+                for i in range(2, count):
+                    for attempt in range(32):
+                        candidate = labels(tok, seed(family, "local", i, attempt), 2, length)[0]
+                        if candidate not in names[:i]:
+                            names[i] = candidate
+                            break
             if not (dependent or missing) or not any(map(occurs, names[:2])):
                 break
         else:
@@ -397,7 +417,6 @@ def scene(w, tok, *, edit="", validation=False):
         if edit == "binding":
             names[0], names[1] = names[1], names[0]
         places = places[:count]
-        target = int(alias and edit == "alias")
         path = []
         for i, place in enumerate(places):
             if missing and not i:

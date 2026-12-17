@@ -61,6 +61,7 @@ def freeze(root, proof):
         or t["links_1"] / n < c["action_one_min"]
         or (t["links_2"] + t["links_3"]) / n < c["action_multi_min"]
         or t["links_3"] / n < c["action_three_min"]
+        or t["tab_edits"] != 2 * n
         or t["manual_edits"] != 2 * (t["links_2"] + t["links_3"])
         or t["bridge_edits"] != 2 * t["links_3"]
         or t["two_operators"] < c["min_two_operator"]
@@ -115,7 +116,7 @@ def accounting(root, proof):
     assert all(sha(p) == digest for p, digest in manifest["implementation"].items())
     assert not list(audit.glob("*.used"))
     review = [
-        "# Review material for Phase 5E",
+        "# Review material for Phase 5F",
         "",
         "Release "
         + sha(root / "manifest.json")

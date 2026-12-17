@@ -53,6 +53,8 @@ def summarize(index, proof, parent):
         or counts["dependent"] != counts["supported"]
         or counts["dependent"] != t["dependent_events"]
         or counts["physical"] != 100007936
+        or counts["checked4"] != 24416
+        or counts["batches8"] != 12208
         or counts["enabled"] != sum(MEM)
         or read(index / "audit/cross.json")["flags"]
     ):
@@ -119,25 +121,35 @@ def summarize(index, proof, parent):
         or set(teaching["lessons"]) != set(mastery["controls"])
         or any(c[k] != 32 for c in teaching["lessons"].values() for k in ("prefix_lm", "causal_ntp"))
         or h["conflict_checked"] < 64
+        or any(teaching["lessons"][f"{SKILLS[i]}/{d}"]["tab_changes"] != 128 for i in (7, 8) for d in range(3))
+        or any(
+            teaching["local"][k] < 64 or teaching["local"][k + "_first"] >= 0.65 * teaching["local"][k]
+            for k in ("competing", "local_alias")
+        )
         or teaching["conventions"]["two"] != t["two_operators"]
         or teaching["conventions"]["same"] != t["same_operator"]
         or teaching["conventions"]["equality_correct"] > 0.55 * t["two_operators"]
         or min(teaching["aliases"][k] for k in ("prefix_lm", "causal_ntp")) < 64
         or any(level != 2 for level in simulations["pass"]["levels"])
     ):
-        raise ValueError("Incomplete Phase 5E proof")
-    for pair in mastery["controls"].values():
+        raise ValueError("Incomplete Phase 5F proof")
+    for key, pair in mastery["controls"].items():
+        skill, level = key.split("/")
+        i, d = SKILLS.index(skill), int(level)
+        expected = {"evidence", "shortcut", "first", "last", "frequent", "abstain"}
+        if i in (6, 7, 11) or (i == 9 and d > 0) or (i == 3 and d == 2):
+            expected.add("reduced")
         for style in ("names", "wording"):
             if (
                 pair["evidence"][style] != [64, 64]
-                or set(pair) != {"evidence", "shortcut", "first", "last", "frequent", "abstain"}
+                or set(pair) != expected
                 or any(pair[name][style][1] != 64 or pair[name][style][0] >= 45 for name in pair if name != "evidence")
                 or any(r["coverage"].get("unparsed", 0) for r in pair.values())
             ):
                 raise ValueError("Mastery control regression")
     artifacts = {p.relative_to(proof).as_posix(): sha(p) for p in proof.rglob("*.json") if p.name != "decision.json"}
     return dict(
-        schema="phase5e-evidence-v1",
+        schema="phase5f-evidence-v1",
         pins=pins,
         parent=PARENT,
         implementation=checks["code"]["evidence"]["revision"],
