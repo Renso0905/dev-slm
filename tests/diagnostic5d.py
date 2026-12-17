@@ -73,7 +73,10 @@ class Control:
         if "keep?" in q:
             if self.blind:
                 return facts[0][-1]
-            who = q.split()[-2]
+            if "of these two people" in q:
+                who = q.split("keep? ")[1].rstrip(".").split(" and ")[int("second" in q.split())]
+            else:
+                who = q.split()[-2]
             return next((r[-1] for r in facts if r[0] == who), "unknown")
         if "stone" in ctx:
             table = dict(re.findall(r"The (\w+) stone is called (\w+)", ctx))
@@ -240,6 +243,7 @@ def cell(tok, n, i, d):
         for alt, style in enumerate(("names", "wording")):
             complete = set(models)
             views = set()
+            rankings = {}
             for raw in probes:
                 p = variant(raw, alt, d)
                 length = len(tok.encode(p.request.prompt)) + len(tok.reg_ids) + 16
@@ -248,6 +252,10 @@ def cell(tok, n, i, d):
                 row, _ = trial(reader, p, calls=4, rank=False)
                 assert reader.view not in views, (i, d, j, p.family, "duplicate")
                 views.add(reader.view)
+                if i == 1 and p.family.startswith("binding_"):
+                    swap = p.variant.split("_")[0]
+                    ranking = reader.view[1]
+                    assert ranking == rankings.setdefault(swap, ranking)
                 counts["trials"] += 1
                 if p.supports:
                     counts["book"] += 1

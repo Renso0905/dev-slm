@@ -140,7 +140,11 @@ def cases(g, domain, index, i, d, tok):
     elif i == 1:
         for p in bindings(g, domain, index):
             if p.family == ("binding_5" if d else "binding_2"):
-                yield p
+                # Both cues must retrieve the same ranking. Vary the requested owner only.
+                owners = g.names(domain, index, 5)
+                which = ("first", "second")[int(p.variant.split("_")[-1])]
+                query = f"What does the {which} of these two people keep? {owners[0]} and {owners[1]}."
+                yield replace(p, request=replace(p.request, query=query))
     elif i == 2:
         # Matched question and answer inventories with both assignments.
         attributes = rng.sample(["striped", "plain"], 2)

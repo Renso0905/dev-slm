@@ -106,3 +106,19 @@ def test_uncheckpointed_history(tmp_path):
     path.write_bytes(clean)
     save(tmp_path, s, runtime, {}, "fixture", dict(update=100))
     assert resume(tmp_path, runtime, {}, "fixture")[0] == s
+
+
+@pytest.mark.parametrize("level", range(3))
+def test_question_changes_answer_without_changing_owner_cues(tok, level):
+    from dev_slm.eval.development_review import variant
+
+    for alt in (False, True):
+        pairs = [
+            variant(p, alt, level)
+            for p in cases(WorldGenerator(88), 0, 0, 1, level, tok)
+            if p.family.startswith("binding_")
+        ]
+        assert len(pairs) == 4
+        for a, b in (pairs[:2], pairs[2:]):
+            assert a.request.book == b.request.book and a.expected != b.expected
+            assert a.request.query.replace("first", "second") == b.request.query
