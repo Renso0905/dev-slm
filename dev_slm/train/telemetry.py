@@ -1,12 +1,15 @@
 """Bounded, aggregate-only workbench data. No model, trace or checkpoint reader."""
 
+import hashlib
 import json
 import math
+import os
 import re
 import time
 from pathlib import Path
 
 from dev_slm.train.development import (
+    ENDS,
     REVIEWS,
     SCHEMA,
     SKILLS,
@@ -91,17 +94,74 @@ def commit(root, s, mode, metrics):
         atomic(root / "controller.json", s)
     with (root / "events.jsonl").open("a", encoding="utf8") as f:
         f.write(json.dumps(event, allow_nan=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
 
 
-def rewind(root, u):
+def _prefix(root, u):
+    """Read only through the commit boundary. A torn later append is disposable."""
     path = root / "events.jsonl"
-    if u and not path.exists():
+    rows = path.read_bytes().splitlines(keepends=True)[:u] if path.exists() else []
+    if len(rows) != u:
         raise ValueError("Missing committed telemetry")
-    if path.exists():
-        rows = path.read_bytes().splitlines(keepends=True)[:u]
-        if len(rows) != u or any(json.loads(v)["update"] != j for j, v in enumerate(rows, 1)):
-            raise ValueError("Missing committed event")
-        atomic(path, b"".join(rows).decode().replace("\r\n", "\n"))
+    return rows
+
+
+def evidence(root, u):
+    rows = _prefix(root, u)
+    reviews = {}
+    for i, line in enumerate(rows, 1):
+        row = json.loads(line)
+        if (
+            row.get("update") != i
+            or row.get("schema") != SCHEMA
+            or row.get("mode") not in MODES
+            or not line.endswith(b"\n")
+        ):
+            raise ValueError("Invalid committed event")
+        if i not in REVIEWS:
+            continue
+        names = [f"{i}.json"]
+        if row["mode"] == "live" and i in ENDS:
+            names.append(f"battery-{i}.json")
+        for name in names:
+            path = root / "reviews" / name
+            if not path.is_file() or path.is_symlink():
+                raise ValueError("Missing committed review")
+            raw = path.read_bytes()
+            if name == names[0] and json.loads(raw) != row:
+                raise ValueError("Review differs from telemetry")
+            reviews[name] = hashlib.sha256(raw).hexdigest()
+    return dict(events=hashlib.sha256(b"".join(rows)).hexdigest(), reviews=reviews)
+
+
+def verify_evidence(root, u, proof):
+    if not proof or proof != evidence(root, u):
+        raise ValueError("Committed telemetry or review changed")
+
+
+def rewind(root, u, proof=None):
+    if proof is None:
+        # Only a disposable simulated dashboard may rewind without a checkpoint.
+        if json.loads((root / "run_manifest.json").read_bytes())["mode"] != "simulation":
+            raise ValueError("Missing checkpoint proof")
+        proof = evidence(root, u)
+    verify_evidence(root, u, proof)
+    rows = _prefix(root, u)
+    if hashlib.sha256(b"".join(rows)).hexdigest() != proof["events"]:
+        raise ValueError("Concurrent telemetry change")
+    # Interrupted writes may have published a review before the atomic pointer.
+    extra = [p for p in (root / "reviews").glob("*.json") if p.name not in proof["reviews"]]
+    extra.extend(p for p in root.glob("phase-*.json") if int(p.stem.split("-")[1]) > u)
+    if u < ENDS[-1] and (root / "final-ema.pt").exists():
+        extra.append(root / "final-ema.pt")
+    if extra:
+        folder = root / "quarantine" / str(time.time_ns())
+        folder.mkdir(parents=True)
+        for path in extra:
+            path.rename(folder / path.name)
+    if (root / "events.jsonl").exists():
+        atomic(root / "events.jsonl", b"".join(rows).decode().replace("\r\n", "\n"))
 
 
 def fixture(root):

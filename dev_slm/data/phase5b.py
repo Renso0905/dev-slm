@@ -1,4 +1,4 @@
-"""Phase 5C local candidate build. No training or confirmation dispatch."""
+"""Phase 5D local candidate build. No training or confirmation dispatch."""
 
 import argparse
 import hashlib
@@ -30,13 +30,13 @@ from dev_slm.train.development import (
     ticket,
 )
 
-PARENT = "a94ee6569d4b335f959018b469ebc6e8162deece77318e63f5f306be986806f7"
+PARENT = "348826f9f20f652e08422ac9b802ffc4259fd1e698a2976b428625796b67171e"
 
 
 def reuse(old, out):
     manifest = old / "manifest.json"
     if sha(manifest) != PARENT:
-        raise ValueError("Incorrect Phase 5B parent")
+        raise ValueError("Incorrect Phase 5C parent")
     original = json.loads(manifest.read_bytes())
     out.mkdir(parents=True, exist_ok=False)
     for rel, expected in original["files"].items():
@@ -232,6 +232,11 @@ def worker(out, chunk):
                         stats["route_" + str(a.structure["links"])] += 1
                     if x["kind"] == "rule" and a.structure["links"] == 2:
                         stats["two_operators"] += 1
+                        twin = scene(w, tok, edit="operator")
+                        if a.events[0].answer == twin.events[0].answer:
+                            raise ValueError("Second symbol has no effect")
+                        stats["operator_edits"] += 1
+                        stats["same_operator"] += int(a.structure["repeat_operator"])
                     if x["kind"] in ("name", "action"):
                         stats[f"{x['kind']}_form_{a.structure['style']}"] += 1
                     if w["preview"]:

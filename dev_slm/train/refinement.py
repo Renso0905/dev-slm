@@ -110,9 +110,31 @@ def summarize(index, proof, parent):
     matrix = read(proof / "matrix.json")
     if len(matrix["matrix"]) != 39:
         raise ValueError("Missing skill levels")
+    mastery = read(proof / "controls.json")
+    teaching = read(proof / "teaching.json")
+    if (
+        mastery["release"] != m
+        or teaching["release"] != m
+        or set(mastery["controls"])
+        != {f"{s}/{d}" for s in ("acquisition", "composition", "naming", "observable", "arbitrary") for d in range(3)}
+        or teaching["conventions"]["two"] != t["two_operators"]
+        or teaching["conventions"]["shortcut"] + t["same_operator"] != t["two_operators"]
+        or min(teaching["aliases"][k] for k in ("prefix_lm", "causal_ntp")) < 64
+        or any(level != 2 for level in simulations["pass"]["levels"])
+    ):
+        raise ValueError("Incomplete Phase 5D proof")
+    for pair in mastery["controls"].values():
+        for style in ("names", "wording"):
+            if (
+                pair["evidence"][style] != [64, 64]
+                or pair["shortcut"][style][1] != 64
+                or pair["shortcut"][style][0] >= 45
+                or any(r["coverage"].get("unparsed", 0) for r in pair.values())
+            ):
+                raise ValueError("Mastery control regression")
     artifacts = {p.relative_to(proof).as_posix(): sha(p) for p in proof.rglob("*.json") if p.name != "decision.json"}
     return dict(
-        schema="phase5c-evidence-v1",
+        schema="phase5d-evidence-v1",
         pins=pins,
         parent=PARENT,
         implementation=checks["code"]["evidence"]["revision"],
@@ -122,6 +144,8 @@ def summarize(index, proof, parent):
         updates=0,
         contrast=contrast,
         exposure=t,
+        teaching=teaching,
+        controls=mastery["controls"],
         language=reports["scorecard"]["language"],
         heuristics=h,
         adaptive_types=matrix["sampled_types"],

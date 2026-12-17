@@ -153,7 +153,9 @@ def selected(u):
     if u in ENDS:
         return list(range(13))
     i = u // 100 - 1
-    return [i % 13, (i + 1) % 13]
+    # Preserve the rotation and leave two full late pairs for smaller doses.
+    extra = [12] if u in (2700, 2800, 2900, 3000) else []
+    return [i % 13, (i + 1) % 13, *extra]
 
 
 def ticket(s, snapshot):
@@ -227,7 +229,9 @@ def apply_review(s, summary, snapshot):
                 reason = "first_pass"
                 if k["passes"] >= 2:
                     if not all(s["skills"][j]["difficulty"] for j in DEPS[i]):
-                        k["passes"] = 0
+                        # Keep the latest eligible pass. A blocked pair must never
+                        # make the next review less useful than a previous miss.
+                        k["passes"] = 1
                         reason = "prerequisite_practice"
                     elif base["families"] >= 64:
                         if not any(b["difficulty"] == d for b in k["baselines"]):

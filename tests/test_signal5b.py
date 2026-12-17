@@ -119,12 +119,18 @@ def test_scripted_reader(tok, monkeypatch):
 
     def respond(reader, p, **kwargs):
         mapping = {}
+        add = p.request.query.split(" adds a fixed amount")[0].split()[-1]
         for line in p.request.context.splitlines():
             if " gives " in line:
                 op, x, _, y = line.split()[:4]
-                mapping[op] = int(y.strip(".")) - int(x)
+                mapping[op] = int(y.strip(".")) + (-int(x) if op == add else int(x))
         order = p.request.query.split("Apply ")[1].split(".")[0].split(" then ")
-        result = str(6 + sum(mapping[x] for x in order)) if set(order) <= mapping.keys() else "unknown"
+        value = 6
+        for op in order:
+            if op not in mapping:
+                break
+            value = mapping[op] + (value if op == add else -value)
+        result = str(value) if set(order) <= mapping.keys() else "unknown"
         return dict(correct=result == p.expected, answer_ids=1), None
 
     monkeypatch.setattr(dr, "trial", respond)

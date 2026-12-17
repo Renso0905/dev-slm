@@ -174,19 +174,36 @@ def relations(g: WorldGenerator, domain: int, index: int):
                 last,
                 _support(next(i for i, r in enumerate(records) if r[1].startswith(c + " "))),
             )
+    # Equal-length disjoint paths. Rewire one layer while preserving every
+    # subject/object count and both candidate endpoints in each paired book.
+    nodes = list(g.names(domain, index, 8))
     for depth in (2, 3):
-        for flip in (0, 1):
-            first, last = (a, b) if flip else (b, a)
-            left = [first, d, c] if depth == 2 else [first, d, f, c]
-            right = [c, e, last] if depth == 2 else [c, h, e, last]
-            edges = [(x, y) for path in (left, right) for x, y in zip(path, path[1:])]
-            rng.shuffle(edges)
-            book = _records(w, [("episodic", f"{x} outranks {y}.") for x, y in edges])
-            for path, relation, answer in [(left, "outranks", first), (right, "ranks below", last)]:
-                supports = _support(*(edges.index(pair) for pair in zip(path, path[1:])))
-                # Only the endpoints carry this role. Options never enter the retrieval query.
-                req = Request(book, f"Which end tag {relation} {c}?")
-                yield Probe(f"links_{depth}", f"{flip}_{relation}", req, (a, b), answer, supports)
+        for inverse, relation in enumerate(("outranks", "ranks below")):
+            rng.shuffle(nodes)
+            layers = [nodes[j : j + 2] for j in range(0, 2 * (depth + 1), 2)]
+            cut = rng.randrange(depth)
+            anchor = rng.randrange(2)
+            positions = rng.sample(range(2 * depth), 2 * depth)
+            query = f"Which end tag {relation} {layers[0][anchor]}?"
+            if inverse:
+                query += " Use the outranks records."
+            for flip in (0, 1):
+                pairs = []
+                for j in range(depth):
+                    for slot in range(2):
+                        edge = (layers[j][slot], layers[j + 1][slot ^ (flip if j == cut else 0)])
+                        pairs.append(edge if inverse else edge[::-1])
+                edges = [pairs[i] for i in positions]
+                book = _records(w, [("episodic", f"{x} outranks {y}.") for x, y in edges])
+                used = [positions.index(2 * j + (anchor ^ (flip if j > cut else 0))) for j in range(depth)]
+                yield Probe(
+                    f"links_{depth}",
+                    f"{flip}_{relation}",
+                    Request(book, query),
+                    tuple(layers[-1]),
+                    layers[-1][anchor ^ flip],
+                    _support(*used),
+                )
     # Bridge and goal switches within one group, with no answer-bearing record order.
     for swap in (0, 1):
         x, y = (d, e) if swap else (e, d)
@@ -297,29 +314,45 @@ def functions(g: WorldGenerator, domain: int, index: int):
         )
 
 
-def acquisition(g: WorldGenerator, domain: int, index: int):
+def acquisition(g: WorldGenerator, domain: int, index: int, *, change_unseen=False):
     """Learn two arbitrary operators from nested demonstrations, then combine them on a new input."""
     w = g.world(domain, index)
     rng = g.rng(domain, index, "examples")
     ops = w.classes
-    delta = (1, -1) if w.rule else (-1, 1)
+    # Independent hidden constants. Flipping the world changes both, even
+    # though neither constant can identify the other from one example.
+    params = g.rng(domain, index, "affine")
+    shift = 1 + params.randrange(2) + 2 * (params.randrange(2) ^ w.rule)
+    total = 18 + 2 * params.randrange(4) + (params.randrange(2) ^ w.rule)
+    add = params.randrange(2)
+
+    def apply(i, x):
+        return x + shift if i == add else total - x
+
     examples = [(i, x) for x in (2, 3, 4, 5, 7, 8, 9, 10) for i in (0, 1)]
     rng.shuffle(examples)
     first = examples.pop()
     second = next(item for item in examples if item[0] != first[0])
     examples.remove(second)
     examples[:0] = [first, second]
-    lines = [f"{ops[i]} {x} gives {x + delta[i]}." for i, x in examples]
-    # Counts are deliberately unequal so swapping operator meanings must change the answer.
-    order = [w.goal, 1 - w.goal, w.goal]
-    text = " then ".join(ops[i] for i in order)
+    if change_unseen:
+        # Private twin changes only the still-unseen operation after dose one.
+        if second[0] == add:
+            shift = 5 - shift
+        else:
+            total = 43 - total
+    lines = [f"{ops[i]} {x} gives {apply(i, x)}." for i, x in examples]
     for dose in DOSES:
-        req = Request(Book(w.scope, ()), f"Start at 6. Apply {text}. Give a numeral.", "\n".join(lines[:dose]))
-        answer = 6 + sum(delta[i] for i in order)
-        yield Probe("acquisition", str(dose), req, ("5", "7"), str(answer))
-        other = " then ".join(ops[1 - i] for i in order)
-        reverse = replace(req, query=f"Start at 6. Apply {other}. Give a numeral.")
-        yield Probe("acquisition_reverse", str(dose), reverse, ("5", "7"), str(12 - answer))
+        for reverse, family in enumerate(("acquisition", "acquisition_reverse")):
+            first = w.goal ^ reverse
+            query = (
+                f"Start at 6. Apply {ops[first]} then {ops[1 - first]}. Give a numeral. "
+                f"{ops[add]} adds a fixed amount. {ops[1 - add]} subtracts its input from a fixed total."
+            )
+            req = Request(Book(w.scope, ()), query, "\n".join(lines[:dose]))
+            answer = apply(1 - first, apply(first, 6))
+            # Fixed range avoids revealing either hidden constant to candidate ranking.
+            yield Probe(family, str(dose), req, tuple(map(str, range(8, 24))), str(answer))
 
 
 def structural_transfer(g: WorldGenerator, domain: int, index: int):

@@ -93,8 +93,18 @@ def save(root, state, runtime, manifest, revision, counters, *, authorized_stop=
     if u not in SAVES and not authorized_stop:
         raise ValueError("Not a recovery boundary")
     model, optim, ema, _ = runtime
+    from dev_slm.train.telemetry import evidence, verify_evidence
+
     cursor = restore(state)
+    latest = root / "latest.json"
+    if latest.exists():
+        previous = json.loads(latest.read_bytes())
+        if previous["update"] >= u:
+            raise ValueError("Non-increasing checkpoint")
+        verify_evidence(root, previous["update"], previous.get("evidence"))
+    proof = evidence(root, u)
     data = dict(
+        evidence=proof,
         cursor=cursor,
         next_update=u + 1,
         phase=phase(max(u, 1)) + 1,
@@ -117,7 +127,7 @@ def save(root, state, runtime, manifest, revision, counters, *, authorized_stop=
     checksum = sha(tmp)
     target = root / (checksum + ".pt")
     tmp.replace(target)
-    pointer = dict(update=u, sha256=checksum)
+    pointer = dict(update=u, sha256=checksum, evidence=proof)
     if u in (0, *ENDS):
         atomic(root / f"phase-{u}.json", pointer)
     if u == 3052:
@@ -148,6 +158,11 @@ def resume(root, runtime, manifest, revision):
         or data["next_update"] != state["update"] + 1
     ):
         raise ValueError("Recovery identity mismatch")
+    from dev_slm.train.telemetry import rewind, verify_evidence
+
+    if data.get("evidence") != pointer.get("evidence"):
+        raise ValueError("Recovery proof mismatch")
+    verify_evidence(root, state["update"], data.get("evidence"))
     model, optim, ema, _ = runtime
     model.core.unmerge_entry_lora()
     model.load_state_dict(data["model"])
@@ -162,9 +177,7 @@ def resume(root, runtime, manifest, revision):
     torch.set_rng_state(r["torch"])
     if r["cuda"]:
         torch.cuda.set_rng_state_all(r["cuda"])
-    from dev_slm.train.telemetry import rewind
-
-    rewind(root, state["update"])
+    rewind(root, state["update"], data["evidence"])
     atomic(root / "controller.json", state)
     return state, data["counters"]
 

@@ -58,7 +58,7 @@ def channel(w):
     return "irrelevant"
 
 
-def _local(skill, d, r, noun):
+def _local(skill, d, r, noun, edit=""):
     a, b, c, e = r.sample(PEOPLE, 4)
     x, y, z = r.sample(ITEMS, 3)
     u, v = r.sample(COLORS, 2)
@@ -71,10 +71,23 @@ def _local(skill, d, r, noun):
         ][d]
         return f'{a} copied "{label}" on the {noun}. {delay}{a} read back the original:', label
     if skill == 3:
-        n = r.randint(2, 10)
-        scene = f"{a} measured {n} steps from the {noun}. {b} measured {n + 2} steps."
-        scene += ["", f" {c} measured {n + 3} steps.", f" {c} used metres instead. We kept the scales apart."][d]
-        return scene + f" On the first sheet {a} entered", str(n)
+        # An observed race. Only times on the same course enter the finish order.
+        runners = [a, b] if d == 0 else [a, b, c]
+        seconds = r.sample(range(5, 19), len(runners))
+        rank = r.randrange(len(runners))
+        if edit == "measurement":
+            seconds = seconds[1:] + seconds[:1]
+        results = list(zip(seconds, runners, strict=True))
+        notes = [f"{person} took {time} seconds." for time, person in results]
+        if d == 2:
+            notes.insert(r.randrange(4), f"On a separate course {e} took {r.randrange(5, 19)} seconds.")
+        place = ("first", "second", "third")[rank]
+        return (
+            f"We timed a race to the {noun} from a common start. "
+            + " ".join(notes)
+            + f" The {place} runner across the line was",
+            sorted(results)[rank][1],
+        )
     if skill == 5:
         return [
             (f"{a} reached the {noun} before {b}. The first arrival signed the register as", a),
@@ -119,7 +132,8 @@ def scene(w, tok, *, edit="", validation=False):
     d = w["difficulty"]
     if not 0 <= d <= 2:
         raise ValueError("Unimplemented level")
-    family = seed(VERSION, w["id"], w["source"], validation)
+    # Keep latent draws paired with the audited parent while versioning the public scope.
+    family = seed("workshop-3", w["id"], w["source"], validation)
 
     def rng(name):
         return random.Random(seed(family, name))
@@ -222,11 +236,11 @@ def scene(w, tok, *, edit="", validation=False):
         if not transfer
         else f"Inventory | {setting} | {topic} | recorded by {marker}."
     )
-    if s == 2 and w.get("layout") == "prefix_lm":
+    if s == 2 and d < 2 and w.get("layout") == "prefix_lm":
         push(f"The entry we needed was filed under {topic} {places[0]}.")
     # Select the lookup interval without inspecting a label or the success of retrieval.
     distance = 0 if w.get("layout") == "prefix_lm" and family % 2 else 1 + family % (2 if basic else 4)
-    if preview == "label" and w.get("layout") == "prefix_lm":
+    if preview == "label" and d < 2 and w.get("layout") == "prefix_lm":
         distance = 0
     block = max(0, distance - 1)
     if w.get("layout") == "prefix_lm" and distance == 1:
@@ -235,7 +249,7 @@ def scene(w, tok, *, edit="", validation=False):
         push(aside(len(parts)))
     push(f"The {topic} log was open. We checked the {noun} page.")
     cutoff = 96 if not distance else distance * 128 - 4
-    if preview == "label" and w.get("layout") == "prefix_lm":
+    if preview == "label" and d < 2 and w.get("layout") == "prefix_lm":
         # The same plain lookup is visible to the prefix query and its trailing pool.
         if len(ids) < 42:
             push(aside(len(parts)))
@@ -357,6 +371,7 @@ def scene(w, tok, *, edit="", validation=False):
         if edit == "binding":
             names[0], names[1] = names[1], names[0]
         places = places[:count]
+        target = int(alias and edit == "alias")
         path = []
         for i, place in enumerate(places):
             if missing and not i:
@@ -364,10 +379,10 @@ def scene(w, tok, *, edit="", validation=False):
             text = f"{topic} {place}: {names[i]}."
             old = f"{topic} {place}: sun."
             uid = fact("tag" if not i else str(i), text, old=old if not i else None)
-            if not i:
+            if i == target:
                 path.append(uid)
         if alias:
-            path.append(fact("alias", f"{topic} river means {places[0]}.", "semantic"))
+            path.append(fact("alias", f"{topic} river means {places[target]}.", "semantic"))
         if typ == "irrelevant":
             records.clear()
             push(f"At the {noun} we saw the name {names[0]} on the first tag.")
@@ -376,7 +391,7 @@ def scene(w, tok, *, edit="", validation=False):
         if missing:
             observe("missing", f"The {place} label was lost. {marker} asked, Please", "find the label")
         else:
-            observe("name" if s == 2 else "owner", prompt, names[0], path)
+            observe("name" if s == 2 else "owner", prompt, names[target], path)
     elif s in (4, 6, 12):
         path = []
         if s == 12:
@@ -401,7 +416,8 @@ def scene(w, tok, *, edit="", validation=False):
                         )
                     )
                 )
-            a, b = rng("pair").sample([0, 1], 2)
+            a = rng("pair").randrange(2)
+            b = rng("second-choice").randrange(2) ^ int(edit == "operator")
             if basic:
                 observe("rule", f"On a fresh strip {marker} tried {ops[0]} again and moved", f"{steps[0]} steps")
             else:
@@ -454,7 +470,7 @@ def scene(w, tok, *, edit="", validation=False):
         if missing:
             observe("missing", "The first sign was gone. We stopped to", "ask for directions")
     else:
-        prompt, answer = _local(s, d, r, noun)
+        prompt, answer = _local(s, d, r, noun, edit)
         if basic:
             person = r.choice(PEOPLE)
             obj = r.choice(ITEMS)
@@ -519,6 +535,7 @@ def scene(w, tok, *, edit="", validation=False):
         style=style,
         setting=setting,
         operators=tuple(ops) if s == 12 else None,
+        repeat_operator=s == 12 and not basic and a == b,
         attempts=(stations, tags, goal) if s in (7, 8) else None,
         demonstrations=times if s == 12 else 0,
         skill=s,

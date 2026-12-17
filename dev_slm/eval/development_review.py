@@ -30,19 +30,25 @@ def cases(g, domain, index, i, d, tok):
     blank = Book(w.scope, ())
     if d not in (0, 1, 2):
         raise ValueError("Unknown difficulty")
+    rng = g.rng(domain, index, "review-roles")
     if i == 1 and d == 2:
-        yield Probe(
-            "update",
-            "correction",
-            Request(blank, f"What does {a} own now?", f"{a} owned {c}. Then {b} traded {e} for it."),
-            (c, e),
-            e,
-        )
+        old, new = rng.sample([c, e], 2)
+        for owner, now in ((a, new), (b, old)):
+            context = f"{a} owned {old}. {b} owned {new}. Then they swapped."
+            yield Probe("update", owner, Request(blank, f"What does {owner} own now?", context), (c, e), now)
     if i == 2 and d > 0:
         yield from (p for p in bindings(g, domain, index) if p.family == ("binding_2" if d == 1 else "binding_5"))
     if i == 3 and d:
-        context = f"{a} walked ten steps. {b} walked six steps. {c} walked eight steps."
-        yield Probe("observable", "middle", Request(blank, "Who walked the middle distance?", context), (a, b, c), c)
+        distances = rng.sample(range(2, 20), 3)
+        walks = list(zip(distances, (a, b, c), strict=True))
+        context = " ".join(f"{who} walked {n} steps." for n, who in walks)
+        yield Probe(
+            "observable",
+            "middle",
+            Request(blank, "Who walked the middle distance?", context),
+            (a, b, c),
+            sorted(walks)[1][1],
+        )
         if d == 2:
             yield Probe(
                 "comparison",
@@ -52,11 +58,13 @@ def cases(g, domain, index, i, d, tok):
                 "unknown",
             )
     if i == 4 and d:
-        context = f"{a} is blue. {b} is red. Red means go, blue means wait."
+        colors = rng.sample(["red", "blue"], 2)
+        go = rng.randrange(2)
+        context = f"{a} is {colors[0]}. {b} is {colors[1]}. Here {colors[go]} means go, {colors[1 - go]} means wait."
         if d == 2:
             context += " The colors now exchange meanings."
         yield Probe(
-            "arbitrary", "switch", Request(blank, "Which piece means go?", context), w.names, b if d == 1 else a
+            "arbitrary", "switch", Request(blank, "Which piece means go?", context), w.names, w.names[go ^ int(d == 2)]
         )
     if i == 6 and d == 2:
         yield Probe(
@@ -101,21 +109,49 @@ def cases(g, domain, index, i, d, tok):
             if p.family == ("binding_5" if d else "binding_2"):
                 yield p
     elif i == 2:
-        context = f"The striped stone is called {a}. The plain stone is called {b}."
-        yield Probe("naming", "forward", Request(blank, "Name the striped stone.", context), (a, b), a)
-        yield Probe(
-            "naming", "reverse", Request(blank, f"Is {b} striped or plain?", context), ("striped", "plain"), "plain"
-        )
-    elif i == 3:
-        left, right = w.names[:: 1 if w.binding else -1]
-        context = f"{left} has {3 + d} beads. {right} has {1 + d} beads."
-        for cue, name in (("more", left), ("fewer", right)):
-            yield Probe("observable", cue, Request(blank, f"Who has {cue} beads?", context), w.names, name)
-    elif i == 4:
-        for j in (0, 1):
-            cue = ("lighter", "heavier")[j]
-            text = f"{a} weighs one unit and {b} weighs ten. In this game only the {cue} piece wins."
-            yield Probe("arbitrary", cue, Request(blank, "Which piece wins?", text), w.names, w.names[j])
+        # Matched question and answer inventories with both assignments.
+        attributes = rng.sample(["striped", "plain"], 2)
+        ask = rng.randrange(2)
+        for swap in (0, 1):
+            context = " ".join(f"The {x} stone is called {w.names[j ^ swap]}." for j, x in enumerate(attributes))
+            yield Probe(
+                "naming",
+                f"forward{swap}",
+                Request(blank, f"Name the {attributes[ask]} stone.", context),
+                w.names,
+                w.names[ask ^ swap],
+            )
+            yield Probe(
+                "naming",
+                f"reverse{swap}",
+                Request(blank, f"Is {w.names[ask]} striped or plain?", context),
+                ("striped", "plain"),
+                attributes[ask ^ swap],
+            )
+    elif i in (3, 4):
+        values = sorted(rng.sample(range(2, 20), 2))
+        for flip in (0, 1):
+            x, y = values[flip], values[1 - flip]
+            if i == 3:
+                context = f"{a} has {x} beads. {b} has {y} beads."
+                for j, cue in enumerate(("fewer", "more")):
+                    yield Probe(
+                        "observable",
+                        f"{cue}{flip}",
+                        Request(blank, f"Who has {cue} beads?", context),
+                        w.names,
+                        w.names[j ^ flip],
+                    )
+            else:
+                for j, cue in enumerate(("lighter", "heavier")):
+                    text = f"{a} weighs {x} units and {b} weighs {y}. In this game only the {cue} piece wins."
+                    yield Probe(
+                        "arbitrary",
+                        f"{cue}{flip}",
+                        Request(blank, "Which piece wins?", text),
+                        w.names,
+                        w.names[j ^ flip],
+                    )
     elif i in (5, 6, 9):
         for p in relations(g, domain, index):
             if (

@@ -6,6 +6,7 @@ import os
 import platform
 import random
 import subprocess
+import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
@@ -44,8 +45,6 @@ def bounded(grant, cursor, invoke, *, guard=lambda u: True):
 
 def export_ema(path, model, ema, state, manifest, plan, *, receipt=None):
     """A fixture has no completion status. Preserve both raw recovery and EMA helper objects."""
-    if path.exists():
-        raise FileExistsError(path)
     replica = build_model_from_tier("m3", Pilot().tier)
     if asdict(model.cfg) != asdict(replica.cfg):
         raise ValueError("Wrong architecture")
@@ -65,7 +64,7 @@ def export_ema(path, model, ema, state, manifest, plan, *, receipt=None):
             or ema.num_updates != 610
             or state["used"] != list(Pilot().sources.values())
             or receipt["last"] != u
-            or receipt["decision"] != "authorize"
+            or receipt["decision"] not in ("authorize", "finalize")
             or receipt["release"] != manifest["release"]
             or receipt["plan"] != plan
             or not manifest.get("approval")
@@ -84,12 +83,23 @@ def export_ema(path, model, ema, state, manifest, plan, *, receipt=None):
         source_windows=state["used"],
         ema_updates=ema.num_updates,
     )
-    temp = path.with_suffix(".tmp")
-    with temp.open("xb") as f:
-        torch.save(
-            dict(arch="m3", tier=Pilot().tier, model_cfg=asdict(replica.cfg), model_state_dict=target, summary=summary),
-            f,
-        )
+    payload = dict(arch="m3", tier=Pilot().tier, model_cfg=asdict(replica.cfg), summary=summary)
+    if path.exists():
+        if not receipt or receipt["decision"] != "finalize":
+            raise FileExistsError(path)
+        disk = torch.load(path, map_location="cpu", weights_only=True)
+        tensors = disk.pop("model_state_dict")
+        if (
+            disk != payload
+            or tensors.keys() != target.keys()
+            or any(tensors[k].dtype != v.dtype or not torch.equal(tensors[k], v) for k, v in target.items())
+        ):
+            raise ValueError("Existing export drift")
+        return summary
+    # Unique staging files leave a later retry independent of a torn export.
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        temp = Path(f.name)
+        torch.save(dict(payload, model_state_dict=target), f)
         f.flush()
         os.fsync(f.fileno())
     temp.replace(path)
@@ -118,18 +128,42 @@ def revision():
     return head
 
 
-def read_owner(path, pin, contract):
+def read_owner(path, pin, contract, *, decision="authorize"):
     import hashlib
 
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != pin:
         raise PermissionError("Grant changed")
     data = json.loads(raw)
-    if any(data.get(k) != v for k, v in contract.items()) or data.get("decision") != "authorize":
+    if any(data.get(k) != v for k, v in contract.items()) or data.get("decision") != decision:
         raise PermissionError("Wrong scope")
     if any(type(data.get(k)) is not int for k in ("first", "last")) or type(data.get("recover", False)) is not bool:
         raise PermissionError("Invalid approval")
     return data
+
+
+def finalize(root, grant, runtime, state, counters, identity, contract):
+    """Export the trusted final cursor only. This path cannot dispatch an update."""
+    u = Pilot().updates
+    pointer = root / "latest.json"
+    if (
+        grant.get("decision") != "finalize"
+        or grant.get("first") != u
+        or grant.get("last") != u
+        or grant.get("resume_sha256") != sha(pointer)
+        or sha(root / f"phase-{u}.json") != sha(pointer)
+        or json.loads((root / "run_manifest.json").read_bytes())["mode"] != "live"
+        or state["update"] != u
+        or counters["update"] != u
+        or counters["contract"] != digest(contract)
+        or counters["weights"] != _fingerprint(runtime[0])
+        or counters["revision"] != contract["revision"]
+        or (root / "STOP").exists()
+    ):
+        raise PermissionError("Finalization requires the committed final cursor")
+    return export_ema(
+        root / "evaluation-ema.pt", runtime[0], runtime[2], state, identity, contract["plan"], receipt=grant
+    )
 
 
 def launch(args):
@@ -180,8 +214,10 @@ def launch(args):
         index=str(directory),
     )
 
+    finishing = args.action == "finalize"
+
     def read_grant():
-        return read_owner(owner, args.owner_sha256, contract)
+        return read_owner(owner, args.owner_sha256, contract, decision="finalize" if finishing else "authorize")
 
     grant = read_grant()
     fresh = args.action == "start"
@@ -196,9 +232,14 @@ def launch(args):
         cursor = json.loads(pointer.read_bytes())["update"]
         if grant.get("resume_sha256") != sha(pointer):
             raise PermissionError("Untrusted resume pointer")
-    if not (grant["first"] <= cursor + 1 <= grant["last"] <= 3052 and grant["first"] >= 1):
+    if finishing:
+        if not (cursor == grant["first"] == grant["last"] == config.updates):
+            raise PermissionError("Wrong finalization scope")
+    elif not (grant["first"] <= cursor + 1 <= grant["last"] <= 3052 and grant["first"] >= 1):
         raise PermissionError("Invalid grant range")
-    if any(cursor < stop < grant["first"] or grant["first"] <= stop <= cursor for stop in [31, *ENDS]):
+    if not finishing and any(
+        cursor < stop < grant["first"] or grant["first"] <= stop <= cursor for stop in [31, *ENDS]
+    ):
         raise PermissionError("A new owner decision is required after a review boundary")
     random.seed(1701)
     np.random.seed(1701)
@@ -217,6 +258,14 @@ def launch(args):
         ):
             raise PermissionError("Recovery required")
         state, counters = rt.resume(root, runtime, identity, rev)
+        if finishing:
+            if read_grant() != grant:
+                raise PermissionError("Finalization grant drift")
+            result = finalize(root, grant, runtime, state, counters, identity, contract)
+            atomic(root / "grants" / (args.owner_sha256 + ".json"), grant)
+            if (root / "failure.json").exists():
+                (root / "failure.json").rename(root / ("interruption-" + args.owner_sha256 + ".json"))
+            return dict(update=cursor, updates=0, export=result["state_sha256"])
         if (root / "failure.json").exists():
             (root / "failure.json").rename(root / ("interruption-" + args.owner_sha256 + ".json"))
     atomic(root / "grants" / (args.owner_sha256 + ".json"), grant)
@@ -278,7 +327,7 @@ def launch(args):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("action", choices=("inspect", "start", "resume"))
+    p.add_argument("action", choices=("inspect", "start", "resume", "finalize"))
     for arg in ("root", "index", "assets", "owner"):
         p.add_argument("--" + arg, type=Path, required=arg in ("root", "index", "assets"))
     p.add_argument("--size", type=int, choices=(4, 8), default=8)
