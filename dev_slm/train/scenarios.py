@@ -37,9 +37,11 @@ def advance_plan(state, case):
             )
             pair = [n if hit else 0, n]
             if case != "none":
-                r[SKILLS[i]] = dict(families=n, names=pair, wording=pair, baseline=pair)
+                r[SKILLS[i]] = dict(families=n, names=pair, wording=pair, baseline=[1024 if hit else 0, 1024])
         retention = {
-            f"{i}/{b['difficulty']}": [0 if case == "regression" else 64, 64]
+            f"{i}/{b['difficulty']}": (
+                {"screen": [0, 64], "extra": [0, 960]} if case == "regression" else {"screen": [64, 64]}
+            )
             for i, k in enumerate(state["skills"])
             for b in k["baselines"]
         }

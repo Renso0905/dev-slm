@@ -120,16 +120,20 @@ def _accumulate(totals, row):
     for key, delta in sources.items():
         totals["targets_" + key] += delta
     for key, value in totals.items():
-        if key == "best":
+        if key in ("best", "validation_targets", "monitor"):
             continue
         if u % 25 == 0 or u in SAVES or key in m:
             if type(m.get(key)) is not int or m[key] != value:
                 raise ValueError("Cumulative telemetry drift")
-    fields = {"vocabulary_loss", "validation_targets", "relative_change_pct"}
+    fields = {"vocabulary_loss", "validation_targets", "relative_change_pct", "monitor"}
     if u in SAVES:
         loss = number(m.get("vocabulary_loss"))
         if not loss or loss <= 0 or type(m.get("validation_targets")) is not int or m["validation_targets"] <= 0:
             raise ValueError("Missing or invalid validation loss")
+        if totals.setdefault("validation_targets", m["validation_targets"]) != m["validation_targets"]:
+            raise ValueError("Validation target count drift")
+        if totals.setdefault("monitor", m.get("monitor")) != m.get("monitor"):
+            raise ValueError("Validation population drift")
         best = min(loss, totals.get("best", loss))
         if number(m.get("relative_change_pct")) != 100 * (loss / best - 1):
             raise ValueError("Validation history drift")
@@ -138,7 +142,17 @@ def _accumulate(totals, row):
         raise ValueError("Unscheduled validation loss")
 
 
-def commit(root, s, mode, metrics, *, battery=None, counters=None, reductions=None):
+def require_monitor(metrics, expected):
+    if (
+        not expected
+        or type(metrics.get("validation_targets")) is not int
+        or metrics["validation_targets"] != expected["targets"]
+        or metrics.get("monitor") != digest(expected)
+    ):
+        raise ValueError("Unverified validation population")
+
+
+def commit(root, s, mode, metrics, *, battery=None, counters=None, reductions=None, monitor=None):
     """Exactly one append per committed cursor. Recovery truncates uncommitted tail first."""
     u = s["update"]
     if mode == "live" and (u in ENDS) != (battery is not None):
@@ -149,6 +163,8 @@ def commit(root, s, mode, metrics, *, battery=None, counters=None, reductions=No
     if mode == "live":
         if counters is None or reductions is None or counters.get("update") != u:
             raise ValueError("Missing live counters")
+        if u in SAVES and ("contract" in counters or monitor is not None):
+            require_monitor(metrics, monitor)
         event["ledger"] = ledger(counters, *reductions)
     artifacts = []
     if u in REVIEWS:
@@ -286,10 +302,12 @@ def fixture(root):
                 families=n,
                 names=[wins, n],
                 wording=[min(n, 45), n],
-                baseline=[54, 64],
+                baseline=[864, 1024],
                 slices={f"domain/{j}": [min(n // 4, (wins + j) // 4), n // 4] for j in range(4)},
             )
-        ret = {f"{i}/{b['difficulty']}": [52, 64] for i, k in enumerate(s["skills"]) for b in k["baselines"]}
+        ret = {
+            f"{i}/{b['difficulty']}": {"screen": [52, 64]} for i, k in enumerate(s["skills"]) for b in k["baselines"]
+        }
         apply_review(s, dict(**ticket(s, snap), results=results, retention=ret), snap)
         metrics = {k: [(i * 3 + u // 50) % 63, 64] for i, k in enumerate(sorted(KEYS))}
         metrics.update(

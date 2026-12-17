@@ -59,8 +59,10 @@ def levels(miss=None):
         results = {}
         for i in selected(u):
             pair = [0 if (i, u) == miss else 64, 64]
-            results[SKILLS[i]] = dict(families=64, names=pair, wording=pair, baseline=[64, 64])
-        retention = {f"{i}/{b['difficulty']}": [64, 64] for i, k in enumerate(s["skills"]) for b in k["baselines"]}
+            results[SKILLS[i]] = dict(families=64, names=pair, wording=pair, baseline=[1024, 1024])
+        retention = {
+            f"{i}/{b['difficulty']}": {"screen": [64, 64]} for i, k in enumerate(s["skills"]) for b in k["baselines"]
+        }
         apply_review(s, dict(**ticket(s, "fixture"), results=results, retention=retention), "fixture")
     return s["skills"]
 

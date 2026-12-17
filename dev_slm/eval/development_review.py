@@ -378,6 +378,8 @@ def retest(base, sample):
     """Expand a flagged screen with disjoint development families, retaining all results."""
     screen = sample(SCREEN_N, "screen")
     data = {"screen": screen}
+    if screen is None or len(screen) != 2 or screen[1] != SCREEN_N:
+        return data
     if flagged(base, screen):
         data["extra"] = sample(RETENTION_N - SCREEN_N, "extra")
     return data

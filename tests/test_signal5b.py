@@ -158,7 +158,7 @@ def test_exact_cutoffs(a, b, ok):
         s["update"] = u
         r = {}
         if 12 in selected(u):
-            r[SKILLS[12]] = dict(names=[a, 64], wording=[b, 64], families=64, baseline=[64, 64])
+            r[SKILLS[12]] = dict(names=[a, 64], wording=[b, 64], families=64, baseline=[1024, 1024])
         apply_review(s, dict(**ticket(s, "x"), results=r, retention={}), "x")
         if u == 763:
             break

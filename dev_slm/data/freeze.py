@@ -44,7 +44,7 @@ def coverage(checks, criteria):
                 raise ValueError("Missing or unsupported phase cell")
 
 
-def freeze(root, proof):
+def freeze(root, proof, *, inventory_sha256):
     if (root / "manifest.json").exists():
         raise FileExistsError(root)
     checks = json.loads((root / "audit/events.json").read_bytes())
@@ -72,6 +72,13 @@ def freeze(root, proof):
         or t["route_3"] < c["min_three_routes"]
     ):
         raise ValueError("Insufficient effective depth or intervention coverage")
+    from dev_slm.data.forward_replay import verify_replay
+    from dev_slm.data.validation import reference
+    from dev_slm.tokenizer import DevelopmentalTokenizer
+
+    tok = DevelopmentalTokenizer.load(root / "index/tokenizer.json")
+    verify_replay(root, tok, inventory_sha256)
+    monitor = reference(root, tok)
     plan = root / "audit/confirmation-final.json"
     with plan.open("x") as f:
         json.dump(protocol(), f, indent=2, sort_keys=True)
@@ -79,6 +86,8 @@ def freeze(root, proof):
     code = {p.as_posix(): sha(p) for p in Path("dev_slm").rglob("*.py")}
     release = dict(
         schema=SCHEMA,
+        monitor=monitor,
+        inventory=inventory_sha256,
         parent=PARENT,
         review="candidate",
         config=Pilot().identity,
@@ -116,7 +125,7 @@ def accounting(root, proof):
     assert all(sha(p) == digest for p, digest in manifest["implementation"].items())
     assert not list(audit.glob("*.used"))
     review = [
-        "# Review material for Phase 5H",
+        "# Review material for Phase 5I",
         "",
         "Release "
         + sha(root / "manifest.json")
@@ -213,5 +222,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("root", type=Path)
     p.add_argument("proof", type=Path)
+    p.add_argument("--inventory-sha256", required=True)
     args = p.parse_args()
-    freeze(args.root, args.proof)
+    freeze(args.root, args.proof, inventory_sha256=args.inventory_sha256)

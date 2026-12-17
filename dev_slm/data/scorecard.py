@@ -305,7 +305,12 @@ def run(old, index, out):
             raise ValueError("Split reuse")
     exposure = Counter(j for w in json.loads((index / "replay/schedule.json").read_bytes()) for j in w["records"])
     replay = json.loads((index / "replay/forward.json").read_bytes())
-    if len(exposure) != 363 or {min(exposure.values()), max(exposure.values())} != {69, 70}:
+    from dev_slm.data.forward_replay import verify_replay
+    from dev_slm.tokenizer import DevelopmentalTokenizer
+
+    inventory = json.loads((index / "manifest.json").read_bytes())["inventory"]
+    ledger = verify_replay(index, DevelopmentalTokenizer.load(index / "index/tokenizer.json"), inventory)
+    if {str(i): n for i, n in exposure.items()} != ledger["exposures"]:
         raise ValueError("Replay drift")
     atomic(
         out,

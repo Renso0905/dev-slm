@@ -118,11 +118,15 @@ def controller_checks():
             n = 20 if case == "small" else 64
             results = {
                 SKILLS[i]: dict(
-                    families=n, names=[52 if high else 0, n], wording=[45 if high else 0, n], baseline=[54, 64]
+                    families=n, names=[52 if high else 0, n], wording=[45 if high else 0, n], baseline=[864, 1024]
                 )
                 for i in selected(u)
             }
-            ret = {f"{i}/{b['difficulty']}": [52, 64] for i, k in enumerate(s["skills"]) for b in k["baselines"]}
+            ret = {
+                f"{i}/{b['difficulty']}": {"screen": [52, 64]}
+                for i, k in enumerate(s["skills"])
+                for b in k["baselines"]
+            }
             summary = dict(**ticket(s, snap), results={} if case == "missing" else results, retention=ret)
             apply_review(s, summary, snap)
             if j == 0:
@@ -416,13 +420,13 @@ def forecast(tok, measured):
         for i, k in enumerate(state["skills"]):
             for b in k["baselines"]:
                 retained += 64 * sizes[i][b["difficulty"]]
-                retention[f"{i}/{b['difficulty']}"] = [64, 64]
+                retention[f"{i}/{b['difficulty']}"] = {"screen": [64, 64]}
             if i in selected(u):
                 n = 64 * sizes[i][k["difficulty"]]
                 fresh += 2 * n
                 if needs_baseline(state, i):
                     baseline += n * (RETENTION_N // SCREEN_N)
-                results[SKILLS[i]] = dict(families=64, names=[64, 64], wording=[64, 64], baseline=[64, 64])
+                results[SKILLS[i]] = dict(families=64, names=[64, 64], wording=[64, 64], baseline=[1024, 1024])
         apply_review(state, dict(**ticket(state, "fixture"), results=results, retention=retention), "fixture")
     return dict(
         skills=lengths,
@@ -625,7 +629,8 @@ def run(root, out, config, index=None, approval_sha256=None):
     def generator():
         result = audit(tok, 1701, 128)
         require(
-            not result["shortcut_alarm"] and result["support_present"] == result["fixed_goal_pairs"] == 2048,
+            not result["shortcut_alarm"]
+            and result["support_present"] == result["fixed_goal_pairs"] == result["length_matched_pairs"] == 2048,
             "Generator quarantine",
         )
         return result

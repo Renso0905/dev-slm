@@ -1,4 +1,4 @@
-"""Phase 5H local candidate build. No training or confirmation dispatch."""
+"""Phase 5I local candidate build. No training or confirmation dispatch."""
 
 import argparse
 import hashlib
@@ -33,14 +33,18 @@ from dev_slm.train.development import (
 PARENT = "27875d145cc1ac72949bc9306d6f2627246a95ab19e2acb9b8003df493468986"
 
 
-def reuse(old, out):
+def reuse(old, out, inventory, pin):
+    from dev_slm.data.forward_replay import build_replay
+
+    if not pin or inventory is None or sha(inventory) != pin:
+        raise ValueError("Pinned independent unit inventory required")
     manifest = old / "manifest.json"
     if sha(manifest) != PARENT:
         raise ValueError("Incorrect Phase 5G parent")
     original = json.loads(manifest.read_bytes())
     out.mkdir(parents=True, exist_ok=False)
     for rel, expected in original["files"].items():
-        if not rel.startswith(("sources/", "index/", "replay/")):
+        if not rel.startswith(("sources/", "index/")):
             continue
         f = old / rel
         if not f.resolve().is_relative_to(old.resolve()) or sha(f) != expected:
@@ -53,6 +57,7 @@ def reuse(old, out):
     for folder in ("worlds", "books", "audit"):
         (out / folder).mkdir()
     write_schedule(out, old)
+    build_replay(old, out, DevelopmentalTokenizer.load(out / "index/tokenizer.json"), inventory, pin)
 
 
 def write_schedule(out, old):
@@ -332,8 +337,8 @@ def worker(out, chunk):
     return len(failures)
 
 
-def build(old, out):
-    reuse(old, out)
+def build(old, out, *, inventory, pin):
+    reuse(old, out, inventory, pin)
     with ProcessPoolExecutor(6) as pool:
         errors = sum(pool.map(worker, [out] * 6, range(6)))
     totals = Counter()
@@ -353,5 +358,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("old", type=Path)
     parser.add_argument("out", type=Path)
+    parser.add_argument("--inventory", type=Path, required=True)
+    parser.add_argument("--inventory-sha256", required=True)
     args = parser.parse_args()
-    build(args.old, args.out)
+    build(args.old, args.out, inventory=args.inventory, pin=args.inventory_sha256)

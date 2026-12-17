@@ -22,8 +22,8 @@ def test_finite_ladders():
     for u in REVIEWS:
         s["update"] = u
         v = [64, 64]
-        results = {SKILLS[i]: dict(families=64, names=v, wording=v, baseline=v) for i in selected(u)}
-        ret = {f"{i}/{b['difficulty']}": v for i, k in enumerate(s["skills"]) for b in k["baselines"]}
+        results = {SKILLS[i]: dict(families=64, names=v, wording=v, baseline=[1024, 1024]) for i in selected(u)}
+        ret = {f"{i}/{b['difficulty']}": {"screen": v} for i, k in enumerate(s["skills"]) for b in k["baselines"]}
         apply_review(s, dict(**ticket(s, "a"), results=results, retention=ret), "a")
     assert all(k["difficulty"] <= 2 for k in s["skills"])
     assert s["skills"][0]["capped"] and len(s["skills"][0]["baselines"]) == 3

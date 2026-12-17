@@ -50,16 +50,16 @@ DOMAINS = {
         Domain("wagon", ("roll", "halt"), ("loose", "tight")),
     ),
     "development": (
-        Domain("lock", ("open", "shut"), ("smooth", "rough")),
+        Domain("lock", ("open", "close"), ("smooth", "rough")),
         Domain("bell", ("ring", "mute"), ("wide", "thin")),
-        Domain("wheel", ("spin", "stop"), ("free", "fixed")),
+        Domain("wheel", ("turn", "stop"), ("free", "fixed")),
         Domain("boatman", ("sail", "dock"), ("full", "empty")),
     ),
     "confirmation": (
-        Domain("loom", ("weave", "unwind"), ("fine", "coarse")),
+        Domain("loom", ("weave", "unroll"), ("fine", "coarse")),
         Domain("beacon", ("flash", "fade"), ("clear", "dark")),
-        Domain("crane", ("lift", "lower"), ("strong", "weak")),
-        Domain("flute", ("play", "hush"), ("long", "small")),
+        Domain("crane", ("lift", "drop"), ("strong", "weak")),
+        Domain("flute", ("whistle", "hush"), ("long", "small")),
     ),
 }
 

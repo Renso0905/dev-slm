@@ -19,6 +19,8 @@ from dev_slm.train.development import (
     SKILLS,
     Pilot,
     apply_review,
+    count,
+    flagged,
     initial,
     plan_update,
     restore,
@@ -58,26 +60,26 @@ def test_plan_does_not_import_optimizer(tmp_path):
 
 def test_eligible_complete_sets_and_retention():
     s = initial()
-    s["skills"][0]["baselines"] = [dict(difficulty=0, score=dict(rate=0.84))]
+    s["skills"][0]["baselines"] = [dict(difficulty=0, score=count(864, 1024))]
     s["skills"][0]["difficulty"] = 1
     for u in (100, 200):
         s["update"] = u
         summary = dict(
             **ticket(s, str(u)),
-            results={"discrimination": dict(families=64, names=[52, 64], wording=[45, 64], baseline=[59, 64])},
-            retention={"0/0": [80, 100]},
+            results={"discrimination": dict(families=64, names=[52, 64], wording=[45, 64], baseline=[944, 1024])},
+            retention={"0/0": {"screen": [51, 64]}},
         )
         with pytest.raises(ValueError):
             apply_review(s, summary, "wrong")
         apply_review(s, summary, str(u))
         k = s["skills"][1]
         assert k["difficulty"] == int(u == 200)
-        assert k["history"][-1]["retention_drop_pp"] == 4
+        assert k["history"][-1]["retention_drop_pp"] == 4.6875
         before = json.dumps(s)
         with pytest.raises(ValueError):
             apply_review(s, summary, str(u))
         assert json.dumps(s) == before
-    assert k["baselines"][0]["score"]["complete"] == 59
+    assert k["baselines"][0]["score"]["complete"] == 944
     assert controller_checks()["low"] == [0] * 13
 
 
@@ -86,8 +88,11 @@ def test_eligible_complete_sets_and_retention():
 )
 def test_retention_boundary(retention, reason):
     s = initial()
-    s["skills"][0]["baselines"] = [dict(difficulty=0, score=dict(rate=0.84))]
+    s["skills"][0]["baselines"] = [dict(difficulty=0, score=count(864, 1024))]
     s["update"] = 100
+    if retention:
+        assert flagged([84, 100], retention) == (reason == "below_threshold")
+        retention = {"screen": [49, 64], "extra": [763 if reason == "below_threshold" else 764, 960]}
     summary = dict(
         **ticket(s, "x"),
         results={"discrimination": dict(families=64, names=[52, 64], wording=[45, 64])},

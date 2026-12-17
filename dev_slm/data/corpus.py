@@ -15,7 +15,7 @@ from dev_slm.data.worlds import Book
 from dev_slm.memory.library import Scope, tokenizer_id
 from dev_slm.train.development import Pilot, digest
 
-SCHEMA = "unified-corpus-v9"
+SCHEMA = "unified-corpus-v10"
 
 
 def verify_files(root, release):
@@ -25,6 +25,8 @@ def verify_files(root, release):
         "index/content.bin",
         "index/documents.jsonl",
         "index/windows.jsonl",
+        "replay/units.json",
+        "replay/exposure.json",
         "replay/forward.json",
         "replay/schedule.json",
         "schedule.jsonl",
@@ -33,6 +35,7 @@ def verify_files(root, release):
     required.update(f"worlds/{n}.bin" for n in range(6))
     if (
         release["schema"] != SCHEMA
+        or release.get("inventory") != release["files"].get("replay/units.json")
         or release["config"] != Pilot().identity
         or release["files"].get("index/tokenizer.json") != TOKENIZER
         or not required.issubset(release["files"])
@@ -94,6 +97,11 @@ class PackedCorpus:
                 raise ValueError("Missing or mismatched independent review")
         if tokenizer_id(tok) != tokenizer_id(type(tok).load(root / "index/tokenizer.json")):
             raise ValueError("Wrong tokenizer")
+        from dev_slm.data.validation import reference
+
+        self.monitor = reference(root, tok)
+        if self.monitor != release.get("monitor"):
+            raise ValueError("Validation release mismatch")
         self.slots = {w["id"]: w for w in lines(root / "schedule.jsonl")}
         if set(self.slots) != set(range(1, 97665)):
             raise ValueError("Missing curriculum address")
@@ -143,6 +151,9 @@ class PackedCorpus:
             task=1953, soda=4883, tiny=4883, simple=9766, explain=6000, describe=3767
         ):
             raise ValueError("Published source drift")
+        from dev_slm.data.forward_replay import verify_replay
+
+        verify_replay(root, tok, release["inventory"])
         self.replay = {}
         data = json.loads((root / "replay/forward.json").read_bytes())
         last = {}
@@ -212,7 +223,13 @@ class PackedCorpus:
     def identity(self):
         if not self.approval:
             raise PermissionError("Candidate only. Independent release review required")
-        return dict(schema=SCHEMA, config=Pilot().identity, release=self.digest, approval=self.approval)
+        return dict(
+            schema=SCHEMA,
+            config=Pilot().identity,
+            release=self.digest,
+            approval=self.approval,
+            monitor=self.monitor.copy(),
+        )
 
     def observe(self, window, tok):
         number = window["id"]

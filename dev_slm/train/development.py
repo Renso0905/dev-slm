@@ -118,6 +118,7 @@ def phase(u):
 
 def restore(snapshot):
     s = json.loads(json.dumps(snapshot))
+    validate_baselines(s)
     n = s["update"] * 32
     if (
         s["schema"] != SCHEMA
@@ -181,7 +182,26 @@ def count(wins, total):
 def checked(pair):
     if pair is None:
         return count(0, 0)
+    if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+        raise ValueError("Malformed measurement")
     return count(*pair)
+
+
+def validate_baselines(state):
+    for skill in state["skills"]:
+        seen = set()
+        for baseline in skill["baselines"]:
+            level = baseline["difficulty"]
+            score = baseline["score"]
+            if (
+                type(level) is not int
+                or level not in range(3)
+                or level in seen
+                or score.get("families") != RETENTION_N
+                or score != count(score.get("complete"), RETENTION_N)
+            ):
+                raise ValueError("Invalid or duplicate retention baseline")
+            seen.add(level)
 
 
 def flagged(base, now):
@@ -193,18 +213,26 @@ def flagged(base, now):
 
 def retention_total(base, result):
     """Keep both stages auditable. Partial or missing required stages are provisional."""
-    if result is None or base.get("families") != RETENTION_N:
-        return checked(result)
+    if base.get("families") != RETENTION_N:
+        raise ValueError("Invalid baseline size")
+    if result is None:
+        return checked(None)
     if not isinstance(result, dict) or set(result) - {"screen", "extra"}:
         raise ValueError("Expected staged retention data")
     screen = checked(result.get("screen"))
+    if screen["families"] > SCREEN_N:
+        raise ValueError("Oversized screen")
     if screen["families"] != SCREEN_N:
+        if "extra" in result:
+            raise ValueError("Expansion without completed screen")
         return checked(None)
     if not flagged([base["complete"], RETENTION_N], result["screen"]):
         if "extra" in result:
             raise ValueError("Unexpected retention expansion")
         return screen
     extra = checked(result.get("extra"))
+    if extra["families"] > RETENTION_N - SCREEN_N:
+        raise ValueError("Oversized expansion")
     if extra["families"] != RETENTION_N - SCREEN_N:
         return checked(None)
     return count(screen["complete"] + extra["complete"], RETENTION_N)
@@ -215,6 +243,7 @@ def apply_review(s, summary, snapshot):
     t = ticket(s, snapshot)
     if set(summary) != set(t) | {"results", "retention"} or any(summary[k] != v for k, v in t.items()):
         raise ValueError("Wrong snapshot or review")
+    validate_baselines(s)
     skills = json.loads(json.dumps(s["skills"]))
     required = {f"{i}/{b['difficulty']}": b for i, k in enumerate(skills) for b in k["baselines"]}
     if set(summary["retention"]) - set(required):
@@ -249,8 +278,20 @@ def apply_review(s, summary, snapshot):
             slices[key] = checked(pair)
         eligible = min(n, names["families"], words["families"]) >= 64 and drop is not None
         reason = "provisional" if r else "unknown"
+        if base["families"] > RETENTION_N:
+            raise ValueError("Oversized baseline")
         if eligible:
             passed = names["rate"] >= 0.8 and words["rate"] >= 0.7 and drop <= 5
+            # An incomplete new baseline must not count a second pass or erase a streak.
+            if (
+                passed
+                and k["passes"]
+                and all(s["skills"][j]["difficulty"] for j in DEPS[i])
+                and not any(b["difficulty"] == d for b in k["baselines"])
+                and base["families"] != RETENTION_N
+            ):
+                eligible = False
+        if eligible:
             if passed:
                 k["passes"] += 1
                 k["misses"] = 0
@@ -262,13 +303,11 @@ def apply_review(s, summary, snapshot):
                         # make the next review less useful than a previous miss.
                         k["passes"] = 1
                         reason = "prerequisite_practice"
-                    elif base["families"] >= 64 or any(b["difficulty"] == d for b in k["baselines"]):
+                    else:
                         if not any(b["difficulty"] == d for b in k["baselines"]):
                             k["baselines"].append(dict(difficulty=d, review=t["review_id"], score=base))
                         k.update(difficulty=min(2, d + 1), passes=0, capped=d >= 1)
                         reason = "maintenance" if d == 2 else "advance_one_level"
-                    else:
-                        reason = "baseline_required"
             else:
                 k["passes"] = 0
                 k["misses"] += 1

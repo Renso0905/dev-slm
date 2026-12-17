@@ -133,7 +133,7 @@ def summarize(rows: list[dict], *, draws=10_000, seed=1701) -> dict:
     if gaps:
         result["retrieval"]["supplied_minus_normal_pp"] = 100 * mean(gaps)
     resolved = [r for r in rows if answerable(r)]
-    result["metric_version"] = "5h.1"
+    result["metric_version"] = "5i.1"
     result["previous_false_abstention"] = _rate(
         r["action"] == UNKNOWN for r in rows if r["expected"] != UNKNOWN and r["family"] != "acquisition"
     )

@@ -90,10 +90,15 @@ def random_states():
 
 def check_snapshot(data):
     from dev_slm.train.development import SOURCES
-    from dev_slm.train.telemetry import HEADS
+    from dev_slm.train.telemetry import HEADS, require_monitor
 
     c = data["counters"]
     proof = data["evidence"]
+    if data["manifest"].get("approval") or "contract" in c:
+        if not data["manifest"].get("monitor"):
+            raise ValueError("Missing validation identity")
+        if data["cursor"]["update"] >= 31:
+            require_monitor(proof.get("totals") or {}, data["manifest"]["monitor"])
     actual = tensor_digest(data["model"])
     if actual != data["model_hash"] or c.get("weights", actual) != actual:
         raise ValueError("Named tensor fingerprint drift")
@@ -178,7 +183,8 @@ def save(root, state, runtime, manifest, revision, counters, *, authorized_stop=
         os.fsync(f.fileno())
     staged = torch.load(tmp, map_location="cpu", weights_only=False)
     if (
-        staged["evidence"] != proof
+        staged["manifest"] != manifest
+        or staged["evidence"] != proof
         or staged["model_hash"] != data["model_hash"]
         or staged["cursor"] != cursor
         or digest(staged["counters"]) != digest(counters)
@@ -300,9 +306,11 @@ def rehearse():
 def ordinary(model, tok, documents):
     """Fixed held-out causal baseline with neither retrieval nor auxiliary heads."""
     from dev_slm.data.development_stream import Observation, collate
+    from dev_slm.data.validation import Population
     from dev_slm.data.worlds import Book
     from dev_slm.memory.library import Scope
 
+    observed = Population(tok)
     total = 0.0
     scored = 0
     was_training = model.training
@@ -314,6 +322,7 @@ def ordinary(model, tok, documents):
                 raise ValueError("Contaminated validation set")
             row = Observation(Book(Scope(m.document, "train"), ()), ids[:1020], "english", "causal_ntp", False)
             batch = collate([row], tok).batch
+            observed.observe(m.document, ids, batch)
             x = torch.from_numpy(batch.input_ids).to(device)
             y = torch.from_numpy(batch.ntp_labels).to(device)
             logits = model.forward_logits(x, num_loops=8)[0]
@@ -322,8 +331,8 @@ def ordinary(model, tok, documents):
                 raise FloatingPointError("Validation loss nonfinite")
             total += loss.item()
             scored += int((y != -100).sum())
-        if not scored:
-            raise ValueError("No validation targets")
+        if not scored or observed.result() != documents.monitor or observed.targets != scored:
+            raise ValueError("Validation population drift")
         return total / scored, scored
     finally:
         model.core.unmerge_entry_lora()
@@ -499,11 +508,14 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
         counts["controller"] = controller_digest(new)
         if plan["save"]:
             val, n = ordinary(model, tok, documents)
+            if n != manifest["monitor"]["targets"] or documents.monitor != manifest["monitor"]:
+                raise ValueError("Validation population drift")
             best = min(val, counters.get("best", val))
             counts["best"] = best
             details.update(
                 vocabulary_loss=val,
                 validation_targets=n,
+                monitor=digest(documents.monitor),
                 relative_change_pct=100 * (val / best - 1),
                 latest_checkpoint=u,
             )
@@ -521,6 +533,7 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
             battery=report if u in ENDS else None,
             counters=counts,
             reductions=(scores, sources),
+            monitor=manifest["monitor"],
         )
         if plan["save"]:
             save(root, new, runtime, manifest, revision, counts)

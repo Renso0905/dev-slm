@@ -32,9 +32,16 @@ def summarize(index, proof, parent):
     ):
         raise ValueError("Release mismatch")
     prior = read(parent / "manifest.json")
-    same = [p for p in prior["files"] if p.startswith(("sources/", "index/", "replay/"))]
+    same = [p for p in prior["files"] if p.startswith(("sources/", "index/"))]
     if any(release["files"][p] != prior["files"][p] for p in same):
         raise ValueError("Unreviewed source changes")
+    from dev_slm.data.forward_replay import filtered, verify_replay
+    from dev_slm.tokenizer import DevelopmentalTokenizer
+
+    tok = DevelopmentalTokenizer.load(index / "index/tokenizer.json")
+    if filtered(parent / "replay/forward.json", tok) != read(index / "replay/forward.json"):
+        raise ValueError("Replay outside quarantine plan")
+    replay_report = verify_replay(index, tok, release["inventory"])
     events = read(index / "audit/events.json")
     t = events["totals"]
     coverage(events, read(Path("configs/phase5b.json"))["thresholds"])
@@ -134,7 +141,7 @@ def summarize(index, proof, parent):
         or simulations["stalled"]["exposure"].get("recovery_0_0", 0) < 64
         or any(level != 2 for level in simulations["pass"]["levels"])
     ):
-        raise ValueError("Incomplete Phase 5H proof")
+        raise ValueError("Incomplete Phase 5I proof")
     for key, pair in mastery["controls"].items():
         skill, level = key.split("/")
         i, d = SKILLS.index(skill), int(level)
@@ -173,14 +180,19 @@ def summarize(index, proof, parent):
         diagnostic["release"] != m
         or diagnostic["reference"]["joint"] != 512
         or diagnostic["omitted"]["joint"]
+        or diagnostic["length_only"]["joint"]
+        or diagnostic["length_only"]["supported"] != 6144
+        or diagnostic["reference"]["metric"] != "5i.1"
         or diagnostic["reference"]["supported"] != 6144
         or calibration["baseline"] != 1024
         or calibration["screen"] != 64
     ):
-        raise ValueError("Missing 5H diagnostics")
+        raise ValueError("Missing 5I diagnostics")
     artifacts = {p.relative_to(proof).as_posix(): sha(p) for p in proof.rglob("*.json") if p.name != "decision.json"}
     return dict(
-        schema="phase5h-evidence-v1",
+        schema="phase5i-evidence-v1",
+        replay=replay_report,
+        monitor=release["monitor"],
         pins=pins,
         parent=PARENT,
         implementation=checks["code"]["evidence"]["revision"],

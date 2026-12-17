@@ -144,7 +144,7 @@ def audit(tokenizer, seed, worlds=128):
     gen = WorldGenerator(seed)
     counts = dict.fromkeys(SHORTCUTS, 0)
     domains = {}
-    complete = largest = paired = 0
+    complete = largest = paired = matched = 0
     for domain, spec in enumerate(DOMAINS["development"]):
         sides = [0, 0]
         for index in range(worlds):
@@ -167,6 +167,7 @@ def audit(tokenizer, seed, worlds=128):
             # Supplied evidence must not act as a query-dependent selector.
             checks = list(goal_use(w))
             for a, b in zip(checks[::2], checks[1::2], strict=True):
+                matched += int(len(tokenizer.encode(a.request.prompt)) == len(tokenizer.encode(b.request.prompt)))
                 views = []
                 for p in (a, b):
                     with MemoryManager(tokenizer) as manager:
@@ -208,6 +209,7 @@ def audit(tokenizer, seed, worlds=128):
         original_sides=domains,
         support_present=complete,
         fixed_goal_pairs=paired,
+        length_matched_pairs=matched,
         largest_book_ids=largest,
         shortcut_complete=counts,
         shortcut_alarm=max(counts.values()) / total >= 0.2,
@@ -222,7 +224,7 @@ def protocol():
     }
     return dict(
         version=VERSION,
-        metric_version="5h.1",
+        metric_version="5i.1",
         primary="joint normal four and supplied eight, with separate operational rates",
         retention="fresh 1024 baseline, 64 screen, expand to 1024 above five percentage points",
         code=code,
@@ -343,7 +345,7 @@ def main(argv=None):
     report["protocol"] = dict(
         split=generator.split,
         version=VERSION,
-        metric_version="5h.1",
+        metric_version="5i.1",
         primary="joint normal four and supplied eight, with separate operational rates",
         retention="fresh 1024 baseline, 64 screen, expand to 1024 above five percentage points",
         seed=seed,

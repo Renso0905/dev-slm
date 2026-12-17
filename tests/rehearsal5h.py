@@ -7,9 +7,11 @@ from collections import Counter
 from pathlib import Path
 
 from dev_slm.data.corpus import lines, sha
+from dev_slm.data.validation import reference
+from dev_slm.tokenizer import DevelopmentalTokenizer
 from dev_slm.train import development_runtime as rt
 from dev_slm.train import telemetry
-from dev_slm.train.development import ENDS, SAVES, SOURCES, initial
+from dev_slm.train.development import ENDS, SAVES, SOURCES, digest, initial
 from dev_slm.train.scenarios import advance_plan
 
 
@@ -29,13 +31,17 @@ def lengths(root):
 
 def check(index, assets, proof, root):
     accounting = json.loads((proof / "accounting.json").read_bytes())
-    meta = dict(release=sha(index / "manifest.json"))
+    monitor = reference(index, DevelopmentalTokenizer.load(index / "index/tokenizer.json"))
+    release = json.loads((index / "manifest.json").read_bytes())
+    if release["schema"] != "unified-corpus-v9":
+        assert monitor == release["monitor"]
+    meta = dict(release=sha(index / "manifest.json"), monitor=monitor)
     assert meta["release"] == accounting["release"]
     rows = lengths(index)
     ck = assets / "checkpoints/unified_2m/initial.pt"
     runtime = rt.setup(ck)
     state = initial()
-    counters = dict(update=0, weights=rt.TENSORS, revision="synthetic")
+    counters = dict(update=0, weights=rt.TENSORS, revision="synthetic", contract=digest(meta))
     rt.save(root, state, runtime, meta, "synthetic", counters)
     scores = [0] * 4
     by_source = Counter(dict.fromkeys(SOURCES, 0))
@@ -82,7 +88,10 @@ def check(index, assets, proof, root):
             losses.append(val)
             counters["best"] = min(losses)
             metrics.update(
-                vocabulary_loss=val, validation_targets=100, relative_change_pct=100 * (val / min(losses) - 1)
+                vocabulary_loss=val,
+                validation_targets=monitor["targets"],
+                monitor=digest(monitor),
+                relative_change_pct=100 * (val / min(losses) - 1),
             )
         telemetry.commit(
             root,
@@ -91,6 +100,7 @@ def check(index, assets, proof, root):
             metrics,
             counters=counters,
             reductions=(delta, sources),
+            monitor=monitor,
             battery={"synthetic": True} if u in ENDS else None,
         )
         if u in SAVES or u in stops:
