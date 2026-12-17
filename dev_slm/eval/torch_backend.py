@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Sequence
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -202,7 +202,11 @@ class TorchSlmEvalBackend:
         self.adaptive_eps = adaptive_eps
         self.use_prefix_lm = use_prefix_lm
         self.use_amp_bf16 = use_amp_bf16 and self.device.type == "cuda"
-        self.use_cuda_graph = use_cuda_graph and isinstance(model, RecursiveSLM) and self.device.type == "cuda"
+        self.use_cuda_graph = (
+            use_cuda_graph and isinstance(model, RecursiveSLM) and not model.cfg.unified and self.device.type == "cuda"
+        )
+        self.copy_trace = []
+        self._passage = None
         self.episodic_store = episodic_store
         self.mem_bm25_weight = mem_bm25_weight
         self.mem_k_tokens = mem_k_tokens
@@ -244,12 +248,40 @@ class TorchSlmEvalBackend:
             q_vec = self.model.encode_query_vector(prefix_t, attention_allow_mask=prefix_mask)
         return q_vec[0].cpu().numpy()
 
+    @contextmanager
+    def visible_passage(self, token_ids, visible, *, record_id=0, version=0):
+        """Use a visible original passage as the bounded source for this read only.
+
+        The caller marks text positions explicitly. Instructions, demonstrations and
+        answer fields must be false. Remove hidden positions before contextualization.
+        """
+        if not isinstance(self.model, RecursiveSLM) or not self.model.cfg.unified:
+            raise ValueError("Visible copy sources require the unified tier")
+        entries = [(i, t) for i, (t, show) in enumerate(zip(token_ids, visible, strict=True)) if show]
+        entries = entries[:self.mem_k_tokens]
+        previous = self._passage
+        self._passage = (entries, record_id, version)
+        try:
+            yield
+        finally:
+            self._passage = previous
+
     def _encode_prompt_episodic_memory(
         self, prompt_ids: list[int], prompt_text: str | None = None
     ) -> EncodedEpisodicMemory | None:
         self.last_query_text = ""
         self.last_retrieved_episodes = []
         self.last_evidence_groups = []
+        if self._passage is not None:
+            entries, record, version = self._passage
+            if not entries:
+                return None
+            scratch = TokenIdEpisodicStore(max_episodes=1, key_dim=self.model.cfg.mem_key_dim)
+            eid = scratch.add_episode("", [token for _, token in entries])
+            batch = pack_chunk_episodes(scratch, [[[eid]]], k_mem=self.mem_k_tokens)
+            batch.origins[0, 0, :len(entries)] = torch.tensor([(1, record, i, version) for i, _ in entries])
+            with self._amp_ctx():
+                return self.model.encode_episodic_memory(batch.to(self.device), causal_source=True)
         if (
             not isinstance(self.model, RecursiveSLM)
             or not self.model.cfg.use_episodic_memory
@@ -613,6 +645,31 @@ class TorchSlmEvalBackend:
                 scores[i] += float(tail_log_probs[i, step_idx, ids[step_idx + 1]].item())
         return scores
 
+    def _pointer_prefill(self, ids, mask, memory):
+        h, cache, self.last_loops_run = self.model.forward_hidden(
+            ids, attention_allow_mask=mask, use_cache=True, past_cache=self._history_cache,
+            num_loops=self.eval_loops or self.model.cfg.r_eval_max, adaptive_eps=self.adaptive_eps,
+            encoded_mem=memory,
+        )
+        return h[:, -1:], cache
+
+    def _pointer_scores(self, ids, mask, memory, candidates):
+        # All choices start at the same boundary and see exactly the same frozen sources.
+        last, cache = self._pointer_prefill(ids, mask, memory)
+        n = len(candidates)
+        labels = torch.nn.utils.rnn.pad_sequence(
+            [torch.tensor(row, device=self.device) for row in candidates], batch_first=True, padding_value=-100
+        )
+        memory = memory.expand_batch(n)
+        states = last.expand(n, -1, -1)
+        if labels.size(1) > 1:
+            tail, _, _ = self.model.forward_hidden(
+                labels[:, :-1].masked_fill(labels[:, :-1] == -100, self.tokenizer.pad_id),
+                past_cache=cache.expand_batch(n), encoded_mem=memory, num_loops=self.last_loops_run,
+            )
+            states = torch.cat([states, tail], dim=1)
+        return self.model.pointer.log_likelihood(states, labels, memory, self.model.embedder).tolist()
+
     @torch.no_grad()
     def score_continuations(self, prompt: str, continuations: Sequence[str]) -> list[float]:
         if not continuations:
@@ -630,6 +687,8 @@ class TorchSlmEvalBackend:
         prefix_t, prefix_mask = self._build_prefix_ids_and_mask(prompt_ids)
         prefix_mask = self._history_mask(prefix_mask, prefix_t.shape[1], max(map(len, cont_id_lists)) - 1)
         with self._amp_ctx():
+            if enc_mem is not None and enc_mem.sources is not None:
+                return self._pointer_scores(prefix_t, prefix_mask, enc_mem, cont_id_lists)
             if isinstance(self.model, RecursiveSLM):
                 r_max = self.eval_loops if self.eval_loops is not None else self.model.cfg.r_eval_max
                 logits, cache, loops_run = self.model.forward_logits(
@@ -719,7 +778,26 @@ class TorchSlmEvalBackend:
             if nl_id is not None:
                 stop_ids.add(nl_id)
 
+        self.copy_trace = []
         with self._amp_ctx():
+            if enc_mem is not None and enc_mem.sources is not None:
+                last, cache = self._pointer_prefill(prefix_t, prefix_mask, enc_mem)
+                emitted = []
+                while len(emitted) < max_new_tokens:
+                    action, probs = self.model.pointer.choose(
+                        last, enc_mem.sources, self.model.embedder, max_new_tokens - len(emitted),
+                        stop_ids, temperature, top_k,
+                    )
+                    self.copy_trace.append({"ids": action, "route_probabilities": probs})
+                    if action[0] in stop_ids:
+                        break
+                    emitted.extend(action)
+                    states, cache, _ = self.model.forward_hidden(
+                        torch.tensor([action], device=self.device), past_cache=cache,
+                        use_cache=True, encoded_mem=enc_mem, num_loops=self.last_loops_run,
+                    )
+                    last = states[:, -1:]
+                return self.tokenizer.decode(emitted, skip_special_tokens=True).strip()
             if isinstance(self.model, RecursiveSLM):
                 r_prefill = self.eval_loops if self.eval_loops is not None else self.model.cfg.r_eval_max
                 logits, cache, loops_run = self.model.forward_logits(

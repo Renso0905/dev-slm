@@ -41,6 +41,9 @@ class EpisodicMemoryBatch:
     chunk_tok_valid: torch.Tensor
     chunk_size: int
     target_pos_ep_idx: torch.Tensor | None = None
+    # [B, chunks, slots, 4]: kind (0 episode, 1 passage, 2 journal), record, offset, version.
+    # Negative values denote hidden or untraceable slots. Only source records may be packed.
+    origins: torch.Tensor | None = None
 
     def to(self, device: torch.device | str) -> EpisodicMemoryBatch:
         return EpisodicMemoryBatch(
@@ -50,6 +53,7 @@ class EpisodicMemoryBatch:
             chunk_tok_ep_idx=self.chunk_tok_ep_idx.to(device, non_blocking=True),
             chunk_tok_valid=self.chunk_tok_valid.to(device, non_blocking=True),
             chunk_size=self.chunk_size,
+            origins=self.origins.to(device, non_blocking=True) if self.origins is not None else None,
             target_pos_ep_idx=(
                 self.target_pos_ep_idx.to(device, non_blocking=True)
                 if self.target_pos_ep_idx is not None
@@ -96,6 +100,7 @@ def pack_chunk_episodes(
     tok_flat_idx = np.zeros((bsz, n_chunks, k_mem), dtype=np.int64)
     tok_ep_idx = np.zeros((bsz, n_chunks, k_mem), dtype=np.int64)
     tok_valid = np.zeros((bsz, n_chunks, k_mem), dtype=bool)
+    origins = np.full((bsz, n_chunks, k_mem, 4), -1, dtype=np.int64)
 
     for b in range(bsz):
         for c in range(n_chunks):
@@ -110,6 +115,8 @@ def pack_chunk_episodes(
                 tok_flat_idx[b, c, cursor : cursor + take] = np.arange(base, base + take, dtype=np.int64)
                 tok_ep_idx[b, c, cursor : cursor + take] = u_idx
                 tok_valid[b, c, cursor : cursor + take] = True
+                origins[b, c, cursor : cursor + take] = (0, eid, 0, 0)
+                origins[b, c, cursor : cursor + take, 2] = np.arange(take)
                 cursor += take
 
     target_pos_t: torch.Tensor | None = None
@@ -123,6 +130,7 @@ def pack_chunk_episodes(
         chunk_tok_flat_idx=torch.from_numpy(tok_flat_idx),
         chunk_tok_ep_idx=torch.from_numpy(tok_ep_idx),
         chunk_tok_valid=torch.from_numpy(tok_valid),
+        origins=torch.from_numpy(origins),
         chunk_size=chunk_size,
         target_pos_ep_idx=target_pos_t,
     )

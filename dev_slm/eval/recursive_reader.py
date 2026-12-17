@@ -54,10 +54,12 @@ class RecursiveReader(TorchSlmEvalBackend):
         return super()._encode_prompt_episodic_memory(prompt_ids, prompt_text)
 
     def _snapshot(self):
-        return (self.last_query_text, self.last_retrieved_episodes, self.last_evidence_groups, self.last_loops_run)
+        return (self.last_query_text, self.last_retrieved_episodes, self.last_evidence_groups,
+                self.last_loops_run, self.copy_trace)
 
     def _restore(self, snapshot):
-        self.last_query_text, self.last_retrieved_episodes, self.last_evidence_groups, self.last_loops_run = snapshot
+        (self.last_query_text, self.last_retrieved_episodes, self.last_evidence_groups,
+         self.last_loops_run, self.copy_trace) = snapshot
 
     def _sources(self):
         return [int(e["id"]) for e in self.last_retrieved_episodes]

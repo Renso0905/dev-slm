@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 VOCAB_SIZE = 4096
 HEAD_DIM = 64
@@ -11,6 +11,7 @@ MEM_CHUNK_SIZE = 64
 MEM_KEY_DIM = 128
 NUM_REGISTER_SLOTS = 4
 MTP_AUX_HEADS = 3
+POINTER_RANK = 16
 
 # M11 group counts, ordered by activation index. Each row spans exactly 1,408 channels.
 SCN_LAYOUTS = {
@@ -39,6 +40,8 @@ def scn_layout(percent: int, mode: str = "dynamic", d_ff: int = 1408) -> tuple[i
         raise ValueError("Invalid SCN capacity or control")
     if not percent:
         return d_ff, 0, 0, 0
+    if d_ff == 256 and (percent, mode) == (100, "dynamic"):
+        return 0, 48, 20, 10
     if d_ff not in (320, 1408):
         raise ValueError("M11 supports feedforward widths 320 and 1408")
     singles, duals, quads, octos = (SCN_SMALL_LAYOUTS if d_ff == 320 else SCN_LAYOUTS)[percent]
@@ -102,6 +105,7 @@ class RecursiveSlmConfig:
     scn_percent: int = 0
     scn_mode: str = "dynamic"
     read_mode: str = "off"
+    unified: bool = False  # Full Prelude, loop identity and three-output Coda, together.
 
     def validate(self) -> None:
         if self.memory_policy not in ("legacy", "m4_m7") or not 1 <= self.memory_calls <= 6:
@@ -111,9 +115,14 @@ class RecursiveSlmConfig:
         scn_layout(self.scn_percent, self.scn_mode, self.d_ff)
         if self.read_mode not in READ_MODES:
             raise ValueError("Unsupported M12 read mode")
-        if self.read_mode != "off" and (not self.use_episodic_memory or self.wm_rounds or self.scn_percent):
+        if self.unified:
+            if not (self.use_episodic_memory and self.use_canon_layers and self.use_loop_attn_res
+                    and self.r_train_max >= 2 and self.wm_rounds and self.scn_percent == 100
+                    and self.scn_mode == "dynamic" and self.read_mode == "additive"):
+                raise ValueError("Unified model requires Canon, depth attention, WM, pairwise and additive reads")
+        elif self.read_mode != "off" and (not self.use_episodic_memory or self.wm_rounds or self.scn_percent):
             raise ValueError("M12 requires episodic memory with M10-WM and M11 disabled")
-        if self.scn_percent and self.wm_rounds:
+        if not self.unified and self.scn_percent and self.wm_rounds:
             raise ValueError("M11 requires M10-WM off")
         if self.wm_rounds < 0:
             raise ValueError(f"{self.tier}: wm_rounds must be >= 0, got {self.wm_rounds}")
@@ -260,6 +269,12 @@ def estimate_recursive_params(cfg: RecursiveSlmConfig) -> dict[str, int]:
     # M13 scalar control matches the M12 count exactly: 2d*r + r*r + r*d. Noise has no weights.
     read = READ_RANK * (3 * d + READ_RANK) if cfg.read_mode not in ("off", "noise") else 0
     inference_total = blocks_and_final_norm + tied_emb + entry_lora + gates + episodic + wm_params + scn + read
+    if cfg.unified:
+        canon_bd = cfg.canon_kernel_size * (d + 2 * cfg.n_kv_heads * dh + 2 * cfg.d_ff)
+        # Replace one depth query with R-1 queries, add R embeddings, R exit gates and one norm.
+        loop_identity = (3 * cfg.r_train_max - 1) * d
+        pointer = 4 * d * POINTER_RANK + 3 * d + 3
+        inference_total += canon_bd + loop_identity + pointer
     mtp_train_only = cfg.mtp_aux_heads * d * cfg.d_emb
     jepa_train_only = (d * d) if cfg.use_reg_jepa else 0
     return {
@@ -271,6 +286,7 @@ def estimate_recursive_params(cfg: RecursiveSlmConfig) -> dict[str, int]:
         "wm_params": wm_params,
         "scn_params": scn,
         "read_params": read,
+        **({"canon_bd": canon_bd, "loop_identity": loop_identity, "pointer": pointer} if cfg.unified else {}),
         "inference_total": inference_total,
         "mtp_train_only": mtp_train_only,
         "jepa_train_only": jepa_train_only,
@@ -363,6 +379,23 @@ RECURSIVE_M3_TIERS: dict[str, RecursiveSlmConfig] = {
         loop_attn_res_window=4,
     ),
 }
+
+# One joint 2M tier. Narrow SwiGLU to retain all three memory mechanisms within budget.
+RECURSIVE_M3_TIERS["M3-2M-UNIFIED"] = replace(
+    RECURSIVE_M3_TIERS["M3-10M-V8K"],
+    tier="M3-2M-UNIFIED",
+    unified=True,
+    d_model=256,
+    d_emb=64,
+    d_ff=256,
+    n_q_heads=4,
+    lora_rank=8,
+    mem_chunk_size=128,
+    memory_policy="m4_m7",
+    wm_rounds=3,
+    scn_percent=100,
+    read_mode="additive",
+)
 
 DENSE_BASELINES: dict[str, DenseBaselineConfig] = {
     "M0-2M": DenseBaselineConfig(tier="M0-2M", n_layers=6, d_model=192, d_emb=64, d_ff=320, n_q_heads=3, n_kv_heads=1),

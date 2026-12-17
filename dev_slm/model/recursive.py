@@ -25,6 +25,7 @@ from dev_slm.model.layers import (
     expand_kv_heads,
     sdpa_attention,
 )
+from dev_slm.model.pointer import PointerCoda, Sources
 
 
 def _depth_attn_mix(
@@ -51,7 +52,7 @@ class RecursiveKVCache:
     core_kvs: list[tuple[torch.Tensor, torch.Tensor]]  # length == num_loops
     coda_kv: tuple[torch.Tensor, torch.Tensor]
     num_loops: int
-    prelude_conv: tuple[torch.Tensor, torch.Tensor] | None = None
+    prelude_conv: tuple[torch.Tensor, ...] | None = None
     core_convs: list[tuple[torch.Tensor, torch.Tensor]] | None = None
     coda_conv: tuple[torch.Tensor, torch.Tensor] | None = None
 
@@ -61,8 +62,8 @@ class RecursiveKVCache:
         def _exp(kv: tuple[torch.Tensor, torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
             return (kv[0].expand(batch_size, -1, -1, -1), kv[1].expand(batch_size, -1, -1, -1))
 
-        def _exp_conv(conv: tuple[torch.Tensor, torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
-            return (conv[0].expand(batch_size, -1, -1), conv[1].expand(batch_size, -1, -1))
+        def _exp_conv(conv: tuple[torch.Tensor, ...]) -> tuple[torch.Tensor, ...]:
+            return tuple(state.expand(batch_size, -1, -1) for state in conv)
 
         return RecursiveKVCache(
             prelude_kv=_exp(self.prelude_kv),
@@ -89,6 +90,7 @@ class EncodedEpisodicMemory:
     chunk_size: int
     n_chunks: int
     k_tok_live: torch.Tensor | None = None  # optional [B*n_chunks, K_mem, mem_key_dim] fp32 normalized
+    sources: Sources | None = None
 
     def expand_batch(self, batch_size: int) -> EncodedEpisodicMemory:
         """Broadcast a BS=1 encoded eval memory buffer across N_choices candidates."""
@@ -96,6 +98,7 @@ class EncodedEpisodicMemory:
             raise ValueError("expand_batch expects single-chunk eval memory (n_chunks == 1)")
         return EncodedEpisodicMemory(
             k_ep_live=self.k_ep_live,
+            sources=self.sources.expand_batch(batch_size) if self.sources is not None else None,
             k_mem_entry=self.k_mem_entry.expand(batch_size, -1, -1, -1),
             v_mem_entry=self.v_mem_entry.expand(batch_size, -1, -1, -1),
             k_mem_core=self.k_mem_core.expand(batch_size, -1, -1, -1),
@@ -240,6 +243,7 @@ class RecursiveSLM(nn.Module):
         )
 
         self.prelude = TransformerBlock(
+            full_canon=cfg.unified,
             d_model=cfg.d_model,
             d_ff=cfg.d_ff,
             n_q_heads=cfg.n_q_heads,
@@ -279,13 +283,20 @@ class RecursiveSLM(nn.Module):
             canon_kernel_size=cfg.canon_kernel_size,
         )
 
+        self.pointer = PointerCoda(cfg.d_model) if cfg.unified else None
+        self.loop_norm = FastRMSNorm(cfg.d_model) if cfg.unified else None
+        if cfg.unified:
+            self.loop_embedding = nn.Parameter(torch.zeros(cfg.r_train_max, cfg.d_model))
+            self.exit_gate = nn.Parameter(torch.ones(cfg.r_train_max, cfg.d_model))
+
         # Bounded Value Residual gate for sensory KV heads only: alpha_h = sigmoid(g_alpha) in (0, 1).
         n_sensory_kv = cfg.n_kv_heads - cfg.relational_kv_heads
         self.g_alpha = nn.Parameter(torch.zeros(n_sensory_kv))
         # Loop-AttnRes (depth-wise softmax attention over [h_0] + recent_loop_states[-W:]) or static g_beta lerp.
         if cfg.use_loop_attn_res:
             self.g_beta: nn.Parameter | None = None
-            self.w_depth_q: nn.Parameter | None = nn.Parameter(torch.zeros(cfg.d_model))
+            shape = (cfg.r_train_max - 1, cfg.d_model) if cfg.unified else (cfg.d_model,)
+            self.w_depth_q: nn.Parameter | None = nn.Parameter(torch.zeros(shape))
             self.depth_norm: FastRMSNorm | None = FastRMSNorm(cfg.d_model)
         else:
             self.g_beta = nn.Parameter(torch.full((cfg.d_model,), -0.4))
@@ -376,6 +387,11 @@ class RecursiveSLM(nn.Module):
             self.g_alpha,
             self.final_norm.weight,
         ]
+        if self.pointer is not None:
+            for p in self.pointer.parameters():
+                (adamw_decay if p.ndim == 2 else adamw_no_decay).append(p)
+        if self.loop_norm is not None:
+            adamw_no_decay.extend([self.loop_norm.weight, self.loop_embedding, self.exit_gate])
         if self.g_beta is not None:
             adamw_no_decay.append(self.g_beta)
         if self.w_depth_q is not None and self.depth_norm is not None:
@@ -416,12 +432,13 @@ class RecursiveSLM(nn.Module):
         ep_chunk_size: int = 256,
         query_ctx: torch.Tensor | None = None,
         fact_ids: torch.Tensor | None = None,
+        causal_source: bool = False,
     ) -> EncodedEpisodicMemory:
         """Re-encode unique episodes ONCE via chunked/checkpointed bidir Prelude and precompute K/V + [NULL_MEM]."""
         if not self.cfg.use_episodic_memory:
             raise RuntimeError("encode_episodic_memory called on an M1 model with use_episodic_memory=False.")
         if fact_ids is not None:
-            if self.wm_refiner is not None:
+            if self.wm_refiner is not None and not self.cfg.unified:
                 raise ValueError("Fact keys and the working-memory refiner both override token keys")
             if fact_ids.shape != mem_batch.chunk_tok_valid.shape or fact_ids.dtype != torch.long:
                 raise ValueError("Expected integer fact IDs aligned to packed memory tokens")
@@ -439,6 +456,8 @@ class RecursiveSLM(nn.Module):
         def _encode_ep_slice(ids_s: torch.Tensor, mask_s: torch.Tensor) -> torch.Tensor:
             x0_s = self.embedder.embed(ids_s)
             bidir_allow_s = (mask_s.unsqueeze(2) & mask_s.unsqueeze(1)) | eye
+            if causal_source:
+                bidir_allow_s = bidir_allow_s.tril()
             bidir_add_s = allow_mask_to_additive(bidir_allow_s, dtype=x0_s.dtype)
             x_ep_s, _, _ = self.prelude(
                 x0_s,
@@ -482,6 +501,24 @@ class RecursiveSLM(nn.Module):
         v_null_zero = torch.zeros((bn, n_kv, 1, dh), device=x_ep.device, dtype=x_ep.dtype)
         k_tok_live: torch.Tensor | None = None
 
+        if self.cfg.unified and fact_ids is None and mem_batch.origins is not None:
+            fact_ids = mem_batch.origins[..., 1]
+        if fact_ids is not None:
+            # Pool the *same* jointly contextualized states by original observation.
+            # IDs are local to a chunk. Never pool across packed episodes or padding.
+            ids = fact_ids.reshape(bn, k_mem)
+            same = ids[:, :, None] == ids[:, None, :]
+            same &= chunk_ep_idx[:, :, None] == chunk_ep_idx[:, None, :]
+            same &= chunk_valid[:, :, None] & chunk_valid[:, None, :]
+            packed = x_ep.flatten(0, 1).index_select(0, flat_idx).view(bn, k_mem, -1)
+            with torch.autocast(x_ep.device.type, enabled=False):
+                means = torch.bmm(F.normalize(same.float(), p=1, dim=-1), packed.float())
+            k_tok_live = F.normalize(F.linear(means, self.w_k_mem.weight.float()), dim=-1)
+            # Reuse the exact original key for complete single-fact episodes.
+            # Even a rounding difference here can flip a close bf16 decision.
+            whole = chunk_valid & (same.sum(-1) == u_mask.sum(-1)[chunk_ep_idx])
+            k_tok_live = torch.where(whole.unsqueeze(-1), k_ep_live[chunk_ep_idx], k_tok_live)
+
         if self.wm_refiner is not None:
             # Gather temporary chunk working-memory buffer [bn, K_mem, d_model] and refine iteratively.
             x_chunk = x_ep_tagged.reshape(u_count * ep_len, self.cfg.d_model).index_select(0, flat_idx)
@@ -506,25 +543,12 @@ class RecursiveSLM(nn.Module):
             # Per-token refined live key smoothly blended with episode-mean key.
             d_key = k_ep_live.shape[-1]
             k_ep_exp = k_ep_live.index_select(0, chunk_ep_idx.reshape(-1)).view(bn, k_mem, d_key)
+            if k_tok_live is not None:
+                k_ep_exp = k_tok_live
             k_tok_raw = F.normalize(F.linear(m_refined.float(), self.w_k_mem.weight.float()), dim=-1)
             g = torch.sigmoid(self.wm_refiner.tok_key_gate.float())
             k_tok_live = F.normalize((1.0 - g) * k_ep_exp + g * k_tok_raw, dim=-1)
         else:
-            if fact_ids is not None:
-                # Pool the *same* jointly contextualized states by original observation.
-                # IDs are local to a chunk. Never pool across packed episodes or padding.
-                ids = fact_ids.reshape(bn, k_mem)
-                same = ids[:, :, None] == ids[:, None, :]
-                same &= chunk_ep_idx[:, :, None] == chunk_ep_idx[:, None, :]
-                same &= chunk_valid[:, :, None] & chunk_valid[:, None, :]
-                packed = x_ep.flatten(0, 1).index_select(0, flat_idx).view(bn, k_mem, -1)
-                with torch.autocast(x_ep.device.type, enabled=False):
-                    means = torch.bmm(F.normalize(same.float(), p=1, dim=-1), packed.float())
-                k_tok_live = F.normalize(F.linear(means, self.w_k_mem.weight.float()), dim=-1)
-                # Reuse the exact original key for complete single-fact episodes.
-                # Even a rounding difference here can flip a close bf16 decision.
-                whole = chunk_valid & (same.sum(-1) == u_mask.sum(-1)[chunk_ep_idx])
-                k_tok_live = torch.where(whole.unsqueeze(-1), k_ep_live[chunk_ep_idx], k_tok_live)
             k_u_entry, v_u_entry = self.core.project_mem_kv(x_ep_tagged, use_entry_lora=True)
             k_u_core, v_u_core = self.core.project_mem_kv(x_ep_tagged, use_entry_lora=False)
 
@@ -542,6 +566,7 @@ class RecursiveSLM(nn.Module):
 
         return EncodedEpisodicMemory(
             k_ep_live=k_ep_live,
+            sources=self.pointer.encode(mem_batch, x_ep) if self.pointer is not None else None,
             k_mem_entry=k_entry_exp,
             v_mem_entry=v_entry_exp,
             k_mem_core=k_core_exp,
@@ -710,6 +735,7 @@ class RecursiveSLM(nn.Module):
         self,
         x_pre: torch.Tensor,
         recent_states: Sequence[torch.Tensor],
+        loop_idx: int = 1,
     ) -> torch.Tensor:
         """Compute Core Loop r input from [h_0] + recent_loop_states[-W:] (Loop-AttnRes) or g_beta lerp."""
         if not recent_states:
@@ -718,7 +744,17 @@ class RecursiveSLM(nn.Module):
             assert self.w_depth_q is not None and self.depth_norm is not None
             sources = [x_pre, *recent_states[-self.cfg.loop_attn_res_window :]]
             stacked = torch.stack(sources, dim=2)  # [B, T, M, D]
-            return _depth_attn_mix(stacked, self.depth_norm, self.w_depth_q)
+            query = self.w_depth_q
+            if self.cfg.unified:
+                query = query[min(loop_idx, self.cfg.r_train_max - 1) - 1]
+                # Each channel group can choose a different mixture of the same recent states.
+                shape = (self.cfg.n_q_heads, self.cfg.head_dim)
+                keys = self.depth_norm(stacked).float().unflatten(-1, shape)
+                scores = (keys * query.float().view(shape)).sum(-1)
+                values = stacked.float().unflatten(-1, shape)
+                mixed = (values * scores.softmax(dim=2).unsqueeze(-1)).sum(dim=2)
+                return mixed.flatten(-2).to(stacked.dtype)
+            return _depth_attn_mix(stacked, self.depth_norm, query)
         h_cur = recent_states[-1]
         beta = self.contractive_beta(h_cur.dtype).view(1, 1, -1)
         return (1.0 - beta) * h_cur + beta * x_pre
@@ -738,11 +774,16 @@ class RecursiveSLM(nn.Module):
         recent_states: Sequence[torch.Tensor] | None = None,
         read_state: ReadState | None = None,
     ) -> tuple[torch.Tensor, tuple[torch.Tensor, torch.Tensor] | None, tuple[torch.Tensor, torch.Tensor] | None]:
+        slot = min(loop_idx, self.cfg.r_train_max - 1)
+        if self.loop_norm is not None:
+            x_pre = self.loop_norm(x_pre)
         if loop_idx == 0:
             h_in = x_pre
         else:
             history = recent_states if recent_states is not None else (h,)
-            h_in = self._compute_loop_input(x_pre, history)
+            h_in = self._compute_loop_input(x_pre, history, loop_idx)
+        if self.cfg.unified:
+            h_in = h_in + self.loop_embedding[slot].to(h_in.dtype)
 
         mem_kv_bias: tuple[torch.Tensor, torch.Tensor, torch.Tensor, int] | None = None
         if enc_mem is not None:
@@ -766,6 +807,8 @@ class RecursiveSLM(nn.Module):
             mem_kv_bias=mem_kv_bias,
             read_state=read_state,
         )
+        if self.cfg.unified:
+            h_out = torch.lerp(h_in, h_out, self.exit_gate[slot].to(h_in.dtype))
         return h_out, present_kv, present_conv
 
     def _core_loop_step(
@@ -807,6 +850,7 @@ class RecursiveSLM(nn.Module):
         mem_batch: EpisodicMemoryBatch | None = None,
         encoded_mem: EncodedEpisodicMemory | None = None,
         mem_query_len: int | None = None,
+        depth_trace: list[dict[str, float]] | None = None,
     ) -> tuple[torch.Tensor, RecursiveKVCache | None, int]:
         """Run Prelude -> Core x R (optionally with chunked [MEM]) -> Coda -> Final RMSNorm."""
         default_loops = past_cache.num_loops if past_cache is not None else self.cfg.r_train_max
@@ -831,6 +875,14 @@ class RecursiveSLM(nn.Module):
         )
         assert v0 is not None
 
+        def record_change(before, after):
+            before, after = before.detach().float(), after.detach().float()
+            change = 1 - F.cosine_similarity(before, after, dim=-1)
+            relative = (after - before).norm(dim=-1) / before.norm(dim=-1).clamp_min(1e-8)
+            depth_trace.append({"cosine_change": change.mean().item(), "relative_change": relative.mean().item()})
+
+        if depth_trace is not None:
+            record_change(x0, x_pre)
         enc_mem = encoded_mem
         if enc_mem is None and mem_batch is not None and self.cfg.use_episodic_memory:
             q_ctx = None
@@ -848,6 +900,8 @@ class RecursiveSLM(nn.Module):
         loops_run = 0
 
         for r in range(r_max):
+            if depth_trace is not None:
+                before = h
             prev_active = h[:, active_pos, :] if adaptive_eps is not None else None
             past_core_kv = past_cache.core_kvs[r] if past_cache is not None else None
             past_core_conv = (
@@ -891,6 +945,8 @@ class RecursiveSLM(nn.Module):
                     read_state=read_state,
                 )
 
+            if depth_trace is not None:
+                record_change(before, h)
             recent_states.append(h)
             if len(recent_states) > max_hist:
                 recent_states = recent_states[-max_hist:]
@@ -986,9 +1042,6 @@ class RecursiveSLM(nn.Module):
         """Compute NTP + MTP k=4 CE with optional DeepSup, Pre-Coda <reg> JEPA, InfoNCE, & Self-RHO-1."""
         r_max = num_loops
         enc_mem: EncodedEpisodicMemory | None = None
-        if mem_batch is not None and self.cfg.use_episodic_memory:
-            enc_mem = self.encode_episodic_memory(mem_batch)
-
         x0 = self.embedder.embed(input_ids)
         add_mask = (
             allow_mask_to_additive(attention_allow_mask, dtype=x0.dtype) if attention_allow_mask is not None else None
@@ -1003,6 +1056,11 @@ class RecursiveSLM(nn.Module):
             use_cache=False,
         )
         assert v0 is not None
+        if mem_batch is not None and self.cfg.use_episodic_memory:
+            query = None
+            if self.cfg.unified and prefix_len:
+                query = x_pre[:, :prefix_len].mean(1)
+            enc_mem = self.encode_episodic_memory(mem_batch, query_ctx=query)
 
         h = x_pre
         recent_states: list[torch.Tensor] = []
@@ -1067,11 +1125,19 @@ class RecursiveSLM(nn.Module):
         )
         hidden = self.final_norm(out_final)
 
+        sequence_loss = None
+        if self.pointer is not None:
+            if any(x is not None for x in (ntp_ref_nll, mtp_ref_nll, ntp_weight_floor, mtp_weight_floor)):
+                raise ValueError("Token reweighting is undefined for the exact copy sequence loss")
+            if enc_mem is not None and enc_mem.sources is not None:
+                logp = self.pointer.log_likelihood(hidden, ntp_labels, enc_mem, self.embedder, chunk_tokens)
+                sequence_loss = -logp.sum() / (ntp_labels != -100).sum().clamp_min(1)
+
         main_loss, metrics = checkpointed_mtp_ce_loss(
             hidden,
             self.embedder,
             self.mtp_heads,
-            ntp_labels,
+            ntp_labels if sequence_loss is None else torch.full_like(ntp_labels, -100),
             mtp_labels,
             mtp_weight=mtp_weight,
             chunk_tokens=chunk_tokens,
@@ -1081,6 +1147,10 @@ class RecursiveSLM(nn.Module):
             ntp_weight_floor=ntp_weight_floor,
             mtp_weight_floor=mtp_weight_floor,
         )
+        if sequence_loss is not None:
+            main_loss = main_loss + sequence_loss
+            metrics["ntp_valid_tokens"] = float((ntp_labels != -100).sum())
+            metrics["sequence_loss"] = float(sequence_loss.detach())
         total_loss = main_loss
 
         # P4a: Loop-wise deep supervision at r_mid >= 2 (NTP-only for low overhead).
@@ -1228,6 +1298,8 @@ class CUDAGraphCoreRunner:
     """
 
     def __init__(self, model: RecursiveSLM, *, seq_len: int, dtype: torch.dtype = torch.bfloat16) -> None:
+        if model.cfg.unified:
+            raise ValueError("Use eager execution for the unified model")
         if not torch.cuda.is_available():
             raise RuntimeError("CUDAGraphCoreRunner requires CUDA.")
         self.model = model
@@ -1758,6 +1830,8 @@ class CUDAGraphEvalRunner:
     TAIL_LEN_BUCKETS: tuple[int, ...] = (4, 8)
 
     def __init__(self, model: RecursiveSLM, *, dtype: torch.dtype = torch.bfloat16) -> None:
+        if model.cfg.unified:
+            raise ValueError("Use eager execution for the unified model")
         if not torch.cuda.is_available():
             raise RuntimeError("CUDAGraphEvalRunner requires CUDA.")
         self.model = model
