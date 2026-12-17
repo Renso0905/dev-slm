@@ -3,11 +3,11 @@
 From-scratch developmental Small Language Model family (**2M → 5M → 10M** parameters) built for pure next-word prediction, recursive latent depth (`Prelude → Looped Core × R → Coda`), and token-ID episodic memory on a single native Windows **RTX 3080 (10 GB)**, evaluated on the external unmodified `entailment-lab` benchmark suite.
 
 ## Key Docs
-- [Unified 2M curriculum and training blueprint](docs/UNIFIED_2M_CURRICULUM.md) covers the proposed pilot, external library and frozen-weight generalization tests.
 - [docs/STATUS.md](docs/STATUS.md) — **start here:** current best checkpoint, chance levels, stage-gate status, known gaps and next steps
 - [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) — mission, scientific-purity invariants, and staged milestones
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — repository layout, core invariants, and RTX 3080 runtime rules
 - [docs/SLM_BLUEPRINT.md](docs/SLM_BLUEPRINT.md) — locked v1.2 engineering & scientific blueprint
+- [Unified 2M curriculum and training blueprint](docs/UNIFIED_2M_CURRICULUM.md) covers the proposed pilot, external library and frozen-weight generalization tests.
 - [docs/M4_M5.md](docs/M4_M5.md) — opt-in associative retrieval, joint evidence reading and frozen 10M results
 - [docs/M6_M7.md](docs/M6_M7.md) — bounded recursive reads, persistent sessions, CLI examples and 10M measurements
 - [docs/STAGE3.md](docs/STAGE3.md) — checkpoint-selected M4–M7 architecture, matched continuation and entailment results
