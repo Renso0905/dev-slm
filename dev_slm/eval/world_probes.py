@@ -1,0 +1,395 @@
+"""Private scoring keys and public inputs for the developmental battery."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+
+from dev_slm.data.worlds import Book, World, WorldGenerator, check_text
+from dev_slm.memory.library import Record
+
+UNKNOWN = "unknown"
+DOSES = (0, 1, 2, 4, 8, 16)
+PRIMARY = ("original", "binding", "goal", "order")
+
+
+@dataclass(frozen=True)
+class Request:
+    """Only this view crosses the boundary into generation or retrieval."""
+
+    book: Book
+    query: str
+    context: str = ""
+
+    def __post_init__(self):
+        check_text(self.context + "\n" + self.query)
+
+    @property
+    def prompt(self):
+        return (
+            (self.context + "\n" if self.context else "")
+            + "Give one answer. If the evidence is insufficient or conflicting, say unknown.\n"
+            + self.query
+            + "\nAnswer:"
+        )
+
+
+@dataclass(frozen=True)
+class Probe:
+    family: str
+    variant: str
+    request: Request
+    options: tuple[str, ...]
+    expected: str
+    supports: tuple[frozenset[str], ...] = ()
+    condition: str = "normal"
+
+    def __post_init__(self):
+        if self.expected != UNKNOWN and self.expected not in self.options:
+            raise ValueError("Unscorable action")
+        ids = {r.uid for r in self.request.book.records}
+        if any(not s <= ids for s in self.supports):
+            raise ValueError("Evidence key outside this book")
+
+
+def solve(w: World):
+    """Join observed bindings, semantic entries and the requested procedure by value."""
+    traits = {name: w.domain.traits[i ^ w.property_map] for i, name in enumerate(w.classes)}
+    needed = w.domain.traits[w.goal ^ w.rule]
+    paths = []
+    for i, tag in enumerate(w.names):
+        kind = w.classes[i ^ w.binding]
+        if traits[kind] == needed:
+            paths.append(
+                (
+                    tag,
+                    frozenset(
+                        {f"scene/{i}@{w.scope.edition}", f"facts/{w.classes.index(kind)}@1", f"manual/{w.goal}@1"}
+                    ),
+                )
+            )
+    if len(paths) != 1:
+        raise ValueError("Ambiguous world")
+    return paths[0]
+
+
+def primary(w: World):
+    for variant in PRIMARY:
+        v = w.change(variant)
+        expected, path = solve(v)
+        yield Probe("primary", variant, Request(v.book(), v.query), v.names, expected, (path,))
+
+
+def controls(w: World):
+    base = next(primary(w))
+    book = base.request.book
+    yield replace(base, family="evidence", variant="supplied", condition="supplied")
+    # Show exactly the same question without any of its support.
+    for condition in ("none", "irrelevant", "missing", "conflict"):
+        if condition == "none":
+            records = ()
+        elif condition == "irrelevant":
+            records = tuple(
+                Record("decoy", str(i), r.collection, f"The {w.domain.noun} tag {i} was seen at noon.", "unrelated")
+                for i, r in enumerate(book.records)
+            )
+        elif condition == "missing":
+            records = tuple(r for r in book.records if r.collection != "episodic")
+        else:
+            alternate = w.change("binding").book()
+            records = book.records + tuple(
+                replace(r, namespace="rival", version=1) for r in alternate.records if r.collection == "episodic"
+            )
+        req = replace(base.request, book=Book(w.scope, records))
+        yield Probe("evidence", condition, req, w.names, UNKNOWN, condition=condition)
+    yield replace(
+        base, family="transfer", variant="wording", request=replace(base.request, query=w.change("wording").query)
+    )
+    # A bijection changes only surface forms. Keep all graph roles and goals fixed.
+    renamed = replace(w, names=tuple(name + "li" for name in w.names))
+    yield replace(next(primary(renamed)), family="transfer", variant="renamed")
+    decoy = Record(
+        "other",
+        "0",
+        "episodic",
+        f"The {w.domain.noun} tag for {w.domain.goals[w.goal]} was discussed at noon.",
+        "other",
+    )
+    distracted = Book(w.scope, (decoy, *book.records))
+    yield replace(base, family="transfer", variant="keyword", request=replace(base.request, book=distracted))
+    # The only evidence is local prose, ineligible for pointer copying.
+    prose = " ".join(r.text for r in book.records)
+    for delay in (0, 8):
+        req = Request(Book(w.scope, ()), w.query, prose + " We waited for a moment." * delay)
+        yield Probe("transfer", f"local_{delay}", req, w.names, base.expected)
+
+
+def _records(w, rows):
+    return Book(w.scope, tuple(Record("notes", str(i), kind, text, "log") for i, (kind, text) in enumerate(rows)))
+
+
+def _support(*indices):
+    return (frozenset(f"notes/{i}@1" for i in indices),)
+
+
+def bindings(g: WorldGenerator, domain: int, index: int):
+    w = g.world(domain, index)
+    labels = g.names(domain, index, 5, 4 + (index % 4) * 2)
+    owners = g.names(domain, index, 5)
+    shuffle = g.rng(domain, index, "bindings")
+    for count in (1, 2, 5):
+        for swap in range(min(count, 2)):
+            pairs = [(owner, labels[i ^ swap] if i < 2 else labels[i]) for i, owner in enumerate(owners[:count])]
+            shuffle.shuffle(pairs)
+            book = _records(w, [("episodic", f"{name} keeps {label}.") for name, label in pairs])
+            for subject in range(min(count, 2)):
+                owner = owners[subject]
+                pos = next(i for i, row in enumerate(pairs) if row[0] == owner)
+                req = Request(book, f"What does {owner} keep?")
+                yield Probe(
+                    f"binding_{count}", f"{swap}_{subject}", req, labels[: max(2, count)], pairs[pos][1], _support(pos)
+                )
+
+
+def relations(g: WorldGenerator, domain: int, index: int):
+    """A shared anchor has competing paths. Flipping either edge changes the selected endpoint."""
+    w = g.world(domain, index)
+    a, b, c, d, e, f, h = g.names(domain, index, 7)
+    rng = g.rng(domain, index, "relations")
+    # Strict orders are invertible. Rows are stated in one direction only.
+    for frame, forward, backward in (
+        ("rank", "outranks", "ranks below"),
+        ("time", "precedes", "follows"),
+        ("space", "is left of", "is right of"),
+    ):
+        for flip in (0, 1):
+            first, last = (a, b) if flip else (b, a)
+            records = [("episodic", f"{first} {forward} {c}."), ("episodic", f"{c} {forward} {last}.")]
+            rng.shuffle(records)
+            req = Request(_records(w, records), f"Which item {backward} {c}?")
+            yield Probe(
+                "inverse_" + frame,
+                str(flip),
+                req,
+                (a, b),
+                last,
+                _support(next(i for i, r in enumerate(records) if r[1].startswith(c + " "))),
+            )
+    for depth in (2, 3):
+        for flip in (0, 1):
+            first, last = (a, b) if flip else (b, a)
+            left = [first, d, c] if depth == 2 else [first, d, f, c]
+            right = [c, e, last] if depth == 2 else [c, h, e, last]
+            edges = [(x, y) for path in (left, right) for x, y in zip(path, path[1:])]
+            rng.shuffle(edges)
+            book = _records(w, [("episodic", f"{x} outranks {y}.") for x, y in edges])
+            for path, relation, answer in [(left, "outranks", first), (right, "ranks below", last)]:
+                supports = _support(*(edges.index(pair) for pair in zip(path, path[1:])))
+                # Only the endpoints carry this role. Options never enter the retrieval query.
+                req = Request(book, f"Which end tag {relation} {c}?")
+                yield Probe(f"links_{depth}", f"{flip}_{relation}", req, (a, b), answer, supports)
+    # Bridge and goal switches within one group, with no answer-bearing record order.
+    for swap in (0, 1):
+        x, y = (d, e) if swap else (e, d)
+        notes = [
+            ("episodic", f"{a} carries {x}."),
+            ("episodic", f"{b} carries {y}."),
+            ("semantic", f"{d} opens {f}."),
+            ("semantic", f"{e} opens {h}."),
+        ]
+        for i, room in enumerate((f, h)):
+            owner = 0 if (d, e)[i] == x else 1
+            yield Probe(
+                "bridge",
+                f"{swap}_{i}",
+                Request(_records(w, notes), f"Who carries the key to open {room}?"),
+                (a, b),
+                (a, b)[owner],
+                _support(owner, 2 + i),
+            )
+    # Redundant paths through a consistent alias cycle. Either path is sufficient.
+    for flip in (0, 1):
+        left, right = (a, b) if flip else (b, a)
+        cycle = [
+            ("semantic", f"{d} names {e}."),
+            ("semantic", f"{e} names {f}."),
+            ("semantic", f"{f} names {d}."),
+            ("episodic", f"{f} carries {left}."),
+            ("episodic", f"{h} carries {right}."),
+        ]
+        req = Request(_records(w, cycle), f"What does {d} carry?", "Names in these notes are interchangeable aliases.")
+        yield Probe("alias_cycle", str(flip), req, (a, b), left, _support(2, 3) + _support(0, 1, 3))
+    # Removing the only bridge leaves no justified endpoint.
+    disconnected = _records(
+        w, [("episodic", f"{a} carries {c}."), ("episodic", f"{b} carries {e}."), ("semantic", f"{d} opens {f}.")]
+    )
+    yield Probe(
+        "indeterminate", "broken_bridge", Request(disconnected, f"Who carries the key to open {f}?"), (a, b), UNKNOWN
+    )
+    # Two distinct items can both differ from a third without having any specified relation to each other.
+    book = _records(w, [("episodic", f"{a} differs from {c}."), ("episodic", f"{b} differs from {c}.")])
+    yield Probe("indeterminate", "distinction", Request(book, f"Is {a} the same as {b}?"), ("yes", "no"), UNKNOWN)
+    book = _records(w, [("episodic", f"{a} outranks {c}."), ("episodic", f"{b} outranks {c}.")])
+    yield Probe("indeterminate", "fork", Request(book, f"Does {a} outrank {b}?"), ("yes", "no"), UNKNOWN)
+
+
+def functions(g: WorldGenerator, domain: int, index: int):
+    """No payoff at either transfer stimulus. The evaluator alone composes the transformations."""
+    w = g.world(domain, index)
+    anchor, paired, reverse, unrelated = g.names(domain, index, 4)
+    buttons = ("gold", "pink") if index % 2 else ("green", "red")
+    origin = w.binding
+    rule = ("Use gold or pink. " if index % 2 else "Use green or red. ") + (
+        f"Example: a paired signal keeps {buttons[0]} as {buttons[0]}. "
+        f"A reversed signal changes {buttons[0]} to {buttons[1]} and {buttons[1]} to {buttons[0]}."
+    )
+
+    def question(s, goal):
+        return f"Which button at {s} will {goal}?"
+
+    empty = Book(w.scope, ())
+    yield Probe("preference", "prior", Request(empty, question(anchor, "earn a point"), rule), buttons, UNKNOWN)
+    for variant, signal, flip, goal in (
+        ("direct", anchor, 0, "earn a point"),
+        ("paired", paired, 0, "earn a point"),
+        ("reverse", reverse, 0, "earn a point"),
+        ("revalue_pair", paired, 1, "earn a point"),
+        ("revalue_reverse", reverse, 1, "earn a point"),
+        ("new_goal", paired, 0, "open the gate"),
+        ("irrelevant", paired, 0, "earn a point"),
+        ("unrelated", unrelated, 0, "earn a point"),
+    ):
+        point = origin ^ flip
+        gate = origin ^ (variant != "irrelevant")
+        rows = [
+            ("episodic", f"At {anchor}, {buttons[point]} earns a point and {buttons[1 - point]} loses one."),
+            ("episodic", f"At {anchor}, {buttons[gate]} opens the gate."),
+            ("semantic", f"{paired} is paired with {anchor}."),
+            ("semantic", f"{reverse} is reversed relative to {paired}."),
+        ]
+        req = Request(_records(w, rows), question(signal, goal), rule)
+        if signal == unrelated:
+            yield Probe("indeterminate", variant, req, buttons, UNKNOWN)
+            continue
+        support = [1 if variant == "new_goal" else 0]
+        if signal != anchor:
+            support.append(2)
+        if signal == reverse:
+            support.append(3)
+        choice = (gate if variant == "new_goal" else point) ^ (signal == reverse)
+        yield Probe("function", variant, req, buttons, buttons[choice], _support(*support))
+    rows = [
+        ("episodic", f"At {anchor} I tap twice."),
+        ("semantic", f"{paired} is one step above {anchor}."),
+        ("semantic", f"{reverse} is one step below {anchor}."),
+    ]
+    for signal, n in ((paired, 3), (reverse, 1)):
+        yield Probe(
+            "magnitude",
+            str(n),
+            Request(
+                _records(w, rows),
+                f"How many taps at {signal}?",
+                "Use one extra tap per step up and one fewer per step down. Give a numeral.",
+            ),
+            ("1", "2", "3"),
+            str(n),
+            _support(0, 1 if n == 3 else 2),
+        )
+
+
+def acquisition(g: WorldGenerator, domain: int, index: int):
+    """Learn two arbitrary operators from nested demonstrations, then combine them on a new input."""
+    w = g.world(domain, index)
+    rng = g.rng(domain, index, "examples")
+    ops = w.classes
+    delta = (1, -1) if w.rule else (-1, 1)
+    examples = [(i, x) for x in (2, 3, 4, 5, 7, 8, 9, 10) for i in (0, 1)]
+    rng.shuffle(examples)
+    lines = [f"{ops[i]} {x} gives {x + delta[i]}." for i, x in examples]
+    # Counts are deliberately unequal so swapping operator meanings must change the answer.
+    order = [w.goal, 1 - w.goal, w.goal]
+    text = " then ".join(ops[i] for i in order)
+    for dose in DOSES:
+        req = Request(Book(w.scope, ()), f"Start at 6. Apply {text}. Give a numeral.", "\n".join(lines[:dose]))
+        answer = 6 + sum(delta[i] for i in order)
+        yield Probe("acquisition", str(dose), req, ("5", "7"), str(answer))
+        other = " then ".join(ops[1 - i] for i in order)
+        reverse = replace(req, query=f"Start at 6. Apply {other}. Give a numeral.")
+        yield Probe("acquisition_reverse", str(dose), reverse, ("5", "7"), str(12 - answer))
+
+
+def structural_transfer(g: WorldGenerator, domain: int, index: int):
+    """Additional transfer tests use structures outside the six-record action book."""
+    w = g.world(domain, index)
+    a, b, c, d, e, f = g.names(domain, index, 6)
+    for swap in (0, 1):
+        left, right = (a, b) if w.binding ^ swap else (b, a)
+        room, other = (c, d) if swap else (d, c)
+        scenes = [
+            (
+                "hierarchy",
+                [f"{left} is a {c}.", f"{right} is a {d}.", f"Every {c} can swim.", f"No {d} can swim."],
+                "Who can swim?",
+                left,
+                (0, 2),
+            ),
+            (
+                "containment",
+                [
+                    f"{left} is in case {c}.",
+                    f"{right} is in case {d}.",
+                    f"Case {c} is in bin {e}.",
+                    f"Case {d} is in bin {f}.",
+                ],
+                f"Which item is in bin {f}?",
+                right,
+                (1, 3),
+            ),
+            (
+                "perspective",
+                [f"{a} saw the map in room {room} and left.", f"{b} then moved the map to room {other} in secret."],
+                f"Where did {a} last see the map?",
+                room,
+                (0,),
+            ),
+            (
+                "analogy",
+                [f"{c} guides {d}.", f"{left} guides {right}."],
+                f"Who guides in the other pair, as {c} does?",
+                left,
+                (0, 1),
+            ),
+            (
+                "conditional",
+                [f"If {c} rings, {left} visits.", f"If {d} rings, {right} visits.", f"Only {d} rang."],
+                "Who visits when the bell rings?",
+                right,
+                (1, 2),
+            ),
+            (
+                "intervention",
+                [f"Pressing {left} alone lit the lamp.", f"Pressing {right} alone left it unlit."],
+                "Which button lit the lamp?",
+                left,
+                (0,),
+            ),
+        ]
+        for family, observations, question, answer, path in scenes:
+            order = g.rng(domain, index, family).sample(range(len(observations)), len(observations))
+            book = _records(w, [("episodic", observations[i]) for i in order])
+            options = (c, d) if family == "perspective" else (a, b)
+            yield Probe(
+                family, str(swap), Request(book, question), options, answer, _support(*(order.index(i) for i in path))
+            )
+
+
+def probes(g: WorldGenerator, domain: int, index: int, *, diagnostics: bool = True):
+    w = g.world(domain, index)
+    yield from primary(w)
+    if diagnostics:
+        yield from controls(w)
+        yield from bindings(g, domain, index)
+        yield from relations(g, domain, index)
+        yield from functions(g, domain, index)
+        yield from structural_transfer(g, domain, index)
+        yield from acquisition(g, domain, index)
