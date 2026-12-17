@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from functools import lru_cache
 
 import numpy as np
+import torch
 
 from dev_slm.memory.batcher import EpisodicMemoryBatch, pack_chunk_episodes
 from dev_slm.memory.store import TokenIdEpisodicStore, extract_index_terms
@@ -162,4 +163,10 @@ def pack_bound_evidence(
     for group in groups:
         tokens = tuple(token for eid in group for token in store.get(eid).token_ids)
         ids.append(windows.add_episode(" ".join(store.get(e).text for e in group), tokens))
-    return pack_chunk_episodes(windows, [[ids]], chunk_size=chunk_size, k_mem=k_mem, pad_id=pad_id)
+    batch = pack_chunk_episodes(windows, [[ids]], chunk_size=chunk_size, k_mem=k_mem, pad_id=pad_id)
+    if batch is not None:
+        # A temporary window may contain several records. Undo the concatenation for copying.
+        origins = [(0, eid, i, 0) for group in groups for eid in group for i in range(len(store.get(eid).token_ids))]
+        visible = torch.tensor(origins[:k_mem], dtype=torch.long)
+        batch.origins[0, 0, :len(visible)] = visible
+    return batch

@@ -183,6 +183,7 @@ class TransformerBlock(nn.Module):
         use_context_gated_lora: bool = False,
         use_gated_attention: bool = False,
         use_canon_layers: bool = False,
+        full_canon: bool = False,
         canon_kernel_size: int = 4,
         scn_percent: int = 0,
         scn_mode: str = "dynamic",
@@ -213,6 +214,15 @@ class TransformerBlock(nn.Module):
         self.use_gated_attention = use_gated_attention
         self.use_canon_layers = use_canon_layers
         self.canon_kernel_size = canon_kernel_size
+        self.canon_b = self.canon_d = None
+        if full_canon and not use_canon_layers:
+            raise ValueError("Full Canon requires Canon-A and Canon-C")
+        if full_canon:
+            width = (n_q_heads + n_kv_heads + self.n_sensory_kv_heads) * head_dim
+            self.canon_b = nn.Conv1d(width, width, canon_kernel_size, groups=width, bias=False)
+            self.canon_d = nn.Conv1d(2 * d_ff, 2 * d_ff, canon_kernel_size, groups=2 * d_ff, bias=False)
+            for conv in (self.canon_b, self.canon_d):
+                nn.init.normal_(conv.weight, std=0.02 / math.sqrt(canon_kernel_size))
 
         self.n1 = FastRMSNorm(d_model)
         self.q_norm = FastRMSNorm(head_dim)
@@ -324,10 +334,9 @@ class TransformerBlock(nn.Module):
         params: list[nn.Parameter] = [self.n1.weight, self.q_norm.weight, self.k_norm.weight, self.n2.weight]
         if self.scn is not None:
             params.extend(p for p in self.scn.parameters() if p.ndim == 1)
-        if self.canon_a is not None:
-            params.append(self.canon_a.weight)
-        if self.canon_c is not None:
-            params.append(self.canon_c.weight)
+        for conv in (self.canon_a, self.canon_b, self.canon_c, self.canon_d):
+            if conv is not None:
+                params.append(conv.weight)
         return params
 
     def merge_entry_lora_for_inference(self) -> None:
@@ -430,7 +439,7 @@ class TransformerBlock(nn.Module):
         else:
             x_cat = x_t
 
-        conv_out = F.conv1d(x_cat, conv.weight.to(x_t.dtype), bias=None, padding=0, groups=self.d_model)
+        conv_out = F.conv1d(x_cat, conv.weight.to(x_t.dtype), bias=None, padding=0, groups=conv.groups)
         out = conv_out.transpose(1, 2)
         if mask_col is not None:
             out = out * mask_col
@@ -438,7 +447,7 @@ class TransformerBlock(nn.Module):
         next_state: torch.Tensor | None = None
         if use_cache:
             if k == 1:
-                next_state = torch.empty((bsz, self.d_model, 0), device=x.device, dtype=x.dtype)
+                next_state = torch.empty((bsz, conv.groups, 0), device=x.device, dtype=x.dtype)
             elif isinstance(conv_end_pos, torch.Tensor):
                 next_state = x_cat.index_select(2, conv_end_pos).contiguous()
             elif conv_end_pos is not None:
@@ -460,7 +469,7 @@ class TransformerBlock(nn.Module):
         v0_alpha: torch.Tensor | None = None,
         return_v0: bool = False,
         past_kv: tuple[torch.Tensor, torch.Tensor] | None = None,
-        past_conv: tuple[torch.Tensor, torch.Tensor] | None = None,
+        past_conv: tuple[torch.Tensor, ...] | None = None,
         use_cache: bool = False,
         mem_kv_bias: tuple[torch.Tensor, torch.Tensor, torch.Tensor, int] | None = None,
         read_state: ReadState | None = None,
@@ -471,7 +480,7 @@ class TransformerBlock(nn.Module):
         torch.Tensor,
         torch.Tensor | None,
         tuple[torch.Tensor, torch.Tensor] | None,
-        tuple[torch.Tensor, torch.Tensor] | None,
+        tuple[torch.Tensor, ...] | None,
     ]:
         bsz, q_len, _ = x.shape
         h = self.n1(x)
@@ -488,21 +497,19 @@ class TransformerBlock(nn.Module):
         if not use_entry_lora and self.w_ctx_gate is not None:
             ctx_gate = 0.25 * torch.tanh(F.linear(h, self.w_ctx_gate.weight.to(h.dtype)))
 
-        q_nope = self.q_norm(
-            self._apply_linear(h, "wq", use_entry_lora=use_entry_lora, ctx_gate=ctx_gate).view(
-                bsz, q_len, self.n_q_heads, self.head_dim
+        q = self._apply_linear(h, "wq", use_entry_lora=use_entry_lora, ctx_gate=ctx_gate)
+        k = self._apply_linear(h, "wk", use_entry_lora=use_entry_lora, ctx_gate=ctx_gate)
+        v = self._apply_linear(h, "wv", use_entry_lora=use_entry_lora, ctx_gate=ctx_gate)
+        if self.canon_b is not None:
+            qkv, next_conv_b = self._apply_canon(
+                torch.cat((q, k, v), -1), self.canon_b,
+                past_state=past_conv[2] if past_conv is not None else None,
+                use_cache=use_cache, token_mask=token_mask, conv_end_pos=conv_end_pos,
             )
-        ).transpose(1, 2)
-        k_nope = self.k_norm(
-            self._apply_linear(h, "wk", use_entry_lora=use_entry_lora, ctx_gate=ctx_gate).view(
-                bsz, q_len, self.n_kv_heads, self.head_dim
-            )
-        ).transpose(1, 2)
-        v_sens = (
-            self._apply_linear(h, "wv", use_entry_lora=use_entry_lora, ctx_gate=ctx_gate)
-            .view(bsz, q_len, self.n_sensory_kv_heads, self.head_dim)
-            .transpose(1, 2)
-        )
+            q, k, v = qkv.split((q.size(-1), k.size(-1), v.size(-1)), dim=-1)
+        q_nope = self.q_norm(q.view(bsz, q_len, self.n_q_heads, self.head_dim)).transpose(1, 2)
+        k_nope = self.k_norm(k.view(bsz, q_len, self.n_kv_heads, self.head_dim)).transpose(1, 2)
+        v_sens = v.view(bsz, q_len, self.n_sensory_kv_heads, self.head_dim).transpose(1, 2)
 
         # Apply V_0 sensory residual strictly to sensory KV heads (never to relational symbolic heads).
         v_sens_mixed = v_sens
@@ -617,9 +624,16 @@ class TransformerBlock(nn.Module):
         if not use_entry_lora and self.w_ctx_gate is not None:
             ctx_gate2 = 0.25 * torch.tanh(F.linear(h2, self.w_ctx_gate.weight.to(h2.dtype)))
 
-        gate = F.silu(self._apply_linear(h2, "w_gate", use_entry_lora=use_entry_lora, ctx_gate=ctx_gate2))
+        gate = self._apply_linear(h2, "w_gate", use_entry_lora=use_entry_lora, ctx_gate=ctx_gate2)
         up = self._apply_linear(h2, "w_up", use_entry_lora=use_entry_lora, ctx_gate=ctx_gate2)
-        features = gate * up
+        if self.canon_d is not None:
+            both, next_conv_d = self._apply_canon(
+                torch.cat((gate, up), -1), self.canon_d,
+                past_state=past_conv[3] if past_conv is not None else None,
+                use_cache=use_cache, token_mask=token_mask, conv_end_pos=conv_end_pos,
+            )
+            gate, up = both.chunk(2, dim=-1)
+        features = F.silu(gate) * up
         x = x + self._apply_linear(features, "w_down", use_entry_lora=use_entry_lora, ctx_gate=ctx_gate2)
         if self.scn is not None:
             x = x + self.scn(h2, features)
@@ -629,6 +643,8 @@ class TransformerBlock(nn.Module):
             if (use_cache and next_conv_a is not None and next_conv_c is not None)
             else None
         )
+        if present_conv is not None and self.canon_b is not None and self.canon_d is not None:
+            present_conv += (next_conv_b, next_conv_d)
         return x, (v_sens if return_v0 else None), present_kv, present_conv
 
     def forward(
@@ -643,7 +659,7 @@ class TransformerBlock(nn.Module):
         v0_alpha: torch.Tensor | None = None,
         return_v0: bool = False,
         past_kv: tuple[torch.Tensor, torch.Tensor] | None = None,
-        past_conv: tuple[torch.Tensor, torch.Tensor] | None = None,
+        past_conv: tuple[torch.Tensor, ...] | None = None,
         use_cache: bool = False,
         mem_kv_bias: tuple[torch.Tensor, torch.Tensor, torch.Tensor, int] | None = None,
         read_state: ReadState | None = None,

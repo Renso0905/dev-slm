@@ -145,10 +145,10 @@ def build_model_from_tier(
     if arch_norm == "m3":
         key = tier if tier in RECURSIVE_M3_TIERS else f"M3-{tier}"
         if key not in RECURSIVE_M3_TIERS:
-            raise ValueError(
-                f"Unknown M3 recursive tier: {tier} (choose '5M', '10M', 'M3-5M', 'M3-10M', or 'M3-10M-V8K')"
-            )
+            raise ValueError(f"Unknown M3 recursive tier: {tier} (choose from {', '.join(RECURSIVE_M3_TIERS)})")
         cfg = RECURSIVE_M3_TIERS[key]
+        if cfg.unified and vocab_size not in (None, cfg.vocab_size):
+            raise ValueError("Unified 2M requires the 8192-token vocabulary")
         if vocab_size is not None:
             cfg = replace(cfg, vocab_size=vocab_size)
         return RecursiveSLM(cfg)
@@ -882,7 +882,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--use-reg-jepa", action="store_true", help="Enable train-only <reg_0..1> JEPA on M1/M2")
     parser.add_argument("--mem-warmup-frac", type=float, default=0.15, help="Fraction of steps before [MEM] activates")
     parser.add_argument("--mem-dropout", type=float, default=0.50)
-    parser.add_argument("--mem-chunk-size", type=int, default=256)
+    parser.add_argument("--mem-chunk-size", type=int)
     parser.add_argument("--mem-k-tokens", type=int, default=96)
     parser.add_argument("--mem-refresh-every", type=int, default=2_000)
     parser.add_argument("--use-dense-mem-train", action="store_true", help="Use live dense queries during training")
@@ -910,7 +910,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="When initializing from checkpoint, reset null_mem_bias to 0.5",
     )
     parser.add_argument("--reset-null-mem-bias-value", type=float, default=0.5)
-    parser.add_argument("--use-freq-floor", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--use-freq-floor", action=argparse.BooleanOptionalAction)
     parser.add_argument("--use-normuon", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--use-cautious-wd", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--ref-nll-dir", type=Path, default=None, help="Optional Self-RHO-1 *.ref_nll.u8 dir")
@@ -920,6 +920,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--print-progress", action="store_true", help="Print live step progress to stdout")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args(argv)
+    unified = args.arch == "m3" and args.tier in ("2M-UNIFIED", "M3-2M-UNIFIED")
+    if args.mem_chunk_size is None:
+        args.mem_chunk_size = 128 if unified else 256
+    if args.use_freq_floor is None:
+        args.use_freq_floor = not unified
+    if unified and (args.use_freq_floor or args.ref_nll_dir is not None):
+        parser.error("Unified sequence likelihood requires unweighted labels")
 
     curr_manifest_path = args.shards_dir / "curriculum_manifest.json"
     flat_manifest_path = args.shards_dir / "manifest.json"

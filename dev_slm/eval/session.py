@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from dataclasses import replace
 from itertools import islice
 
 import torch
@@ -125,14 +126,16 @@ class SessionReader(RecursiveReader):
             self._spans = []
 
     def _encode_prompt_episodic_memory(self, prompt_ids, prompt_text=None):
-        if self.last_channel != "memory" or not self._spans:
+        if not self._spans or (self.last_channel != "memory" and not self.model.cfg.unified):
             return super()._encode_prompt_episodic_memory(prompt_ids, prompt_text)
         self.last_query_text = extract_episodic_query_text(prompt_text or "")
         self.last_evidence_groups = []
         self.last_retrieved_episodes = []
         scratch = TokenIdEpisodicStore(max_episodes=len(self._spans), key_dim=self.model.cfg.mem_key_dim)
-        for _, _, ids in self._spans:
-            scratch.add_episode(self.tokenizer.decode(ids), ids)
+        records = {}
+        for turn, span, ids in self._spans:
+            eid = scratch.add_episode(self.tokenizer.decode(ids), ids)
+            records[eid] = (turn, span)
         batch = pack_chunk_episodes(
             scratch,
             [[scratch.all_episode_ids()]],
@@ -140,8 +143,19 @@ class SessionReader(RecursiveReader):
             k_mem=self.mem_k_tokens,
             pad_id=self.tokenizer.pad_id,
         )
+        # Each active journal span is immutable. A replacement has a new turn/version.
+        original = batch.origins[..., 1].clone()
+        for eid, (turn, span) in records.items():
+            mask = original == eid
+            batch.origins[..., 0][mask] = 2
+            batch.origins[..., 1][mask] = span
+            batch.origins[..., 3][mask] = turn
         with self._amp_ctx():
-            return self.model.encode_episodic_memory(batch.to(self.device))
+            encoded = self.model.encode_episodic_memory(batch.to(self.device))
+            if self.last_channel == "kv":
+                # Already replayed into the causal context. Keep pointer keys but no second Core read.
+                encoded = replace(encoded, chunk_tok_valid=torch.zeros_like(encoded.chunk_tok_valid))
+            return encoded
 
     def score_continuations(self, prompt, continuations):
         with self._read(prompt):
