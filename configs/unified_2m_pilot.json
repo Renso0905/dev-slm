@@ -1,0 +1,80 @@
+{
+  "schema": "dev-slm-development-v1",
+  "tier": "M3-2M-UNIFIED",
+  "seed": 1701,
+  "updates": 3052,
+  "windows": 32,
+  "context": 1024,
+  "prefix": 24416,
+  "sources": {
+    "english": 24416,
+    "dialogue": 9767,
+    "naming": 9766,
+    "relations": 14650,
+    "evidence": 14650,
+    "actions": 9766,
+    "conventions": 7813,
+    "abstraction": 4883,
+    "replay": 1953
+  },
+  "memory": [
+    [
+      305,
+      1952
+    ],
+    [
+      763,
+      5130
+    ],
+    [
+      1526,
+      12208
+    ],
+    [
+      2289,
+      15870
+    ],
+    [
+      3052,
+      17091
+    ]
+  ],
+  "batches": [
+    [
+      8,
+      4
+    ],
+    [
+      4,
+      8
+    ]
+  ],
+  "loops": [
+    2,
+    8
+  ],
+  "wsd": [
+    153,
+    2289,
+    610,
+    0.05
+  ],
+  "lr": 0.001,
+  "decay": 0.1,
+  "clip": 1.0,
+  "ema": 0.995,
+  "losses": {
+    "mtp": 0.2,
+    "midpoint": 0.3,
+    "jepa": 0.02,
+    "infonce": 0.1
+  },
+  "disabled": [
+    "self_rho",
+    "frequency_floor",
+    "fixed_point",
+    "fim",
+    "sleep",
+    "copy_override"
+  ]
+}
