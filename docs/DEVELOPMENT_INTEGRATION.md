@@ -1,5 +1,8 @@
 # Unified 2M development and readiness
 
+The [Phase 5B record](PHASE5B.md) covers the v3 candidate and the separate bounded pilot interface.
+Only inspection and frozen checks have been exercised against this release.
+
 Issue #42 implements phases 1–4 on the unified tier and scoped books in #41.
 The three command-line tools below cannot start optimization. Use a fresh ignored
 output directory each time. Neither preflight nor the workbench can authorize a pilot.

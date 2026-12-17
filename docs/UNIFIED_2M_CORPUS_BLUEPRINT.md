@@ -1,5 +1,8 @@
 # Unified 2M corpus blueprint
 
+The [Phase 5B decision record](PHASE5B.md) identifies the current local candidate, preserved parent,
+validation evidence and independent review steps.
+
 **Phase 5 · Source selection for [issue #46](https://github.com/Renso0905/dev-slm/issues/46) · 17 December 2026 · Proposed v1**
 
 **Use five published datasets for 32% of the pilot, build 66% locally and reserve 2% for approved forward replay.** Keep the [nine curriculum allocations](UNIFIED_2M_CURRICULUM.md#11-the-100m-pilot-budget) intact. The 66% includes three percentage points of purpose-built dialogue alongside the six developmental categories.

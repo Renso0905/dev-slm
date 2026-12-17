@@ -2,6 +2,9 @@
 
 **Proposed research protocol v1.0 | 17 December 2026 | Issue #38 | Model revision 1e3a201**
 
+See the [Phase 5B decision record](PHASE5B.md) for the current candidate, revised mastery doses,
+per-level checks and outstanding independent review. Training remains unauthorized.
+
 ## 01. What the pilot must demonstrate
 
 **Research question.** Can one small language model learn to use a new reference book, derive relationships that the book never states, and act correctly when one fact or the goal changes, with its weights frozen?
