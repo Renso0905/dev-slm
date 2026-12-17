@@ -345,7 +345,9 @@ def dashboard_check(out):
         atomic(demo / "readiness.json", dict(checks=[dict(id="mock_failure", status="fail")]))
         path = demo / "events.jsonl"
         before = dashboard(root, "demo")
-        require(before["events"][1]["skills"]["discrimination"]["reason"] == "advance_one_level", "Missing promotion")
+        require(before["events"][1]["skills"]["discrimination"]["reason"] == "prerequisite_practice",
+                "Advanced without a mastered prerequisite")
+        require(before["events"][3]["skills"]["symbols"]["reason"] == "advance_one_level", "Missing promotion")
         require(before["events"][3]["skills"]["composition"]["reason"] == "provisional", "Missing sample warning")
         source = [json.loads(line) for line in path.read_bytes().splitlines()]
         for raw, public in zip(source, before["events"], strict=True):

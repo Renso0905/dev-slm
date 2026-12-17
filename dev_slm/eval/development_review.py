@@ -28,8 +28,61 @@ def cases(g, domain, index, i, d, tok):
     w = g.world(domain, index)
     a, b, c, e = w.names + w.classes
     blank = Book(w.scope, ())
+    if d not in (0, 1, 2):
+        raise ValueError("Unknown difficulty")
+    if i == 1 and d == 2:
+        yield Probe(
+            "update",
+            "correction",
+            Request(blank, f"What does {a} own now?", f"{a} owned {c}. Then {b} traded {e} for it."),
+            (c, e),
+            e,
+        )
+    if i == 2 and d > 0:
+        yield from (p for p in bindings(g, domain, index) if p.family == ("binding_2" if d == 1 else "binding_5"))
+    if i == 3 and d:
+        context = f"{a} walked ten steps. {b} walked six steps. {c} walked eight steps."
+        yield Probe("observable", "middle", Request(blank, "Who walked the middle distance?", context), (a, b, c), c)
+        if d == 2:
+            yield Probe(
+                "comparison",
+                "unresolved",
+                Request(blank, f"Who walked farther, {a} or {b}?", f"{a} walked three steps. {b} walked two metres."),
+                (a, b),
+                "unknown",
+            )
+    if i == 4 and d:
+        context = f"{a} is blue. {b} is red. Red means go, blue means wait."
+        if d == 2:
+            context += " The colors now exchange meanings."
+        yield Probe(
+            "arbitrary", "switch", Request(blank, "Which piece means go?", context), w.names, b if d == 1 else a
+        )
+    if i == 6 and d == 2:
+        yield Probe(
+            "indeterminate",
+            "fork",
+            Request(blank, f"Who arrived earlier, {a} or {b}?", f"{a} arrived before {c}. {b} arrived before {c}."),
+            w.names,
+            "unknown",
+        )
+    if i == 8 and d:
+        yield from primary(w.change("goal" if d == 1 else "binding"))
+    if i == 10 and d:
+        context = f"{a} lends to {b}. {e} borrows from {c}."
+        if d == 2:
+            context += f" {b} also borrows from {e} the next day. Use the first two transactions."
+        yield Probe("analogy", "voice", Request(blank, f"Who plays the same lending role as {a}?", context), (c, e), c)
+    if i == 11 and d == 2:
+        yield Probe(
+            "perspective",
+            "absent",
+            Request(blank, f"Where will {a} look first?", f"{a} left the box at {c}. In secret {b} took it to {e}."),
+            (c, e),
+            c,
+        )
     if i == 0:
-        length = 1 + index % 12
+        length = 1 + index % 4 + 4 * d
         rng = g.rng(domain, index, "letters")
         stem = " ".join(rng.choices("djmp", k=length - 1))
         names = tuple((stem + " " + x).strip() for x in rng.sample("djmp", 2))
@@ -67,14 +120,14 @@ def cases(g, domain, index, i, d, tok):
         for p in relations(g, domain, index):
             if (
                 i == 5
-                and p.family.startswith("inverse_")
+                and p.family in ("inverse_time", "inverse_rank", "inverse_space")[: 1 + d]
                 or i == 6
                 and p.family in ("indeterminate", "links_3" if d else "links_2")
                 or i == 9
-                and p.family in ("bridge", "alias_cycle")
+                and p.family in ("bridge", "alias_cycle")[: 1 + d]
             ):
                 yield p
-        if i == 9:
+        if i == 9 and d == 2:
             records = tuple(
                 Record("log", "mark", "episodic", f"{a} carries {value}.", "diary", version=j)
                 for j, value in enumerate((c, e), 1)
@@ -82,18 +135,21 @@ def cases(g, domain, index, i, d, tok):
             req = Request(Book(w.scope, records), f"What does {a} carry now?", "Time passed. " * 8)
             yield Probe("revision", "delay", req, (c, e), e, (frozenset({"log/mark@2"}),))
     elif i == 7:
-        yield from (p for p in functions(g, domain, index) if p.family in ("function", "indeterminate"))
+        yield from (
+            p for p in functions(g, domain, index) if p.family in ("function", "indeterminate", "magnitude")[: 1 + d]
+        )
     elif i == 8:
         yield from primary(w)
     elif i in (10, 11):
         families = ("analogy",) if i == 10 else ("perspective", "hierarchy", "containment")
         yield from (p for p in structural_transfer(g, domain, index) if p.family in families)
-        if i == 11:
+        if i == 11 and d:
             text = f'{a} said yesterday, "I am at {c}." Today {a} told {b}, "I am now at {e}."'
             for day, room in (("yesterday", c), ("today", e)):
                 yield Probe("perspective", day, Request(blank, f"Where was the speaker {day}?", text), (c, e), room)
     elif i == 12:
-        yield from acquisition(g, domain, index)
+        dose = (8, 4, 2)[min(2, d)]
+        yield from (p for p in acquisition(g, domain, index) if int(p.variant) == dose)
     else:
         raise ValueError("Unknown skill")
 
@@ -151,6 +207,8 @@ def measure(reader, address, i, d, n, paired=True):
                     ("depth", depth),
                 ):
                     outcomes[f"{axis}/{key}"].append(ok)
+            if i == 12 and (len(correct) != 2 or len({p.family for p in group}) != 2):
+                raise ValueError("Incomplete operator orders")
             counts[style] += int(all(correct))
             for key, vals in outcomes.items():
                 bins[key].append(int(all(vals)))

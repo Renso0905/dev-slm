@@ -305,6 +305,10 @@ def acquisition(g: WorldGenerator, domain: int, index: int):
     delta = (1, -1) if w.rule else (-1, 1)
     examples = [(i, x) for x in (2, 3, 4, 5, 7, 8, 9, 10) for i in (0, 1)]
     rng.shuffle(examples)
+    first = examples.pop()
+    second = next(item for item in examples if item[0] != first[0])
+    examples.remove(second)
+    examples[:0] = [first, second]
     lines = [f"{ops[i]} {x} gives {x + delta[i]}." for i, x in examples]
     # Counts are deliberately unequal so swapping operator meanings must change the answer.
     order = [w.goal, 1 - w.goal, w.goal]

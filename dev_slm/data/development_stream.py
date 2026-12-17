@@ -23,6 +23,7 @@ class Observation:
     allowed: bool
     fixture: bool = False
     segments: tuple[tuple[int, ...], ...] = ()
+    events: tuple = ()
 
 
 def observation(window, tok, documents=None, *, fixture=False):
@@ -295,7 +296,7 @@ def collate(rows, tok):
         scored[0] += (part.ntp_labels != -100).sum()
         scored[1:] += (part.mtp_labels != -100).sum((0, 2))
     padded = int((~valid).sum()) - sum(int((s.ntp_labels != -100).sum()) for s in segments)
-    return Prepared(
+    prepared = Prepared(
         batch,
         mem,
         dict(
@@ -314,6 +315,30 @@ def collate(rows, tok):
         origins,
         segments,
     )
+    scored_by_source = Counter()
+    for i, row in enumerate(rows):
+        scored_by_source[row.source] += int((y[i, 0] != -100).sum()) + sum(map(len, row.segments))
+    prepared.stats["by_source"] = dict(scored_by_source)
+    if mem is not None and mem.target_pos_ep_idx is not None:
+        for i, key in enumerate(mem.target_pos_ep_idx.tolist()):
+            if key < 0:
+                continue
+            if origins[key][0] != rows[i].book.scope.world or not any(
+                j != key and not torch.equal(mem.unique_ep_ids[j], mem.unique_ep_ids[key]) for j in range(len(origins))
+            ):
+                mem.target_pos_ep_idx[i] = -1
+        if (mem.target_pos_ep_idx < 0).all():
+            prepared.memory = replace(mem, target_pos_ep_idx=None)
+    prepared.stats["positives"] = (
+        0
+        if prepared.memory is None or prepared.memory.target_pos_ep_idx is None
+        else int((prepared.memory.target_pos_ep_idx >= 0).sum())
+    )
+    if any(r.events for r in rows):
+        from dev_slm.data.decision import verify
+
+        verify(prepared, rows, tok)
+    return prepared
 
 
 def microbatches(plan, tok, documents=None, *, size=8, fixture=False):

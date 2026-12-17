@@ -12,6 +12,12 @@ from dev_slm.eval.world_probes import DOSES, PRIMARY, UNKNOWN
 SHORTCUTS = ("first", "frequent", "lexical", "nearest", "group")
 
 
+def answerable(row):
+    if row["expected"] == UNKNOWN or row["family"] == "preference":
+        return False
+    return row["family"] not in ("acquisition", "acquisition_reverse") or int(row["variant"]) >= 2
+
+
 def _rate(values):
     values = list(values)
     return {"n": len(values), "rate": float(mean(values)) if values else None}
@@ -99,6 +105,17 @@ def summarize(rows: list[dict], *, draws=10_000, seed=1701) -> dict:
         "ranking": _rate(r["rank_correct"] for r in ranked),
         "expression_gap_pp": 100 * mean(int(r["rank_correct"]) - int(r["correct"]) for r in ranked) if ranked else None,
     }
+    result["response_diagnostics"] = {}
+    for (name, variant), items in variants.items():
+        attempts = [r for r in items if answerable(r)]
+        result["response_diagnostics"][f"{name}/{variant}"] = dict(
+            free=_accuracy(items),
+            ranked=_rate(r["rank_correct"] for r in items if r["rank_correct"] is not None),
+            invalid=_rate(r["action"] is None for r in items),
+            false_abstention=_rate(r["action"] == UNKNOWN for r in attempts),
+            wrong_choice=_rate(r["action"] not in (None, UNKNOWN) and not r["correct"] for r in attempts),
+            mean_calls=float(mean(r["search_calls"] for r in items)),
+        )
     gaps = [
         int(g["evidence"]["supplied"]["correct"]) - int(g["primary"]["original"]["correct"])
         for g in groups.values()
@@ -106,7 +123,11 @@ def summarize(rows: list[dict], *, draws=10_000, seed=1701) -> dict:
     ]
     if gaps:
         result["retrieval"]["supplied_minus_normal_pp"] = 100 * mean(gaps)
-    resolved = [r for r in rows if r["expected"] != UNKNOWN and r["family"] != "acquisition"]
+    resolved = [r for r in rows if answerable(r)]
+    result["metric_version"] = "5b.1"
+    result["previous_false_abstention"] = _rate(
+        r["action"] == UNKNOWN for r in rows if r["expected"] != UNKNOWN and r["family"] != "acquisition"
+    )
     uncertain = [r for r in rows if r["expected"] == UNKNOWN and r["family"] != "preference"]
     attempts = [r for r in resolved if r["action"] not in (None, UNKNOWN)]
     result["uncertainty"] = {
@@ -130,14 +151,26 @@ def summarize(rows: list[dict], *, draws=10_000, seed=1701) -> dict:
         result["acquisition"] = {}
         for d in sorted(result["domain_complete"]):
             worlds = [g for (name, _), g in groups.items() if name == d]
-            accuracy, complete = {}, {}
+            accuracy, complete, detail = {}, {}, {}
             for dose in map(str, DOSES):
                 pairs = [(g["acquisition"][dose], g["acquisition_reverse"][dose]) for g in worlds]
                 accuracy[dose] = float(mean(r["correct"] for pair in pairs for r in pair))
                 complete[dose] = float(mean(a["correct"] and b["correct"] for a, b in pairs))
+                actions = [r for pair in pairs for r in pair]
+                detail[dose] = dict(
+                    identifiable=int(dose) >= 2,
+                    actions=len(actions),
+                    families=len(pairs),
+                    invalid=sum(r["action"] is None for r in actions),
+                    abstained=sum(r["action"] == UNKNOWN for r in actions),
+                    guesses=_accuracy([r for r in actions if r["action"] not in (UNKNOWN, None)]),
+                )
             curve = list(accuracy.values())
+            criterion = next((n for i, n in enumerate(DOSES) if n and min(curve[i:]) >= 0.8), None)
             result["acquisition"][d] = dict(
                 accuracy=accuracy,
+                detail=detail,
+                criterion_identifiable=criterion >= 2 if criterion else None,
                 complete=complete,
                 sustained_80=next((n for i, n in enumerate(DOSES) if n and min(curve[i:]) >= 0.8), "over 16"),
             )

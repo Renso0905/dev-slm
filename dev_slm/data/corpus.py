@@ -10,12 +10,12 @@ import numpy as np
 
 from dev_slm.data.development_sources import TOKENIZER, sha
 from dev_slm.data.development_stream import Observation
-from dev_slm.data.workshop import render
+from dev_slm.data.events import scene
 from dev_slm.data.worlds import Book
 from dev_slm.memory.library import Scope, tokenizer_id
-from dev_slm.train.development import Pilot
+from dev_slm.train.development import Pilot, digest
 
-SCHEMA = "unified-corpus-v2"
+SCHEMA = "unified-corpus-v3"
 
 
 def verify_files(root, release):
@@ -42,6 +42,19 @@ def verify_files(root, release):
         path = (root / name).resolve()
         if not path.is_relative_to(root) or not path.is_file() or sha(path) != expected:
             raise ValueError(f"Changed corpus file: {name}")
+    from dev_slm.eval.generalization import protocol
+
+    plan = root / "audit/confirmation-final.json"
+    code = {p.as_posix(): sha(p) for p in Path("dev_slm").rglob("*.py")}
+    if (
+        release["files"].get("audit/confirmation-final.json") != sha(plan)
+        or release["implementation"] != code
+        or release["protocol"] != sha(plan)
+        or protocol() != json.loads(plan.read_bytes())
+        or release["criteria"] != sha("configs/phase5b.json")
+        or release["config_file"] != sha("configs/unified_2m_pilot.json")
+    ):
+        raise ValueError("Controller, protocol or threshold drift")
     if sha(Path(__file__).with_name("workshop.py")) != release["generator"]:
         raise ValueError("Workshop revision mismatch")
 
@@ -151,10 +164,29 @@ class PackedCorpus:
         self.conversations = {}
         self.worlds = {}
         for n in range(6):
-            for d in lines(root / f"worlds/{n}.jsonl"):
-                if d["split"] == "validation":
-                    continue
+            tokens = np.memmap(root / f"worlds/{n}.bin", mode="r", dtype="<u2")
+            offset = 0
+            for d, book in zip(lines(root / f"worlds/{n}.jsonl"), lines(root / f"books/{n}.jsonl"), strict=True):
                 w = d["window"]
+                ids = tokens[offset : offset + d["n"]].tolist()
+                if (
+                    d["offset"] != offset
+                    or len(ids) != d["n"]
+                    or d["split"] != book["split"]
+                    or d["family"] != book["scope"]["world"]
+                    or w["id"] != book["id"]
+                    or hashlib.sha256(d["text"].encode()).hexdigest() != d["sha256"]
+                    or digest([w, d["text"], ids, dict(scope=book["scope"], records=book["records"])])
+                    != d["fingerprint"]
+                ):
+                    raise ValueError("Changed text, IDs, metadata or records")
+                offset += d["n"]
+                if d["split"] == "validation":
+                    if w["id"] in self.slots or book["scope"]["split"] == "train" or not book["records"]:
+                        raise ValueError("Invalid book reservation")
+                    continue
+                if d["split"] != "train" or book["scope"]["split"] != "train" or w != self.slots[w["id"]]:
+                    raise ValueError("Unknown slot metadata")
                 num = w["id"]
                 if (
                     num in self.worlds
@@ -163,9 +195,11 @@ class PackedCorpus:
                     or num in self.replay
                 ):
                     raise ValueError("World address mismatch")
-                self.worlds[num] = d["sha256"]
+                self.worlds[num] = d["fingerprint"]
                 if w["source"] == "dialogue":
                     self.conversations[num] = w["conversation"]
+            if offset != len(tokens):
+                raise ValueError("Trailing tokens")
         if (
             len(self.worlds) != 64459
             or len(self.replay) != 1953
@@ -187,14 +221,15 @@ class PackedCorpus:
         ):
             raise ValueError("Sampler or tokenizer drift")
         if number in self.worlds:
-            request = window
+            request = dict(window, prefix=window["layout"] == "prefix_lm")
             if number in self.conversations:
-                request = dict(window, conversation=self.conversations[number])
-            text, ids, book = render(request, tok)
-            if all(slot[k] == window[k] for k in ("skill", "practice", "difficulty", "bucket")):
-                if hashlib.sha256(text.encode()).hexdigest() != self.worlds[number]:
-                    raise ValueError("Non-reproducible lesson")
-            parts = (ids,)
+                request["conversation"] = self.conversations[number]
+            if set(request) != set(slot):
+                raise ValueError("Unknown request field")
+            a = scene(request, tok)
+            if request == slot and a.fingerprint(request) != self.worlds[number]:
+                raise ValueError("Non-reproducible lesson")
+            return a.public(request)
         else:
             book = Book(Scope(f"local-{number}", "train"), ())
             if number in self.replay:

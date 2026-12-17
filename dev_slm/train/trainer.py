@@ -1139,6 +1139,8 @@ def development_loss(model, prepared, loops):
     if not torch.isfinite(loss):
         raise FloatingPointError("Nonfinite developmental loss")
     metrics.update(health)
+    if "sequence_loss" not in metrics:
+        metrics["sequence_loss"] = metrics["vocab_ntp"]
     if "sequence_loss" in metrics:
         main = loss.item() - .02 * metrics.get("jepa_loss", 0.) - .1 * metrics.get("infonce_loss", 0.)
         if "deep_sup_loss" in metrics:
@@ -1149,22 +1151,26 @@ def development_loss(model, prepared, loops):
     if prepared.segments:
         count = int((b.ntp_labels != -100).sum())
         combined = count * loss
+        sequence = count * metrics["sequence_loss"]
         for part in prepared.segments:
             tensors = [torch.from_numpy(a).to(device) for a in (part.input_ids, part.ntp_labels, part.mtp_labels)]
             with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
-                term, _ = model.compute_loss(
+                term, segment_metrics = model.compute_loss(
                     *tensors, num_loops=loops, checkpoint_loops=True, chunk_tokens=4096,
                     mtp_weight=.2, deep_supervision=loops >= 4, deep_sup_weight=.3,
                     mem_batch=None, prefix_len=None, jepa_weight=0., infonce_weight=0.,
                 )
             n = int((part.ntp_labels != -100).sum())
+            sequence += n * segment_metrics["vocab_ntp"]
             combined = combined + n * term
             count += n
         if count != prepared.stats["scored"][0] or not torch.isfinite(combined):
             raise ValueError("Segment loss or accounting drift")
         loss = combined / count
         metrics["loss"] = loss.item()
+        metrics["sequence_loss"] = sequence / count
         metrics["ntp_valid_tokens"] = float(count)
+    metrics["sequence_loss_n"] = prepared.stats["scored"][0]
     elapsed = perf_counter() - started + prepared.stats["cpu_seconds"]
     return loss, dict(metrics, **prepared.stats, seconds=elapsed, positions_s=b.input_ids.size/elapsed,
                       targets_s=prepared.stats["scored"][0]/elapsed)

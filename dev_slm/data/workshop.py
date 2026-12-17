@@ -1,13 +1,8 @@
 """Reproducible Phase 5 workshops. No scoring arrays, proof paths or external prompts."""
 
-import random
-from dataclasses import replace
+from dev_slm.train.development import seed
 
-from dev_slm.data.worlds import Book, WorldGenerator, check_text
-from dev_slm.memory.library import Record, Scope
-from dev_slm.train.development import POOL, SOURCES, seed
-
-VERSION = "workshop-1"
+VERSION = "workshop-2"
 ITEMS = (
     "ribbon spindle pebble pouch mitten buckle paddle basket handle button "
     "sleeve coaster cushion parcel brush cord ruler magnet"
@@ -191,136 +186,7 @@ def _reserve(r, skill, noun):
 
 
 def render(w, tok, *, validation=False):
-    skill = w["skill"]
-    if skill is None and w["source"] == "dialogue":
-        skill = -1 - w.get("conversation", w["cursor"]) % 3
-    elif skill not in POOL[SOURCES.index(w["source"])]:
-        raise ValueError("Incompatible workshop")
-    key, partner = address(w, validation)
-    r = random.Random(key)
-    domain = key % 4
-    gen = WorldGenerator(key, "train")
-    world = gen.world(domain, 0)
-    if partner:
-        world = world.change("binding" if key % 2 or skill not in (7, 8) else "goal")
-    d = world.domain
-    noun = d.noun
-    scope = Scope(
-        f"{VERSION}-{'reserve' if validation else 'practice'}-{w['id']}-{key}", "train", edition=1 + int(partner)
-    )
-    a, b = world.names
-    records = ()
-    mode = int(w["retrieval"]) % 13
-    intro = r.choice(
-        [f"Our {noun} workshop began at dawn.", f"We met to work on the {noun}.", f"I kept a log for the {noun} team."]
-    )
-    if validation:
-        intro = f"Field notes from the {noun} station."
-    goal = world.goal
-    mark = world.classes[world.binding]
-    if skill in (1, 4, 7, 8, 9, 12):
-        records = world.book().records
-        if skill == 1:
-            records = tuple(t for t in records if t.collection == "episodic")
-        if skill == 9:
-            alias = gen.names(domain, 3, 1, 6)[0]
-            records += (Record("scene", "alias", "episodic", f"{alias} is another name for {a}.", "log"),)
-    if skill == 2:
-        records = (Record("scene", "tag", "episodic", f"The {noun} is called {a}.", "log"),)
-    if skill == 12:
-        steps = 1 + key % 5
-        records = (Record("guide", "rule", "procedural", f"For this {noun}, {a} means move {steps} steps.", "guide"),)
-    if records and mode == 1:
-        rec = records[0]
-        records = (
-            replace(rec, text=f"The {noun} entry was pending."),
-            replace(rec, version=rec.version + 1),
-            *records[1:],
-        )
-    missing = bool(records) and mode in (3, 4)
-    if missing:
-        records = (
-            () if mode == 3 else (Record("other", "note", "episodic", f"The {noun} log has a blue cover.", "log"),)
-        )
-    if records and not missing and (mode == 2 or w["difficulty"]):
-        records += tuple(
-            Record("other", str(i), "episodic", f"Page {i + 1} lists a spare {noun} part.", "index")
-            for i in range(min(w["difficulty"] + 1, 4))
-        )
-    book = Book(scope, records)
-    if not w["memory"]:
-        intro += " " + " ".join(
-            x.text
-            for x in records
-            if not any(y.key == x.key and y.namespace == x.namespace and y.version > x.version for y in records)
-        )
-    if not validation and skill in (1, 4, 9, 2, 12) and not missing and w["memory"]:
-        while len(tok.encode(intro)) < 107:
-            intro += " " + _line(r, 1, noun, False)
-        intro += f" Now we needed the {noun} log. I looked for {a} among the {noun} entries and read the record again."
-    if w.get("practice") is not None:
-        intro += " " + _line(r, 0 if w["practice"] in (7, 8) else w["practice"], noun, validation)
-    if missing:
-        intro += f" I needed the {noun} entry for {a}. The page was missing. I asked for another copy."
-    elif skill in (1, 4, 9):
-        intro += f" I checked the {noun} tag for {alias if skill == 9 else a}. The mark I saw was {mark}."
-    elif skill == 2:
-        intro += f' I called the {noun} by name. "{a}!"'
-    elif skill == 12:
-        intro += f" I tried {a} once at the {noun} and moved {steps} steps."
-    elif skill in (7, 8) and not missing:
-        intro += f" We wanted the {noun} to {d.goals[goal]}."
-    if w.get("bucket") == "transfer":
-        intro += f" We sent the {noun} notes to another group across the river."
-    if validation:
-        intro = f"Notes from a second visit to the {noun} station."
-        book = Book(scope, ())
-    parts = [" ".join(intro.split())]
-    r = random.Random(seed(key, w["id"], skill, "events"))
-    for turn in range(32):
-        if validation:
-            line = _reserve(r, skill, noun)
-        elif skill not in (7, 8):
-            line = _line(r, skill, noun, validation)
-        else:
-            who = r.choice(PEOPLE)
-            signal, paired, opposite = r.sample(COLORS, 3)
-            left, right = r.sample(ITEMS, 2)
-            loc = r.choice(PLACES)
-            if missing or turn % 2:
-                line = (
-                    f"At the {loc}, {who} paired {paired} with {signal}. {opposite.capitalize()} meant the reverse "
-                    "on a two-way switch. "
-                    f"With {signal} showing, the {left} earned a point and the {right} lost one."
-                )
-                if turn % 3 == 0:
-                    line += f" After the reset, the {left} lost a point at {signal} and the {right} earned one."
-            else:
-                i = r.randrange(2)
-                name = world.names[i]
-                target = goal if turn % 4 == 0 else 1 - goal
-                success = i ^ world.binding ^ world.property_map ^ world.rule == target
-                result, flip = ("lit up", "stayed dark") if success else ("stayed dark", "lit up")
-                line = (
-                    f"By the {loc}, {who} tried tag {name} to make the {noun} {d.goals[target]}. The indicator "
-                    f"{result}. "
-                    f"Keeping {name}, {who} changed the goal to {d.goals[1 - target]}. The indicator {flip}."
-                )
+    from dev_slm.data.events import scene
 
-        parts.append(line)
-    # Pack only whole observations from this world. Separators are tokenizer newlines.
-    all_ids = []
-    visible = []
-    for part in parts:
-        row = tok.encode(part)
-        if len(row) + len(all_ids) + bool(all_ids) > 1020:
-            break
-        if all_ids:
-            all_ids.append(272)
-        all_ids.extend(row)
-        visible.append(part)
-    text = "\n".join(visible)
-    check_text(text)
-    if len(all_ids) < 850:
-        raise ValueError("Underfilled workshop")
-    return text, tuple(all_ids), book
+    lesson = scene(w, tok, validation=validation)
+    return lesson.text, lesson.ids, lesson.book

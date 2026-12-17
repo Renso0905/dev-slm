@@ -86,9 +86,11 @@ def random_states():
     )
 
 
-def save(root, state, runtime, manifest, revision, counters):
+def save(root, state, runtime, manifest, revision, counters, *, authorized_stop=False):
     u = state["update"]
-    if u not in SAVES:
+    if counters.get("update", u) != u:
+        raise ValueError("Stale counters")
+    if u not in SAVES and not authorized_stop:
         raise ValueError("Not a recovery boundary")
     model, optim, ema, _ = runtime
     cursor = restore(state)
@@ -128,14 +130,19 @@ def save(root, state, runtime, manifest, revision, counters):
 
 def resume(root, runtime, manifest, revision):
     pointer = json.loads((root / "latest.json").read_text())
+    if len(pointer["sha256"]) != 64 or set(pointer["sha256"]) - set("0123456789abcdef"):
+        raise ValueError("Invalid checkpoint address")
     path = root / (pointer["sha256"] + ".pt")
+    if path.resolve().parent != root.resolve():
+        raise ValueError("Foreign checkpoint")
     if sha(path) != pointer["sha256"]:
         raise ValueError("Corrupt recovery object")
     # Trusted local checkpoints only. Python and NumPy generator states require pickle.
     data = torch.load(path, map_location="cpu", weights_only=False)
     state = restore(data["cursor"])
     if (
-        manifest != data["manifest"]
+        data["counters"].get("update", state["update"]) != state["update"]
+        or manifest != data["manifest"]
         or revision != data["revision"]
         or state["update"] != pointer["update"]
         or data["next_update"] != state["update"] + 1
@@ -158,6 +165,7 @@ def resume(root, runtime, manifest, revision):
     from dev_slm.train.telemetry import rewind
 
     rewind(root, state["update"])
+    atomic(root / "controller.json", state)
     return state, data["counters"]
 
 
@@ -278,7 +286,10 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
         start = perf_counter()
         documents.last = dict(counters.get("spacing", {}))
         new, plan, batches = prepared_update(state, tok, documents, size)
-        if any(b.stats["fixture"] or b.stats["duplicates"] for b in batches):
+        if any(
+            b.stats["fixture"] or b.stats["duplicates"] or b.stats.get("dependent", 0) != b.stats.get("supported", 0)
+            for b in batches
+        ):
             raise ValueError("Unapproved batch")
         u = new["update"]
         step = u - 1
@@ -308,10 +319,36 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
         }
         scores = [sum(m["scored"][j] for m in metrics) for j in range(4)]
         counts["scored"] = [a + b for a, b in zip(counters.get("scored", [0] * 4), scores)]
+        for key in (
+            "compute_positions",
+            "positives",
+            "dependent",
+            "supported",
+            "repeats",
+            "name_actions",
+            "events_mixed",
+            "events_book",
+            "events_irrelevant",
+            "events_local",
+            "events_missing",
+        ):
+            totals[key] = sum(m.get(key, 0) for m in metrics)
+            counts[key] = counters.get(key, 0) + totals[key]
+        counts["by_source"] = {
+            key: counters.get("by_source", {}).get(key, 0) + sum(m["by_source"].get(key, 0) for m in metrics)
+            for key in SOURCES
+        }
+        counts["by_channel"] = {k: v for k, v in counts.items() if k.startswith("events_")}
+        counts["clipped"] = counters.get("clipped", 0) + int(norm.item() > Pilot().clip)
         details = {}
         if plan["metrics"] or plan["save"]:
             details = dict(
                 **totals,
+                clipped=[counts["clipped"], u],
+                accumulated_compute=counts["compute_positions"],
+                actual_practice=new["delivered"].get("prerequisite", 0),
+                **{"targets_" + k: v for k, v in counts["by_source"].items()},
+                **{"positions_" + k: v * 1024 for k, v in zip(SOURCES, new["used"], strict=True)},
                 **dict(zip(("ntp_targets", "mtp2_targets", "mtp3_targets", "mtp4_targets"), counts["scored"])),
                 **dict(zip(SOURCES, new["used"])),
                 lr=Pilot().lr * mult,
@@ -329,6 +366,7 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
                     (name, name)
                     for name in (
                         "loss",
+                        "sequence_loss",
                         "mtp",
                         "branch_residual",
                         "working_gate",
@@ -344,7 +382,10 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
             ):
                 values = [m[field] for m in metrics if field in m]
                 if values:
-                    details[key] = sum(values) / len(values)
+                    denominators = [m.get(field + "_n", 1) for m in metrics if field in m]
+                    details[key] = sum(x * n for x, n in zip(values, denominators, strict=True)) / sum(denominators)
+                    if field in ("router_span", "router_token"):
+                        details["eligible_" + field[7:]] = sum(denominators)
             if next(model.parameters()).is_cuda:
                 details["gpu_mib"] = torch.cuda.max_memory_allocated() / 2**20
         if u in REVIEWS:

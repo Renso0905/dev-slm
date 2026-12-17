@@ -35,10 +35,15 @@ GROUPS = {
     "Data and recovery": "ntp_targets mtp2_targets mtp3_targets mtp4_targets "
     "duplicates rejected padding physical valid unique_sources latest_checkpoint replay_verified "
     "filter_pass drift",
+    "Phase 5B": "compute_positions clipped positives dependent supported actual_practice repeats "
+    "accumulated_compute eligible_token eligible_span " + " ".join("targets_" + s for s in SOURCES),
+    "Observation counts": "events_mixed events_book events_irrelevant events_local events_missing name_actions",
+    "Charged positions": " ".join("positions_" + s for s in SOURCES),
     "Window counts": " ".join(SOURCES),
 }
 KEYS = set(" ".join(GROUPS.values()).split())
 REASONS = {
+    "maintenance",
     "advance_one_level",
     "prerequisite_practice",
     "below_threshold",
@@ -89,6 +94,8 @@ def commit(root, s, mode, metrics):
 
 def rewind(root, u):
     path = root / "events.jsonl"
+    if u and not path.exists():
+        raise ValueError("Missing committed telemetry")
     if path.exists():
         rows = path.read_bytes().splitlines(keepends=True)[:u]
         if len(rows) != u or any(json.loads(v)["update"] != j for j, v in enumerate(rows, 1)):
@@ -106,7 +113,7 @@ def fixture(root):
         for i in selected(u):
             n = 20 if i == 6 else 64
             wins = min(n, 45 + (u // 100) * 3 + i % 3)
-            if i == 1:
+            if i in (0, 1):
                 wins = 52 if u <= 200 else 56
             results[SKILLS[i]] = dict(
                 families=n,
@@ -394,8 +401,11 @@ class BranchMetrics:
         allowed = torch.stack((torch.ones_like(token), token, span), -1).repeat_interleave(128, 1)
         scores = logits.masked_fill(~allowed.to(logits.device), -torch.inf).softmax(-1)
         mask = torch.from_numpy(self.prepared.batch.ntp_labels != -100).to(logits.device)
-        mass = scores[mask].mean(0).tolist()
-        self.values.update(dict(zip(("router_generate", "router_token", "router_span"), mass)))
+        for i, key in enumerate(("router_generate", "router_token", "router_span")):
+            eligible = mask & allowed[..., i].to(mask.device)
+            self.values[key + "_n"] = int(eligible.sum())
+            if eligible.any():
+                self.values[key] = float(scores[..., i][eligible].mean())
 
 
 if __name__ == "__main__":

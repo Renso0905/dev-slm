@@ -86,7 +86,9 @@ class Pilot:
 
 def initial():
     skills = [
-        dict(difficulty=0, passes=0, misses=0, history=[], baselines=[], exposures={}, reason="unreviewed")
+        dict(
+            difficulty=0, capped=False, passes=0, misses=0, history=[], baselines=[], exposures={}, reason="unreviewed"
+        )
         for _ in SKILLS
     ]
     return dict(
@@ -102,6 +104,8 @@ def initial():
         reviews=[],
         redistributed={},
         buckets={},
+        delivered={},
+        fallbacks={},
         depths={},
     )
 
@@ -135,6 +139,9 @@ def restore(snapshot):
         or s["used"][-1] * 50 > n
         or len(s["used"]) != 9
         or len(s["skills"]) != 13
+        or any(k["difficulty"] not in (0, 1, 2) or k["capped"] != (k["difficulty"] == 2) for k in s["skills"])
+        or sum(s["delivered"].values()) != sum(s["buckets"].values())
+        or s["delivered"].get("prerequisite", 0) != sum(s["fallbacks"].values())
     ):
         raise ValueError("Schedule drift")
     return s
@@ -219,10 +226,14 @@ def apply_review(s, summary, snapshot):
                 k["misses"] = 0
                 reason = "first_pass"
                 if k["passes"] >= 2:
-                    if base["families"] >= 64:
-                        k["baselines"].append(dict(difficulty=d, review=t["review_id"], score=base))
-                        k.update(difficulty=d + 1, passes=0)
-                        reason = "advance_one_level"
+                    if not all(s["skills"][j]["difficulty"] for j in DEPS[i]):
+                        k["passes"] = 0
+                        reason = "prerequisite_practice"
+                    elif base["families"] >= 64:
+                        if not any(b["difficulty"] == d for b in k["baselines"]):
+                            k["baselines"].append(dict(difficulty=d, review=t["review_id"], score=base))
+                        k.update(difficulty=min(2, d + 1), passes=0, capped=d >= 1)
+                        reason = "maintenance" if d == 2 else "advance_one_level"
                     else:
                         reason = "baseline_required"
             else:
@@ -306,6 +317,16 @@ def plan_update(s, budget=32):
         allowed = [i for i, q in enumerate(weights) if s["used"][i] < q and (i != 8 or (s["used"][i] + 1) * 50 <= n)]
         i = max(allowed, key=due.__getitem__)
         skill, difficulty, bucket, practice = lesson(s, i, rng)
+        requested = skill
+        fallback = None
+        if practice is not None:
+            fallback = "two_misses" if s["skills"][skill]["misses"] >= 2 else "empty_bucket"
+            if fallback == "two_misses" and practice in POOL[i]:
+                skill = practice
+            increment(s["fallbacks"], fallback)
+        delivered = "prerequisite" if fallback else bucket
+        if skill is not None:
+            increment(s["delivered"], delivered)
         layout = "prefix_lm" if j // 8 == prefix else "causal_ntp"
         windows.append(
             dict(
@@ -320,6 +341,9 @@ def plan_update(s, budget=32):
                 difficulty=difficulty,
                 bucket=bucket,
                 practice=practice,
+                requested=requested,
+                delivered=delivered,
+                fallback=fallback,
                 register_at=96,
                 masks="prefix96-reg4-eos" if layout == "prefix_lm" else "causal-reg4-eos",
             )
@@ -383,6 +407,8 @@ def simulate(out=None):
         windows=sum(s["used"]),
         positions=plan["positions"],
         buckets=s["buckets"],
+        delivered=s["delivered"],
+        fallbacks=s["fallbacks"],
         redistributed=s["redistributed"],
         depths=s["depths"],
         milestones=edges,
