@@ -2,8 +2,8 @@
 
 **Proposed research protocol v1.0 | 17 December 2026 | Issue #38 | Model revision 1e3a201**
 
-See the [Phase 5B decision record](PHASE5B.md) for the current candidate, revised mastery doses,
-per-level checks and outstanding independent review. Training remains unauthorized.
+See [Phase 5C](PHASE5C.md) for the current review candidate and its protected practice schedule.
+[Phase 5B](PHASE5B.md) defines the revised acquisition and retention rules. Training remains unauthorized.
 
 ## 01. What the pilot must demonstrate
 

@@ -1,5 +1,6 @@
 # Unified 2M development and readiness
 
+The [Phase 5C record](PHASE5C.md) covers the v4 corpus and its live and frozen checks.
 The [Phase 5B record](PHASE5B.md) covers the v3 candidate and the separate bounded pilot interface.
 Only inspection and frozen checks have been exercised against this release.
 

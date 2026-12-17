@@ -1,5 +1,7 @@
 # Unified 2M • Phase 5B decision record
 
+[Phase 5C](PHASE5C.md) supersedes this candidate for review. These historical counts remain the comparison baseline.
+
 17 December 2026 • Issue #46 • **Ready for independent release review. Hold Phase 6.**
 
 The new examples provide an observable reason to consult a book. In the reference schedule the right records are available at every designated prediction and editing them changes the observation with the local history held fixed. The tests also show that a scripted learner can succeed at the revised acquisition review. Whether the actual 2M model learns the operation, uses the evidence or transfers to new tasks remains unknown. The initial schedule heavily favors direct lookup. Check the harder strata separately before interpreting a gain.
