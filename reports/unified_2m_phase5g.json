@@ -1,0 +1,4528 @@
+{
+  "schema": "phase5g-evidence-v1",
+  "pins": {
+    "manifest": "27875d145cc1ac72949bc9306d6f2627246a95ab19e2acb9b8003df493468986",
+    "protocol": "53f9788332a1fe769a54ec39d8205cc98e93a7d71824e1897c37ccc57752644a",
+    "criteria": "e8df66677b5973761ad1fffe2a7efcf9b80b0f1665f19faf674bc8b4c99f31d7",
+    "refinement": "e165b3eb924f18e658bebc0675d30208ca83cb1a6ad1b987c579eb3151a60ca5"
+  },
+  "parent": "e036c31c878f3a9ee4677375f9a581139c31bb3b5a8630ab4d47565752d04049",
+  "implementation": "a6919c04171af60105c3c45ffb65476299effa96",
+  "sources_unchanged": 28,
+  "reports": {
+    "accounting.json": "d882470c05ec4390e4f02f300cba4ed4fd79c0a0606a3fb3208be55a7a69d754",
+    "ambiguity.json": "4403b9a4bae1b5a265b79a89a4f7e234f250f811c3e4850f4e8e2bf1aa3fb66d",
+    "battery.json": "bfc7548416ed081356246e435fb565ee798428f2530526339d5c96648ea1eea0",
+    "controls.json": "127eb023a7b77b7718e18b9942e5cd1a924770a6ad441d2a1484e46af7050912",
+    "drift.json": "c80ed2affe59d7fd63a7ab8b1ef94d79a294e992df1fb42a57ce3ec35e58634a",
+    "frozen.json": "33174007c1a64638ce095d375b864a428514937ee36cd493e07be13ad4830fb5",
+    "identity.json": "7a724f13ec74a2c45a4737a822f55b7b24533dbb051f23b8c7d884442767d93a",
+    "lessons.json": "3df1055a6f2ff35bd5bf5249f2eec33577058e8676194e26950d6d7456651783",
+    "live.json": "347a07f793613d73fd11a76aa2165cec12e4e2cc718c7897338801e6a623985b",
+    "matrix.json": "c7caf7c2f16ac2bfb9381cfec4ff5ce6dd78c9d0be6a5edf18b5a2b0bc8db69c",
+    "optimizer.json": "11321477d37116c610b5771969e4ec3ca01e773eb84132e9acc3b715ff74468f",
+    "pins.json": "3d9125bd92e995ce00ce1c1ff46ca83b8dafd683f75fb72127a6400fab05d58b",
+    "promotions.json": "415d5c6da3a4366ab36d3cfd34878505b49d926ca8a9f84af4081bcfeecdcd42",
+    "recovery.json": "a1ec84d80692a879f10f0524b61f9b8c4194d5b1477b5c4a5c679281ac23638c",
+    "replay_scan.json": "45c7d42a191b09319ca7c99ed67fc879769b2528c5bdaafe05a3c22056b6a0ad",
+    "retokenized.json": "36f8230b96922b40bf50de95b8da59ef6e047a70fe49364b44e95d570eabae41",
+    "schedule.json": "ec591051d3ecae8fbdb33e38f396efcbcd546d9ea4161e9ce1082927bb74c7eb",
+    "scorecard.json": "bc15799571d89f8d5f3fc99f280ac73763db15355bf2d059cfd42579ac511652",
+    "smoke_gpu.json": "8bc69c4947509f69a3c36b9fa272e91ea8f7ce7a167c063b435c115e4755188d",
+    "source-simple.json": "ef4ad51fc57b59a90f6cf449c7601a914b39b60b5e40f68f9e3e1b5669db184b",
+    "source-soda.json": "36ab42e5c2a207865cf4b86fa28fd34bacb1ce945e2b137cb91dbf05ef3433a2",
+    "source-task.json": "ec34d5ac016466940c67ed5b31e1f3086c5a1f476309460566ddf9b3623b43f2",
+    "source-tiny.json": "b31b629e46f0710d4cae9dd505b8e5c86a8a8f6ef935a7f243c2ab52c15adacd",
+    "source-wiki.json": "a49bbe0a5d8d740c00da37cad6640dfef29ed03562e0ecc1858ba81d88dff993",
+    "split.json": "276caaff819ab1a02a60071654b28808b63f1769b0d0cc6bc9195a465083439a",
+    "stalled_render.json": "ac9b8c573aaeae395d1e1c41cbc349fbeb2db8f14e5aa6282091a54ac583de22",
+    "tab0.json": "9e1ca3c848cd5acd7e59b55dc1fc0de1cd1120031e4da06d094b423da3aa0203",
+    "tab1.json": "40a02e45b4ba8bf6d9b1f4abd514a3bb5fd581b0cd4a711d487c1879711bdcf0",
+    "tab2.json": "ca9a5f8d4033a554605dde01ad9ea6241f9cee84080208c2cd5667e8a011725c",
+    "tab3.json": "716a88600c218fffbf7c7a52ff2f658d205b5c5d1ff3a5719a3fb536fb714857",
+    "tab4.json": "bb3f6617b8182265c34e191bbabce67e370c3c090c512ebc41a238374ff66e64",
+    "teaching.json": "f4205ece1ad84c5323331f5558d3d9e826d26d14e47cadb394883e4f7de4527b",
+    "verified.json": "cf3ef1c1f78eb0b7b4ca8e895f1099b19d1b497b4712c6be4588f74e4594bff9",
+    "feedback/alternating.json": "7485c68b53b24f7469326d7c53abbbe6c3c2fe372ccd318755e42f4078867f78",
+    "feedback/miss.json": "5d6828b821f9402497a92244d06e1df309f5b93da0211ac8aac186d19aad9022",
+    "feedback/none.json": "7485c68b53b24f7469326d7c53abbbe6c3c2fe372ccd318755e42f4078867f78",
+    "feedback/pass.json": "e756e4c89da3f44b015a7caeb7b0647f3193442ce9f3d83a86e812cc67b450fd",
+    "feedback/provisional.json": "7485c68b53b24f7469326d7c53abbbe6c3c2fe372ccd318755e42f4078867f78",
+    "feedback/regression.json": "3cf7889ca05e01cd2269435fea7327500d12d4bc57923ebcc38c0a3bc67800ca",
+    "feedback/stalled.json": "711423d29ebb10f9fd532d7ceea4ee9dd1aaff442b5348b0966573c8f8b5a5ad",
+    "plan/controller.json": "b2a6a2449e63cd45539d80f44473259022bdc3296701ee21f6ba6c42e404a64a",
+    "plan/plan.json": "778f370d42e3ffc52d7f1c7bddc06346f69adcbfbe75fe382d2449e67ada55c9",
+    "readiness/controller.json": "a8dbf937c651a1f8cdcb03bfe9c56d3f33591b6d11cb330eabb1272c0af4de39",
+    "readiness/frozen.json": "930da20b2d686e3f49ebc42126356063129c7ec11472e1d724e3e8ef400044d0",
+    "readiness/plan.json": "778f370d42e3ffc52d7f1c7bddc06346f69adcbfbe75fe382d2449e67ada55c9",
+    "readiness/readiness.json": "643598b3b54832fdfdf359f05ff9726891cb94cde7fc5e15a9c6cc237b3b84b3",
+    "readiness/run_manifest.json": "9a680b894aab429547b5125189ae6f32de5e837c2e4411dd799d0a59d3aaab98"
+  },
+  "verdict": {
+    "software": "pass",
+    "real_data": "blocked",
+    "hardware": "pass",
+    "optimizer": "unverified",
+    "authorization": "blocked"
+  },
+  "updates": 0,
+  "contrast": {
+    "4": {
+      "eligible": 578,
+      "total": 24416,
+      "by_phase": [
+        8,
+        32,
+        122,
+        189,
+        227
+      ],
+      "positives": 578,
+      "samples": 10,
+      "mean_delta": 0.12859249114990234,
+      "mean_share": 0.0053534526504032945
+    },
+    "8": {
+      "eligible": 737,
+      "total": 12208,
+      "by_phase": [
+        19,
+        55,
+        164,
+        232,
+        267
+      ],
+      "positives": 737,
+      "samples": 10,
+      "mean_delta": 0.1479267120361328,
+      "mean_share": 0.006073591034309525
+    }
+  },
+  "exposure": {
+    "scheduled": 65777,
+    "windows": 64459,
+    "events": 84948,
+    "enabled": 34418,
+    "book": 34418,
+    "scored": 64459,
+    "attempted": 34418,
+    "nonempty": 34230,
+    "sufficient": 18260,
+    "dependent": 18260,
+    "revision": 2291,
+    "missing": 1453,
+    "label_redraws": 35,
+    "action_form_7": 885,
+    "guided_chain": 11566,
+    "dependent_events": 27270,
+    "supported_events": 27270,
+    "cue_in_query": 33513,
+    "cue_at_required": 18260,
+    "all_remaps": 14462,
+    "all_later": 17465,
+    "all_prior_correct": 8778,
+    "all_repeats": 3003,
+    "last_correct": 10209,
+    "switch_wrong_flip": 12620,
+    "red": 7204,
+    "actions": 14462,
+    "switch": 12620,
+    "mtp2_supported": 18260,
+    "mtp3_supported": 18260,
+    "mtp4_supported": 18260,
+    "action_form_0": 2807,
+    "matched": 18260,
+    "common_start": 1514,
+    "discriminating_supported": 18260,
+    "first_difference_chunk_2": 4958,
+    "tab_edits": 14888,
+    "links_1": 1122,
+    "remaps": 7444,
+    "challenge_correct": 7444,
+    "challenge_total": 14888,
+    "challenge_complete": 0,
+    "previous_rule_correct": 3717,
+    "later": 7444,
+    "repeats": 1566,
+    "remap_flips": 7444,
+    "action_form_1": 2710,
+    "allocated_actions": 7912,
+    "memory_actions": 7444,
+    "timely": 7444,
+    "first_difference_chunk_1": 9090,
+    "route_1": 2033,
+    "action_form_2": 2711,
+    "route_2": 1691,
+    "guided_route": 3280,
+    "composition": 3438,
+    "action_form_3": 2640,
+    "action_form_5": 921,
+    "route_3": 1565,
+    "name_form_4": 273,
+    "allocated_names": 2803,
+    "names": 2645,
+    "required_names": 2253,
+    "prior": 0,
+    "copied": 2253,
+    "multi": 1845,
+    "length_3": 227,
+    "name_form_0": 853,
+    "length_4": 245,
+    "name_form_7": 270,
+    "first_difference_chunk_4": 1781,
+    "two_operators": 3024,
+    "first_assignment": 3024,
+    "assignment": 3024,
+    "operator_edits": 3024,
+    "same_operator": 785,
+    "guided_convention": 2696,
+    "first_difference_chunk_3": 2289,
+    "manual_edits": 12644,
+    "links_2": 3159,
+    "action_form_4": 944,
+    "bridge_edits": 6326,
+    "links_3": 3163,
+    "action_form_6": 844,
+    "name_form_2": 847,
+    "name_form_6": 284,
+    "first_difference_chunk_0": 142,
+    "name_form_3": 852,
+    "length_10": 99,
+    "name_form_1": 849,
+    "length_1": 408,
+    "name_form_5": 271,
+    "length_11": 122,
+    "length_2": 480,
+    "length_7": 110,
+    "length_9": 115,
+    "length_12": 120,
+    "length_5": 97,
+    "length_6": 123,
+    "guided_label": 2581,
+    "length_8": 107,
+    "validation": 1318
+  },
+  "teaching": {
+    "retired": {
+      "distinct": 10,
+      "events": 677
+    },
+    "release": "27875d145cc1ac72949bc9306d6f2627246a95ab19e2acb9b8003df493468986",
+    "lessons": {
+      "symbols/0": {
+        "causal_ntp": 32,
+        "symbol": 64,
+        "prefix_lm": 32
+      },
+      "symbols/1": {
+        "causal_ntp": 32,
+        "symbol": 64,
+        "prefix_lm": 32
+      },
+      "symbols/2": {
+        "causal_ntp": 32,
+        "symbol": 64,
+        "prefix_lm": 32
+      },
+      "discrimination/0": {
+        "causal_ntp": 32,
+        "binding": 64,
+        "prefix_lm": 32
+      },
+      "discrimination/1": {
+        "causal_ntp": 32,
+        "binding": 64,
+        "prefix_lm": 32
+      },
+      "discrimination/2": {
+        "causal_ntp": 32,
+        "binding": 64,
+        "prefix_lm": 32
+      },
+      "naming/0": {
+        "causal_ntp": 32,
+        "binding": 64,
+        "prefix_lm": 32
+      },
+      "naming/1": {
+        "causal_ntp": 32,
+        "binding": 64,
+        "prefix_lm": 32
+      },
+      "naming/2": {
+        "causal_ntp": 32,
+        "alias": 64,
+        "prefix_lm": 32
+      },
+      "observable/0": {
+        "causal_ntp": 32,
+        "measurement": 64,
+        "prefix_lm": 32
+      },
+      "observable/1": {
+        "causal_ntp": 32,
+        "measurement": 64,
+        "prefix_lm": 32
+      },
+      "observable/2": {
+        "causal_ntp": 32,
+        "measurement": 64,
+        "prefix_lm": 32
+      },
+      "arbitrary/0": {
+        "causal_ntp": 32,
+        "binding": 64,
+        "prefix_lm": 32
+      },
+      "arbitrary/1": {
+        "causal_ntp": 32,
+        "binding": 64,
+        "prefix_lm": 32
+      },
+      "arbitrary/2": {
+        "causal_ntp": 32,
+        "binding": 64,
+        "prefix_lm": 32
+      },
+      "inverse/0": {
+        "causal_ntp": 32,
+        "relation": 64,
+        "prefix_lm": 32
+      },
+      "inverse/1": {
+        "causal_ntp": 32,
+        "relation": 64,
+        "prefix_lm": 32
+      },
+      "inverse/2": {
+        "causal_ntp": 32,
+        "relation": 64,
+        "prefix_lm": 32
+      },
+      "composition/0": {
+        "causal_ntp": 32,
+        "binding": 64,
+        "prefix_lm": 32
+      },
+      "composition/1": {
+        "causal_ntp": 32,
+        "binding": 64,
+        "prefix_lm": 32
+      },
+      "composition/2": {
+        "causal_ntp": 32,
+        "binding": 64,
+        "prefix_lm": 32
+      },
+      "function/0": {
+        "tab_changes": 128,
+        "causal_ntp": 32,
+        "manual": 64,
+        "prefix_lm": 32
+      },
+      "function/1": {
+        "tab_changes": 128,
+        "causal_ntp": 32,
+        "manual": 64,
+        "prefix_lm": 32
+      },
+      "function/2": {
+        "tab_changes": 128,
+        "causal_ntp": 32,
+        "manual": 64,
+        "prefix_lm": 32
+      },
+      "context/0": {
+        "tab_changes": 128,
+        "causal_ntp": 32,
+        "manual": 64,
+        "prefix_lm": 32
+      },
+      "context/1": {
+        "tab_changes": 128,
+        "causal_ntp": 32,
+        "manual": 64,
+        "prefix_lm": 32
+      },
+      "context/2": {
+        "tab_changes": 128,
+        "causal_ntp": 32,
+        "manual": 64,
+        "prefix_lm": 32
+      },
+      "network/0": {
+        "causal_ntp": 32,
+        "binding": 64,
+        "prefix_lm": 32
+      },
+      "network/1": {
+        "causal_ntp": 32,
+        "alias": 64,
+        "prefix_lm": 32
+      },
+      "network/2": {
+        "causal_ntp": 32,
+        "alias": 64,
+        "prefix_lm": 32
+      },
+      "analogy/0": {
+        "causal_ntp": 32,
+        "relation": 64,
+        "prefix_lm": 32
+      },
+      "analogy/1": {
+        "causal_ntp": 32,
+        "relation": 64,
+        "prefix_lm": 32
+      },
+      "analogy/2": {
+        "causal_ntp": 32,
+        "relation": 64,
+        "prefix_lm": 32
+      },
+      "perspective/0": {
+        "causal_ntp": 32,
+        "relation": 64,
+        "prefix_lm": 32
+      },
+      "perspective/1": {
+        "causal_ntp": 32,
+        "relation": 64,
+        "prefix_lm": 32
+      },
+      "perspective/2": {
+        "causal_ntp": 32,
+        "relation": 64,
+        "prefix_lm": 32
+      },
+      "acquisition/0": {
+        "causal_ntp": 32,
+        "assignment": 64,
+        "prefix_lm": 32
+      },
+      "acquisition/1": {
+        "causal_ntp": 32,
+        "assignment": 64,
+        "prefix_lm": 32
+      },
+      "acquisition/2": {
+        "causal_ntp": 32,
+        "assignment": 64,
+        "prefix_lm": 32
+      }
+    },
+    "conventions": {
+      "single": 4143,
+      "equality_correct": 1527,
+      "first_recency": 720,
+      "second_recency": 776,
+      "distinct": 2239,
+      "two": 3024,
+      "shortcut": 742,
+      "same": 785,
+      "prefix_lm": 725,
+      "causal_ntp": 2299,
+      "distinct_correct": 742
+    },
+    "aliases": {
+      "prefix_lm": 115,
+      "causal_ntp": 571
+    },
+    "local": {
+      "local": 6779,
+      "local_first": 4575,
+      "local_slot_0": 4575,
+      "local_1": 2413,
+      "local_1_first": 1369,
+      "local_1_slot_0": 1369,
+      "single": 3754,
+      "single_first": 3754,
+      "single_slot_0": 3754,
+      "local_9": 932,
+      "local_9_first": 582,
+      "local_9_slot_0": 582,
+      "local_2": 3434,
+      "local_2_first": 2624,
+      "local_2_slot_0": 2624,
+      "local_slot_2": 498,
+      "local_2_slot_2": 215,
+      "competing": 3025,
+      "competing_first": 821,
+      "competing_slot_2": 498,
+      "local_slot_4": 453,
+      "local_2_slot_4": 198,
+      "competing_slot_4": 453,
+      "local_slot_3": 469,
+      "local_9_slot_3": 66,
+      "competing_slot_3": 469,
+      "local_alias": 854,
+      "local_alias_first": 162,
+      "local_alias_slot_3": 172,
+      "competing_slot_0": 821,
+      "local_2_slot_3": 203,
+      "local_1_slot_2": 199,
+      "local_slot_1": 784,
+      "local_9_slot_1": 136,
+      "competing_slot_1": 784,
+      "local_alias_slot_1": 173,
+      "local_2_slot_1": 194,
+      "local_1_slot_1": 454,
+      "local_1_slot_4": 191,
+      "local_1_slot_3": 200,
+      "local_9_slot_4": 64,
+      "local_alias_slot_4": 166,
+      "local_9_slot_2": 84,
+      "local_alias_slot_2": 181,
+      "local_alias_slot_0": 162
+    },
+    "acquisition": [
+      [
+        305,
+        0,
+        "first_pass"
+      ],
+      [
+        763,
+        0,
+        "prerequisite_practice"
+      ],
+      [
+        1200,
+        0,
+        "prerequisite_practice"
+      ],
+      [
+        1300,
+        0,
+        "prerequisite_practice"
+      ],
+      [
+        1526,
+        0,
+        "prerequisite_practice"
+      ],
+      [
+        2289,
+        0,
+        "prerequisite_practice"
+      ],
+      [
+        2500,
+        1,
+        "advance_one_level"
+      ],
+      [
+        2600,
+        1,
+        "first_pass"
+      ],
+      [
+        2700,
+        2,
+        "advance_one_level"
+      ],
+      [
+        2800,
+        2,
+        "first_pass"
+      ],
+      [
+        2900,
+        2,
+        "maintenance"
+      ],
+      [
+        3000,
+        2,
+        "first_pass"
+      ],
+      [
+        3052,
+        2,
+        "maintenance"
+      ]
+    ],
+    "single_misses": 129
+  },
+  "controls": {
+    "symbols/0": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 95,
+          "trials": 256,
+          "shortcut_correct": 128
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      }
+    },
+    "symbols/1": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 117,
+          "trials": 256,
+          "shortcut_correct": 128
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      }
+    },
+    "symbols/2": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 139,
+          "trials": 256,
+          "shortcut_correct": 128
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      }
+    },
+    "discrimination/0": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 64,
+          "trials": 512,
+          "book": 512,
+          "last_correct": 256,
+          "shortcut_correct": 256
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      }
+    },
+    "discrimination/1": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 72,
+          "trials": 512,
+          "book": 512,
+          "shortcut_correct": 256
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      }
+    },
+    "discrimination/2": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 89,
+          "trials": 768,
+          "shortcut_correct": 384,
+          "book": 512
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 768
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 768
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 768
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 768
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 768
+        }
+      }
+    },
+    "naming/0": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 76,
+          "trials": 512,
+          "last_correct": 108,
+          "shortcut_correct": 276
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      }
+    },
+    "naming/1": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 82,
+          "trials": 1024,
+          "book": 512,
+          "shortcut_correct": 524,
+          "direct_rank_correct": 768,
+          "last_correct": 256
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "direct_rank": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      }
+    },
+    "naming/2": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 108,
+          "trials": 1536,
+          "book": 1024,
+          "alias_rank_correct": 1280,
+          "shortcut_correct": 780,
+          "direct_rank_correct": 1280,
+          "last_correct": 256
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1536
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1536
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1536
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1536
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1536
+        }
+      },
+      "direct_rank": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1536
+        }
+      },
+      "alias_rank": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1536
+        }
+      }
+    },
+    "observable/0": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 73,
+          "trials": 512,
+          "first_correct": 256,
+          "shortcut_correct": 256
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      }
+    },
+    "observable/1": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 85,
+          "trials": 640,
+          "first_correct": 304,
+          "shortcut_correct": 296
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      }
+    },
+    "observable/2": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 108,
+          "trials": 1664,
+          "first_correct": 552,
+          "reduced_correct": 1024,
+          "distance_correct": 1024,
+          "shortcut_correct": 690,
+          "abstain_correct": 384,
+          "ambiguity_pairs": 128
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1664
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1664
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1664
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1664
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1664
+        }
+      },
+      "reduced": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1664
+        }
+      },
+      "distance": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1664
+        }
+      }
+    },
+    "arbitrary/0": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 88,
+          "trials": 512,
+          "shortcut_correct": 256,
+          "first_correct": 256
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      }
+    },
+    "arbitrary/1": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 93,
+          "trials": 640,
+          "first_correct": 320,
+          "shortcut_correct": 320
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      }
+    },
+    "arbitrary/2": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 99,
+          "trials": 640,
+          "shortcut_correct": 324,
+          "first_correct": 324
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      }
+    },
+    "inverse/0": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 59,
+          "trials": 512,
+          "book": 512,
+          "first_correct": 120
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      }
+    },
+    "inverse/1": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 66,
+          "trials": 1024,
+          "book": 1024,
+          "first_correct": 274
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      }
+    },
+    "inverse/2": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 72,
+          "trials": 1536,
+          "book": 1536,
+          "first_correct": 366
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1536
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1536
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1536
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1536
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1536
+        }
+      }
+    },
+    "composition/0": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 69,
+          "trials": 1920,
+          "book": 1280,
+          "reduced_correct": 1408,
+          "abstain_correct": 640,
+          "shortcut_correct": 768,
+          "ambiguity_pairs": 384,
+          "last_correct": 82
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "reduced": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      }
+    },
+    "composition/1": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 76,
+          "trials": 1920,
+          "book": 1280,
+          "reduced_correct": 1408,
+          "abstain_correct": 640,
+          "shortcut_correct": 768,
+          "ambiguity_pairs": 384,
+          "last_correct": 64
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "reduced": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      }
+    },
+    "composition/2": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 100,
+          "trials": 2432,
+          "shortcut_correct": 1024,
+          "abstain_correct": 896,
+          "reduced_correct": 1664,
+          "first_correct": 256,
+          "book": 1280,
+          "last_correct": 50,
+          "ambiguity_pairs": 512
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 2432
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 2432
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 2432
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 2432
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 2432
+        }
+      },
+      "reduced": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 2432
+        }
+      }
+    },
+    "function/0": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 103,
+          "trials": 1792,
+          "book": 1792,
+          "shortcut_correct": 1280,
+          "reduced_correct": 1280,
+          "count_correct": 1536
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1792
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1792
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1792
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1792
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1792
+        }
+      },
+      "reduced": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1792
+        }
+      },
+      "count": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1792
+        }
+      }
+    },
+    "function/1": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 109,
+          "trials": 1920,
+          "book": 1792,
+          "shortcut_correct": 1280,
+          "reduced_correct": 1408,
+          "count_correct": 1664,
+          "abstain_correct": 128,
+          "ambiguity_pairs": 128
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "reduced": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      },
+      "count": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1920
+        }
+      }
+    },
+    "function/2": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 115,
+          "trials": 2432,
+          "book": 2304,
+          "shortcut_correct": 1536,
+          "reduced_correct": 1664,
+          "count_correct": 2176,
+          "abstain_correct": 128,
+          "ambiguity_pairs": 128
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 2432
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 2432
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 2432
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 2432
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 2432
+        }
+      },
+      "reduced": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 2432
+        }
+      },
+      "count": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 2432
+        }
+      }
+    },
+    "context/0": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 66,
+          "trials": 512,
+          "book": 512,
+          "shortcut_correct": 268,
+          "first_correct": 268
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      }
+    },
+    "context/1": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 73,
+          "trials": 640,
+          "book": 640,
+          "shortcut_correct": 322,
+          "first_correct": 322
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 640
+        }
+      }
+    },
+    "context/2": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 79,
+          "trials": 1024,
+          "book": 1024,
+          "shortcut_correct": 512,
+          "first_correct": 512
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      }
+    },
+    "network/0": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 57,
+          "trials": 512,
+          "book": 512,
+          "shortcut_correct": 256
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      }
+    },
+    "network/1": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 87,
+          "trials": 1024,
+          "book": 1024,
+          "reduced_correct": 768,
+          "shortcut_correct": 768,
+          "last_correct": 256
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "reduced": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      }
+    },
+    "network/2": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 113,
+          "trials": 1152,
+          "book": 1152,
+          "reduced_correct": 896,
+          "shortcut_correct": 896,
+          "last_correct": 384
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1152
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1152
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1152
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1152
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1152
+        }
+      },
+      "reduced": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1152
+        }
+      }
+    },
+    "analogy/0": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 67,
+          "trials": 512,
+          "book": 512,
+          "shortcut_correct": 128
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 512
+        }
+      }
+    },
+    "analogy/1": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 87,
+          "trials": 1024,
+          "shortcut_correct": 384,
+          "book": 512
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      }
+    },
+    "analogy/2": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 116,
+          "trials": 1024,
+          "shortcut_correct": 384,
+          "book": 512
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      }
+    },
+    "perspective/0": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 69,
+          "trials": 1024,
+          "book": 1024,
+          "shortcut_correct": 480,
+          "reduced_correct": 768
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      },
+      "reduced": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1024
+        }
+      }
+    },
+    "perspective/1": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 101,
+          "trials": 1280,
+          "book": 1024,
+          "shortcut_correct": 580,
+          "reduced_correct": 1024,
+          "frequent_correct": 8
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1280
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1280
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1280
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1280
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1280
+        }
+      },
+      "reduced": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1280
+        }
+      }
+    },
+    "perspective/2": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 108,
+          "trials": 1792,
+          "reduced_correct": 1280,
+          "shortcut_correct": 872,
+          "book": 1024,
+          "frequent_correct": 4
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1792
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1792
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1792
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1792
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1792
+        }
+      },
+      "reduced": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 1792
+        }
+      }
+    },
+    "acquisition/0": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 178,
+          "trials": 256,
+          "last_correct": 20,
+          "shortcut_correct": 8
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      }
+    },
+    "acquisition/1": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 140,
+          "trials": 256,
+          "shortcut_correct": 6
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      }
+    },
+    "acquisition/2": {
+      "evidence": {
+        "names": [
+          64,
+          64
+        ],
+        "wording": [
+          64,
+          64
+        ],
+        "coverage": {
+          "max_length": 126,
+          "trials": 256,
+          "frequent_correct": 2,
+          "shortcut_correct": 4
+        }
+      },
+      "shortcut": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "first": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "last": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "frequent": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      },
+      "abstain": {
+        "names": [
+          0,
+          64
+        ],
+        "wording": [
+          0,
+          64
+        ],
+        "coverage": {
+          "requests": 256
+        }
+      }
+    }
+  },
+  "language": {
+    "before": {
+      "rows": 2020,
+      "words": 1170118,
+      "vocabulary": 923,
+      "unique_fourgrams": 168046,
+      "fourgrams": 1164058
+    },
+    "after": {
+      "rows": 2020,
+      "words": 1169971,
+      "vocabulary": 925,
+      "unique_fourgrams": 168399,
+      "fourgrams": 1163911
+    }
+  },
+  "heuristics": {
+    "previous_n": 14462,
+    "previous_answered": 14462,
+    "previous_correct": 7206,
+    "flip_n": 14462,
+    "flip_answered": 14462,
+    "flip_correct": 7256,
+    "goal_n": 14462,
+    "goal_answered": 14462,
+    "goal_correct": 7231,
+    "side_n": 14462,
+    "side_answered": 14462,
+    "side_correct": 7259,
+    "frequency_n": 14462,
+    "frequency_answered": 14462,
+    "frequency_correct": 7089,
+    "last_n": 14462,
+    "last_answered": 14462,
+    "last_correct": 7231,
+    "order_n": 14462,
+    "order_answered": 14462,
+    "order_correct": 7258,
+    "windows": 14462,
+    "repeats": 3003,
+    "local": 4746,
+    "local_first": 4461,
+    "local_slot_0": 4461,
+    "local_1": 956,
+    "local_1_first": 860,
+    "local_1_slot_0": 860,
+    "single": 4388,
+    "single_first": 4388,
+    "single_slot_0": 4388,
+    "local_9": 1936,
+    "local_9_first": 1841,
+    "local_9_slot_0": 1841,
+    "physical_checks": 14888,
+    "station_first_0": 3708,
+    "station_pairs_0": 7444,
+    "station_first_1": 3658,
+    "station_pairs_1": 7444,
+    "depth_1": 1122,
+    "depth_1_lexical": 563,
+    "record_group_n": 7444,
+    "record_group_answered": 7444,
+    "record_group_correct": 3710,
+    "lexical_n": 7444,
+    "lexical_answered": 1122,
+    "lexical_correct": 563,
+    "lexical_filled_n": 7444,
+    "lexical_filled_answered": 7444,
+    "lexical_filled_correct": 3674,
+    "local_2": 1854,
+    "local_2_first": 1760,
+    "local_2_slot_0": 1760,
+    "route_interventions": 2532,
+    "depth_2": 3159,
+    "depth_2_lexical": 0,
+    "manual_first_n": 6322,
+    "manual_first_answered": 6322,
+    "manual_first_correct": 3108,
+    "depth_3": 3163,
+    "depth_3_lexical": 0,
+    "local_slot_2": 56,
+    "local_1_slot_2": 21,
+    "competing": 358,
+    "competing_first": 73,
+    "competing_slot_2": 56,
+    "competing_slot_0": 73,
+    "missing_checked": 1453,
+    "conflict_checked": 177,
+    "local_slot_1": 63,
+    "local_1_slot_1": 27,
+    "competing_slot_1": 63,
+    "local_9_slot_2": 19,
+    "local_alias": 117,
+    "local_alias_first": 22,
+    "local_alias_slot_2": 19,
+    "local_9_slot_1": 15,
+    "local_alias_slot_1": 15,
+    "local_alias_slot_0": 22,
+    "local_slot_3": 89,
+    "local_2_slot_3": 34,
+    "competing_slot_3": 89,
+    "local_1_slot_3": 22,
+    "local_9_slot_3": 33,
+    "local_alias_slot_3": 33,
+    "local_slot_4": 77,
+    "local_9_slot_4": 28,
+    "competing_slot_4": 77,
+    "local_alias_slot_4": 28,
+    "local_2_slot_4": 23,
+    "local_2_slot_2": 16,
+    "local_2_slot_1": 21,
+    "local_1_slot_4": 26,
+    "distinct_labels": 1625,
+    "single_token_labels": 35,
+    "operator_pairs": 120,
+    "contexts": 8,
+    "scopes": 65777
+  },
+  "adaptive_types": 1382,
+  "simulations": {
+    "none": {
+      "exposure": {
+        "route": 3280,
+        "route_2": 1691,
+        "action_1": 1122,
+        "chain": 11566,
+        "action_2": 3159,
+        "route_3": 1565,
+        "route_1": 2033,
+        "convention": 2696,
+        "two_operators": 3024,
+        "action_3": 3163,
+        "label": 2581
+      },
+      "realized": {
+        "guided": 20123,
+        "prerequisite": 34102,
+        "transfer": 1407,
+        "emerging": 2820,
+        "stretch": 3076
+      },
+      "levels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resume": {
+        "47": 100,
+        "99": 100,
+        "304": 100,
+        "305": 100,
+        "2442": 100,
+        "2443": 100,
+        "3051": 1
+      }
+    },
+    "miss": {
+      "exposure": {
+        "route": 3280,
+        "route_2": 1691,
+        "action_1": 1619,
+        "chain": 11623,
+        "action_2": 3140,
+        "route_3": 1567,
+        "route_1": 946,
+        "convention": 2696,
+        "two_operators": 3018,
+        "action_3": 3202,
+        "label": 2581,
+        "recovery_0_0": 1991
+      },
+      "realized": {
+        "guided": 20180,
+        "prerequisite": 35831,
+        "transfer": 145,
+        "emerging": 305,
+        "stretch": 3076,
+        "recovery": 1991
+      },
+      "levels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resume": {
+        "47": 100,
+        "99": 100,
+        "304": 100,
+        "305": 100,
+        "2442": 100,
+        "2443": 100,
+        "3051": 1
+      }
+    },
+    "pass": {
+      "exposure": {
+        "route": 3280,
+        "route_2": 1848,
+        "action_1": 665,
+        "chain": 10399,
+        "action_2": 2921,
+        "route_3": 1960,
+        "route_1": 541,
+        "convention": 2696,
+        "two_operators": 4054,
+        "action_3": 3177,
+        "label": 2581
+      },
+      "realized": {
+        "guided": 18956,
+        "prerequisite": 17246,
+        "transfer": 6665,
+        "emerging": 6106,
+        "stretch": 3076,
+        "maintenance": 7213,
+        "difficult": 2266
+      },
+      "levels": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "resume": {
+        "47": 100,
+        "99": 100,
+        "304": 100,
+        "305": 100,
+        "2442": 100,
+        "2443": 100,
+        "3051": 1
+      }
+    },
+    "alternating": {
+      "exposure": {
+        "route": 3280,
+        "route_2": 1691,
+        "action_1": 1122,
+        "chain": 11566,
+        "action_2": 3159,
+        "route_3": 1565,
+        "route_1": 2033,
+        "convention": 2696,
+        "two_operators": 3024,
+        "action_3": 3163,
+        "label": 2581
+      },
+      "realized": {
+        "guided": 20123,
+        "prerequisite": 34102,
+        "transfer": 1407,
+        "emerging": 2820,
+        "stretch": 3076
+      },
+      "levels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resume": {
+        "47": 100,
+        "99": 100,
+        "304": 100,
+        "305": 100,
+        "2442": 100,
+        "2443": 100,
+        "3051": 1
+      }
+    },
+    "stalled": {
+      "exposure": {
+        "route": 3280,
+        "route_2": 1691,
+        "action_1": 1114,
+        "chain": 11519,
+        "action_2": 3126,
+        "route_3": 1566,
+        "route_1": 2009,
+        "convention": 2696,
+        "two_operators": 3015,
+        "action_3": 3202,
+        "label": 2581,
+        "recovery_0_0": 1991
+      },
+      "realized": {
+        "guided": 20076,
+        "prerequisite": 35935,
+        "transfer": 145,
+        "emerging": 305,
+        "stretch": 3076,
+        "recovery": 1991
+      },
+      "levels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resume": {
+        "47": 100,
+        "99": 100,
+        "304": 100,
+        "305": 100,
+        "2442": 100,
+        "2443": 100,
+        "3051": 1
+      }
+    },
+    "regression": {
+      "exposure": {
+        "route": 3280,
+        "route_2": 1691,
+        "action_1": 835,
+        "chain": 8961,
+        "action_2": 2390,
+        "route_3": 1552,
+        "route_1": 229,
+        "convention": 2696,
+        "two_operators": 3014,
+        "action_3": 2470,
+        "label": 2581,
+        "recovery_3_0": 2651,
+        "recovery_0_1": 457,
+        "recovery_1_0": 1475,
+        "recovery_2_0": 1438
+      },
+      "realized": {
+        "guided": 17518,
+        "prerequisite": 28291,
+        "transfer": 2018,
+        "emerging": 4020,
+        "stretch": 3076,
+        "maintenance": 584,
+        "recovery": 6021
+      },
+      "levels": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resume": {
+        "47": 100,
+        "99": 100,
+        "304": 100,
+        "305": 100,
+        "2442": 100,
+        "2443": 100,
+        "3051": 1
+      }
+    },
+    "provisional": {
+      "exposure": {
+        "route": 3280,
+        "route_2": 1691,
+        "action_1": 1122,
+        "chain": 11566,
+        "action_2": 3159,
+        "route_3": 1565,
+        "route_1": 2033,
+        "convention": 2696,
+        "two_operators": 3024,
+        "action_3": 3163,
+        "label": 2581
+      },
+      "realized": {
+        "guided": 20123,
+        "prerequisite": 34102,
+        "transfer": 1407,
+        "emerging": 2820,
+        "stretch": 3076
+      },
+      "levels": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "resume": {
+        "47": 100,
+        "99": 100,
+        "304": 100,
+        "305": 100,
+        "2442": 100,
+        "2443": 100,
+        "3051": 1
+      }
+    }
+  }
+}
