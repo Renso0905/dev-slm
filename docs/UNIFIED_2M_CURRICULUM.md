@@ -2,7 +2,7 @@
 
 **Proposed research protocol v1.0 | 17 December 2026 | Issue #38 | Model revision 1e3a201**
 
-See [Phase 5D](PHASE5D.md) for the current review candidate, mastery probes and promotion timing.
+See [Phase 5E](PHASE5E.md) for the current review candidate, all 39 curriculum checks and promotion simulations.
 It retains the [Phase 5C](PHASE5C.md) practice allocation and [Phase 5B](PHASE5B.md) dose and retention thresholds. Training remains unauthorized.
 
 ## 01. What the pilot must demonstrate
