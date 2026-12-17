@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from dev_slm.data import replay5j
 from dev_slm.data.development_sources import TOKENIZER, sha
 from dev_slm.data.development_stream import Observation
 from dev_slm.data.events import scene
@@ -18,8 +19,22 @@ from dev_slm.train.development import Pilot, digest
 SCHEMA = "unified-corpus-v10"
 
 
+def verify_inventory(root, tok, release):
+    from dev_slm.data.forward_replay import verify_replay
+
+    if release["schema"] == replay5j.REVIEW:
+        if release["parent"] != replay5j.PARENT or release["training"] is not False or release["review"] != "candidate":
+            raise ValueError("Invalid review-only release")
+        return replay5j.verify_review(root, tok, release["inventory"])
+    if release["schema"] != SCHEMA:
+        raise ValueError("Unknown release")
+    return verify_replay(root, tok, release["inventory"])
+
+
 def verify_files(root, release):
     """Require exact paths and hashes, including every actual training input."""
+    if release["schema"] == replay5j.REVIEW:
+        replay5j.inherited(release["files"])
     required = {
         "index/tokenizer.json",
         "index/content.bin",
@@ -34,7 +49,7 @@ def verify_files(root, release):
     required.update(f"{folder}/{n}.jsonl" for folder in ("books", "worlds") for n in range(6))
     required.update(f"worlds/{n}.bin" for n in range(6))
     if (
-        release["schema"] != SCHEMA
+        release["schema"] not in (SCHEMA, replay5j.REVIEW)
         or release.get("inventory") != release["files"].get("replay/units.json")
         or release["config"] != Pilot().identity
         or release["files"].get("index/tokenizer.json") != TOKENIZER
@@ -84,6 +99,9 @@ class PackedCorpus:
         self.tokenizer = tok
         manifest = root / "manifest.json"
         release = json.loads(manifest.read_bytes())
+        self.review_only = release["schema"] == replay5j.REVIEW
+        if self.review_only and approval_sha256 is not None:
+            raise PermissionError("Review-only replay cannot be approved")
         verify_files(root, release)
         self.digest = sha(manifest)
         self.approval = approval_sha256
@@ -151,9 +169,7 @@ class PackedCorpus:
             task=1953, soda=4883, tiny=4883, simple=9766, explain=6000, describe=3767
         ):
             raise ValueError("Published source drift")
-        from dev_slm.data.forward_replay import verify_replay
-
-        verify_replay(root, tok, release["inventory"])
+        verify_inventory(root, tok, release)
         self.replay = {}
         data = json.loads((root / "replay/forward.json").read_bytes())
         last = {}
@@ -221,7 +237,7 @@ class PackedCorpus:
             raise ValueError("Incomplete development schedule")
 
     def identity(self):
-        if not self.approval:
+        if self.review_only or not self.approval:
             raise PermissionError("Candidate only. Independent release review required")
         return dict(
             schema=SCHEMA,

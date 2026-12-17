@@ -6,6 +6,7 @@ import random
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from dev_slm.data import replay5j
 from dev_slm.data.corpus import SCHEMA, lines, sha
 from dev_slm.data.phase5b import PARENT
 from dev_slm.eval.generalization import protocol
@@ -44,7 +45,7 @@ def coverage(checks, criteria):
                 raise ValueError("Missing or unsupported phase cell")
 
 
-def freeze(root, proof, *, inventory_sha256):
+def freeze(root, proof, *, inventory_sha256, review_only=False):
     if (root / "manifest.json").exists():
         raise FileExistsError(root)
     checks = json.loads((root / "audit/events.json").read_bytes())
@@ -77,18 +78,21 @@ def freeze(root, proof, *, inventory_sha256):
     from dev_slm.tokenizer import DevelopmentalTokenizer
 
     tok = DevelopmentalTokenizer.load(root / "index/tokenizer.json")
-    verify_replay(root, tok, inventory_sha256)
+    verify = replay5j.verify_review if review_only else verify_replay
+    verify(root, tok, inventory_sha256)
     monitor = reference(root, tok)
     plan = root / "audit/confirmation-final.json"
     with plan.open("x") as f:
         json.dump(protocol(), f, indent=2, sort_keys=True)
     files = {p.relative_to(root).as_posix(): sha(p) for p in sorted(root.rglob("*")) if p.is_file()}
     code = {p.as_posix(): sha(p) for p in Path("dev_slm").rglob("*.py")}
+    if review_only:
+        replay5j.inherited(files)
     release = dict(
-        schema=SCHEMA,
+        schema=replay5j.REVIEW if review_only else SCHEMA,
         monitor=monitor,
         inventory=inventory_sha256,
-        parent=PARENT,
+        parent=replay5j.PARENT if review_only else PARENT,
         review="candidate",
         config=Pilot().identity,
         files=files,
@@ -125,7 +129,7 @@ def accounting(root, proof):
     assert all(sha(p) == digest for p, digest in manifest["implementation"].items())
     assert not list(audit.glob("*.used"))
     review = [
-        "# Review material for Phase 5I",
+        "# Review material for " + manifest["schema"],
         "",
         "Release "
         + sha(root / "manifest.json")
@@ -223,5 +227,6 @@ if __name__ == "__main__":
     p.add_argument("root", type=Path)
     p.add_argument("proof", type=Path)
     p.add_argument("--inventory-sha256", required=True)
+    p.add_argument("--review-only", action="store_true")
     args = p.parse_args()
-    freeze(args.root, args.proof, inventory_sha256=args.inventory_sha256)
+    freeze(args.root, args.proof, inventory_sha256=args.inventory_sha256, review_only=args.review_only)

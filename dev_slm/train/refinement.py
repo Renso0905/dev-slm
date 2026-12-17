@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 from statistics import mean
 
-from dev_slm.data.corpus import sha, verify_files
+from dev_slm.data import replay5j
+from dev_slm.data.corpus import sha, verify_files, verify_inventory
 from dev_slm.data.freeze import coverage
 from dev_slm.data.phase5b import PARENT
 from dev_slm.data.scorecard import check_refinement
@@ -21,12 +22,14 @@ def summarize(index, proof, parent):
     index = index.resolve()
     release = read(index / "manifest.json")
     verify_files(index, release)
+    review_only = release["schema"] == replay5j.REVIEW
+    ancestor = replay5j.PARENT if review_only else PARENT
     pins = read(proof / "pins.json")
     m = sha(index / "manifest.json")
     if (
         pins != {k: release[k] for k in ("protocol", "criteria", "refinement")} | dict(manifest=m)
-        or release["parent"] != PARENT
-        or sha(parent / "manifest.json") != PARENT
+        or release["parent"] != ancestor
+        or sha(parent / "manifest.json") != ancestor
         or release["training"]
         or list(index.rglob("*.used"))
     ):
@@ -35,13 +38,13 @@ def summarize(index, proof, parent):
     same = [p for p in prior["files"] if p.startswith(("sources/", "index/"))]
     if any(release["files"][p] != prior["files"][p] for p in same):
         raise ValueError("Unreviewed source changes")
-    from dev_slm.data.forward_replay import filtered, verify_replay
+    from dev_slm.data.forward_replay import filtered
     from dev_slm.tokenizer import DevelopmentalTokenizer
 
     tok = DevelopmentalTokenizer.load(index / "index/tokenizer.json")
-    if filtered(parent / "replay/forward.json", tok) != read(index / "replay/forward.json"):
+    if not review_only and filtered(parent / "replay/forward.json", tok) != read(index / "replay/forward.json"):
         raise ValueError("Replay outside quarantine plan")
-    replay_report = verify_replay(index, tok, release["inventory"])
+    replay_report = verify_inventory(index, tok, release)
     events = read(index / "audit/events.json")
     t = events["totals"]
     coverage(events, read(Path("configs/phase5b.json"))["thresholds"])
@@ -190,11 +193,11 @@ def summarize(index, proof, parent):
         raise ValueError("Missing 5I diagnostics")
     artifacts = {p.relative_to(proof).as_posix(): sha(p) for p in proof.rglob("*.json") if p.name != "decision.json"}
     return dict(
-        schema="phase5i-evidence-v1",
+        schema="phase5j-review-evidence-v1" if review_only else "phase5i-evidence-v1",
         replay=replay_report,
         monitor=release["monitor"],
         pins=pins,
-        parent=PARENT,
+        parent=ancestor,
         implementation=checks["code"]["evidence"]["revision"],
         sources_unchanged=len(same),
         reports=artifacts,

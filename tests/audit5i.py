@@ -58,9 +58,13 @@ def validate(root, tok):
 
 def replay(root, tok):
     rows = filtered(root / "replay/forward.json", tok)
+    return check_masks(root, tok, rows, QUARANTINED_GROUPS)
+
+
+def check_masks(root, tok, rows, expected_groups):
     slots = {w["id"]: w for w in lines(root / "schedule.jsonl") if w["source"] == "replay"}
     plan, report = pack(rows, list(slots))
-    assert report["groups"] == QUARANTINED_GROUPS
+    assert report["groups"] == expected_groups
     suites = defaultdict(Counter)
     for w in plan:
         layout = slots[w["id"]]["layout"]
