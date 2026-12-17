@@ -64,6 +64,8 @@ def _local(skill, d, r, noun, edit=""):
     u, v = r.sample(COLORS, 2)
     if skill == 0:
         label = " ".join(r.choices("bfgk", k=r.randint(1, 4) + 4 * d))
+        if edit == "symbol":
+            label = label[:-1] + ("f" if label[-1] == "b" else "b")
         delay = [
             "",
             f"{b} crossed the yard with the {x}. ",
@@ -89,39 +91,58 @@ def _local(skill, d, r, noun, edit=""):
             sorted(results)[rank][1],
         )
     if skill == 5:
-        return [
-            (f"{a} reached the {noun} before {b}. The first arrival signed the register as", a),
-            (f"{a} stood behind {c}. Ahead of {c} stood {b}. The person in the middle signed as", c),
-            (
-                f"{a} faced {b}. "
-                f"The {x} lay on the right for {a}. {b} turned to face the same way as {a}. Both pointed to the",
-                "right",
-            ),
-        ][d]
+        reverse = bool(r.randrange(2)) ^ (edit == "relation")
+        if d == 2:
+            side = r.choice(("left", "right"))
+            other = "left" if side == "right" else "right"
+            view = "facing each other" if reverse else "facing the same way"
+            return (
+                f"{a} and {b} stood {view}. The {x} was on the {side} for {a}. From the other seat {b} pointed to the",
+                other if reverse else side,
+            )
+        before, after = ("earlier than", "later than") if d == 0 else ("ahead of", "behind")
+        cue = after if reverse else before
+        last = r.randrange(2)
+        order = "last" if last else "first"
+        lead = f"{a} arrived {cue} {b}." if d == 0 else f"{a} stood {cue} {c}. {c} stood {cue} {b}."
+        return lead + f" The {order} person in order signed as", (a, b)[last ^ reverse]
     if skill == 10:
-        return [
-            (f"{a} helped {b} pack the {x}. {c} helped {e} pack the {y}. The second helper signed as", c),
-            (
-                f"{a} lent the {x} to {b}. "
-                f"During the return trip {b} lent the {y} to {a}. The second borrower signed as",
-                a,
-            ),
-            (
-                f"{a} carried the {x} for {b}. "
-                f"{c} carried the {x} alone. {e} carried the {z} for {c}. The last helper signed as",
-                e,
-            ),
-        ][d]
+        # Vary the role of the first participant independently in both transactions.
+        left = r.randrange(2)
+        right = r.randrange(2) ^ int(edit == "relation")
+        focus = r.randrange(2)
+
+        def deal(p, q, thing, voice):
+            if voice:
+                return f"{p} borrowed the {thing} from {q}."
+            return f"{p} lent the {thing} to {q}."
+
+        extra = f" Later {e} lent the {z} to {b}. We checked only the first two loans." if d == 2 else ""
+        lead = deal(a, b, x, left) + " " + deal(c, e, y, right) + extra
+        if not d:
+            role = "borrower" if focus else "lender"
+            return lead + f" The second {role} signed as", (c, e)[right ^ focus]
+        return lead + f" In the second loan the same role as {(a, b)[focus]} went to", (c, e)[focus ^ left ^ right]
     if skill == 11:
-        return [
-            (f'{a} called to {b}, "I have the {x}." The speaker signed the note as', a),
-            (f'{a} told {b}, "I am by the {x}." Later {a} moved to the {y} and said, "Now I am by the', y),
-            (
-                f"{a} left the {x} next to the {y}. "
-                f"While {a} was out, {b} moved it beside the {z}. On returning, {a} first looked beside the",
-                y,
-            ),
-        ][d]
+        swap = r.randrange(2) ^ int(edit == "relation")
+        if d == 0:
+            return (
+                f'{a} and {b} took turns. "I need the {x}," said {(a, b)[swap]}. The speaker signed as',
+                (a, b)[swap],
+            )
+        if d == 1:
+            time = ("then", "now")[swap]
+            return (
+                f'{a} told {b}, "I was by the {x}. I moved to the {y}." '
+                f"On the map marked {time} the pin went beside the",
+                (x, y)[swap],
+            )
+        watch = f"{a} watched" if swap else f"{a} was away"
+        return (
+            f"{a} left the {x} beside the {y}. While {watch}, {b} moved it beside the {z}. "
+            f"Later {a} first looked beside the",
+            (y, z)[swap],
+        )
     return f"{a} handed a {u} {x} to {b}. {b} said, Thanks for the", x
 
 
@@ -160,7 +181,7 @@ def scene(w, tok, *, edit="", validation=False):
     topic = f"{noun} {loc}" if validation else noun
     revision = (
         preview != "label"
-        and dependent
+        and (dependent or missing)
         and (s in (1, 2, 9) and d == 2 or w["retrieval"] % 5 == 1 and s in (1, 2, 7, 8, 9))
     )
     fmt = "ledger" if transfer else "visit"
@@ -323,10 +344,10 @@ def scene(w, tok, *, edit="", validation=False):
         role_count = 2
         context()
         for j, (station, tag) in enumerate(zip(stations, tags)):
-            if missing:
-                observe("missing", f"The {station} entry was torn. {marker} said, Please", "check the log again")
-                break
             lead = action_phrase(style, marker, station, tag, noun, output[goal])
+            if missing:
+                observe("missing", lead, r.choice(("no reading yet", "a delay", "an uncertain result")))
+                break
             observe("action", lead, output[state[j]], paths[j], j)
             if s == 8 and not basic or d:
                 push(f"The goal changed to {output[goal ^ 1]}. The same indicator still showed {output[state[j]]}.")
@@ -355,6 +376,11 @@ def scene(w, tok, *, edit="", validation=False):
         # comparison alone misses tokens reused at the start of a longer word.
         alias = (s == 9 and d >= 1) or (s == 2 and d == 2)
         prompt = name_phrase(style, marker, "river" if alias else places[0], topic)
+        retired = rng("retired").choice(
+            ("cedar", "willow", "maple", "birch", "spruce", "pine", "oak", "elm", "ash", "juniper")
+        )
+        if revision:
+            push(f"Yesterday the old tag read {retired}. Today the labels were replaced.")
         history = ids + [272] + tok.encode(prompt)
 
         def occurs(label):
@@ -363,7 +389,7 @@ def scene(w, tok, *, edit="", validation=False):
 
         for redraws in range(32):
             names = labels(tok, family if not redraws else seed(family, "redraw", redraws), max(2, count), length)
-            if not dependent or not any(map(occurs, names[:2])):
+            if not (dependent or missing) or not any(map(occurs, names[:2])):
                 break
         else:
             raise ValueError("Exhausted collision-free labels")
@@ -375,9 +401,12 @@ def scene(w, tok, *, edit="", validation=False):
         path = []
         for i, place in enumerate(places):
             if missing and not i:
+                if count == 1 and family % 2:
+                    for k in order.sample([0, 1], 2):
+                        fact(f"claim{k}", f"{topic} {place}: {names[k]}.")
                 continue
             text = f"{topic} {place}: {names[i]}."
-            old = f"{topic} {place}: sun."
+            old = f"{topic} {place}: {retired}."
             uid = fact("tag" if not i else str(i), text, old=old if not i else None)
             if i == target:
                 path.append(uid)
@@ -387,48 +416,66 @@ def scene(w, tok, *, edit="", validation=False):
             records.clear()
             push(f"At the {noun} we saw the name {names[0]} on the first tag.")
         context()
-        place = "river" if alias else places[0]
         if missing:
-            observe("missing", f"The {place} label was lost. {marker} asked, Please", "find the label")
+            observe("missing", prompt, r.choice(("name pending", "no clear name", "another check needed")))
         else:
             observe("name" if s == 2 else "owner", prompt, names[target], path)
     elif s in (4, 6, 12):
         path = []
         if s == 12:
-            times = 4 if basic else (8, 4, 2)[d]
-            rule_count = 1 if basic else 2
-            ops = rng("operators").sample(OPS, 2)
-            steps = rng("values").sample((2, 3, 4, 5, 6, 7), 2)
-            if edit == "binding":
-                steps.reverse()
-            # Constituent observations precede actual movement. Never print a solution table.
+            # Two movements, four plausible assignments. Delay and order are
+            # independent of the operations selected for the final observation.
+            times = 4 if basic else (8, 6, 4)[d]
+            rule_count = 1 if basic else 4
+            ops = rng("operators").sample(OPS, 4)
+            steps = rng("values").sample((2, 3, 4, 5, 6, 7), 4)
             order_demo = rng("order-demo")
-            sequence = []
-            for _ in range(times // 2):
-                sequence.extend(order_demo.sample([0, 1], 2) if not basic else [0, 0])
+            sequence = (
+                [0] * times
+                if basic
+                else [order_demo.randrange(4) for _ in range(times - 4)] + order_demo.sample(range(4), 4)
+            )
+            a = rng("pair").randrange(4)
+            b = (rng("second-choice").randrange(4) + int(edit == "operator")) % 4
+            # Permute only demonstration labels. The observed distances,
+            # requested symbols and equality pattern remain identical.
+            display = ops.copy()
+            if edit in ("assignment", "first_assignment"):
+                changed = a if edit == "first_assignment" else b
+                spare = next(k for k in range(4) if k not in (a, b))
+                display[changed], display[spare] = display[spare], display[changed]
             for j, i in enumerate(sequence):
                 push(
                     order_demo.choice(
                         (
-                            f"On strip {j + 1}, {marker} tried {ops[i]} and moved {steps[i]} steps.",
-                            f"The {noun} slid {steps[i]} steps when {marker} called {ops[i]}.",
-                            f"Move {j + 1} | {ops[i]} | {steps[i]} steps.",
+                            f"On strip {j + 1}, {marker} tried {display[i]} and moved {steps[i]} steps.",
+                            f"The {noun} slid {steps[i]} steps when {marker} called {display[i]}.",
+                            f"Move {j + 1} | {display[i]} | {steps[i]} steps.",
                         )
                     )
                 )
-            a = rng("pair").randrange(2)
-            b = rng("second-choice").randrange(2) ^ int(edit == "operator")
             if basic:
                 observe("rule", f"On a fresh strip {marker} tried {ops[0]} again and moved", f"{steps[0]} steps")
-            else:
-                prompt = (
-                    f"Trial | {ops[a]} then {ops[b]} | {steps[a]} steps then"
-                    if transfer
-                    else f"Under {ops[a]} then {ops[b]}, the marker moved {steps[a]} steps and then"
-                )
-                observe("rule", prompt, f"{steps[b]} steps")
-            if not missing:
                 events[-1] = replace(events[-1], channel="local", support=())
+            else:
+                lead = (
+                    f"Trial | {ops[a]} then {ops[b]} |"
+                    if transfer
+                    else f"Under {ops[a]} then {ops[b]}, the marker moved"
+                )
+                first = f"{steps[display.index(ops[a])]} steps"
+                last = f"{steps[display.index(ops[b])]} steps"
+                prompt = lead + " " + first + (" then" if transfer else " and then")
+                base = len(ids) + 1
+                observe("movement", prompt, last)
+                pos = base + len(tok.encode(lead))
+                encoded = tuple(tok.encode(first))
+                if ids[pos] == 273 and encoded[0] != 273:
+                    pos += 1
+                if tuple(ids[pos : pos + len(encoded)]) != encoded:
+                    raise ValueError("First movement alignment")
+                events.insert(0, Event("rule", pos, encoded, (), "local", cue, 0))
+                events[-1] = replace(events[-1], channel="local", mapping=1)
         else:
             links = w.get("links") or (1 if basic else (1, 2, 2)[d] if s == 4 else (2, 3, 3)[d])
             rule_count = links
@@ -463,12 +510,12 @@ def scene(w, tok, *, edit="", validation=False):
             prompt = (
                 f"Route | {noun} | paper{time} | arrival"
                 if transfer
-                else f"{marker} followed the {noun} paper trail{time} and arrived at the"
+                else f"{marker} checked the {noun} paper trail{time} and listed the destination as"
             )
             if not missing:
                 observe("route", prompt, source, path)
         if missing:
-            observe("missing", "The first sign was gone. We stopped to", "ask for directions")
+            observe("missing", prompt, r.choice(("uncertain", "still unknown", "pending another check")))
     else:
         prompt, answer = _local(s, d, r, noun, edit)
         if basic:
@@ -481,11 +528,17 @@ def scene(w, tok, *, edit="", validation=False):
                 prompt = f"{person} marked one step on the scale and wrote"
                 answer = "1"
             if s == 5:
-                prompt = f"{person} came first and put down the {obj}. The first badge bore the name"
-                answer = person
+                reverse = bool(r.randrange(2)) ^ (edit == "relation")
+                cue = "after" if reverse else "before"
+                prompt = f"{person} arrived {cue} the visitor. The first badge went to"
+                answer = "the visitor" if reverse else person
             if s == 10:
-                prompt = f"{person} lent a {obj} to the group. The lender signed"
-                answer = person
+                other = r.choice([name for name in PEOPLE if name != person])
+                borrower = r.randrange(2) ^ int(edit == "relation")
+                prompt = (
+                    f"{person} lent a {obj} to {other}." if not borrower else f"{person} borrowed a {obj} from {other}."
+                ) + " The lender signed as"
+                answer = (person, other)[borrower]
             if s == 11:
                 prompt = f'{person} pointed to the {obj}. "I need the'
                 answer = obj
@@ -509,7 +562,7 @@ def scene(w, tok, *, edit="", validation=False):
         if any(tuple(ids[j : j + len(ev.answer)]) == ev.answer for j in range(ev.start)):
             raise ValueError("Prior local label")
     if missing:
-        push(f'{marker} waited. "I cannot tell yet. Could you check?"')
+        push(f'{marker} waited. "Could you check the record again?"')
     elif s in (7, 8):
         push(f'{marker} gave the result in one word. "{output[state[1]]}."')
     while (not edit and len(ids) < 1000) or len(ids) < 150:

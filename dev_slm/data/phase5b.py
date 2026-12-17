@@ -1,4 +1,4 @@
-"""Phase 5D local candidate build. No training or confirmation dispatch."""
+"""Phase 5E local candidate build. No training or confirmation dispatch."""
 
 import argparse
 import hashlib
@@ -30,13 +30,13 @@ from dev_slm.train.development import (
     ticket,
 )
 
-PARENT = "348826f9f20f652e08422ac9b802ffc4259fd1e698a2976b428625796b67171e"
+PARENT = "256f0486464fd6347f6c38b265867e5aeedfcee9f54bfa288f92786f1d90c74b"
 
 
 def reuse(old, out):
     manifest = old / "manifest.json"
     if sha(manifest) != PARENT:
-        raise ValueError("Incorrect Phase 5C parent")
+        raise ValueError("Incorrect Phase 5D parent")
     original = json.loads(manifest.read_bytes())
     out.mkdir(parents=True, exist_ok=False)
     for rel, expected in original["files"].items():
@@ -230,11 +230,21 @@ def worker(out, chunk):
                     stats["label_redraws"] += a.structure["label_redraws"]
                     if x["kind"] == "route" and w["skill"] == 6:
                         stats["route_" + str(a.structure["links"])] += 1
-                    if x["kind"] == "rule" and a.structure["links"] == 2:
+                    if x["kind"] == "rule" and a.structure["links"] == 4:
                         stats["two_operators"] += 1
                         twin = scene(w, tok, edit="operator")
-                        if a.events[0].answer == twin.events[0].answer:
+                        if a.events[1].answer == twin.events[1].answer or a.events[0].answer != twin.events[0].answer:
                             raise ValueError("Second symbol has no effect")
+                        for j, edit in enumerate(("first_assignment", "assignment")):
+                            changed = scene(w, tok, edit=edit)
+                            if changed.events[j].answer == a.events[j].answer:
+                                raise ValueError("Unused assignment")
+                            if (
+                                not a.structure["repeat_operator"]
+                                and changed.events[1 - j].answer != a.events[1 - j].answer
+                            ):
+                                raise ValueError("Coupled assignments")
+                            stats[edit] += 1
                         stats["operator_edits"] += 1
                         stats["same_operator"] += int(a.structure["repeat_operator"])
                     if x["kind"] in ("name", "action"):

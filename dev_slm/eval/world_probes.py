@@ -161,19 +161,22 @@ def relations(g: WorldGenerator, domain: int, index: int):
         ("time", "precedes", "follows"),
         ("space", "is left of", "is right of"),
     ):
+        # A disconnected path supplies another source and sink. The same
+        # anchor is queried in both directions before and after reversal.
         for flip in (0, 1):
             first, last = (a, b) if flip else (b, a)
-            records = [("episodic", f"{first} {forward} {c}."), ("episodic", f"{c} {forward} {last}.")]
-            rng.shuffle(records)
-            req = Request(_records(w, records), f"Which item {backward} {c}?")
-            yield Probe(
-                "inverse_" + frame,
-                str(flip),
-                req,
-                (a, b),
-                last,
-                _support(next(i for i, r in enumerate(records) if r[1].startswith(c + " "))),
-            )
+            edges = [(first, c), (c, last), (d, e), (e, f)]
+            rng.shuffle(edges)
+            book = _records(w, [("episodic", f"{x} {forward} {y}.") for x, y in edges])
+            for cue, answer, edge in ((forward, first, (first, c)), (backward, last, (c, last))):
+                yield Probe(
+                    "inverse_" + frame,
+                    f"{flip}_{cue}",
+                    Request(book, f"Which item {cue} {c}?"),
+                    (a, b, d, f),
+                    answer,
+                    _support(edges.index(edge)),
+                )
     # Equal-length disjoint paths. Rewire one layer while preserving every
     # subject/object count and both candidate endpoints in each paired book.
     nodes = list(g.names(domain, index, 8))
@@ -362,6 +365,34 @@ def structural_transfer(g: WorldGenerator, domain: int, index: int):
     for swap in (0, 1):
         left, right = (a, b) if w.binding ^ swap else (b, a)
         room, other = (c, d) if swap else (d, c)
+        # The same nouns exchange roles when voice changes. A third
+        # location contains a plausible distractor pair.
+        roles = g.rng(domain, index, "guide-roles")
+        loc = roles.sample(["east", "west", "north"], 3)
+        source = roles.randrange(2)
+        target = roles.randrange(2) ^ swap
+
+        def guide(x, y, voice, site):
+            verb = "is guided by" if voice else "guides"
+            return f"{x} {verb} {y} at {site}."
+
+        observations = [
+            guide(c, d, source, loc[0]),
+            guide(a, b, target, loc[1]),
+            guide(e, f, roles.randrange(2), loc[2]),
+        ]
+        order = roles.sample(range(3), 3)
+        guide_book = _records(w, [("episodic", observations[j]) for j in order])
+        for j, who in enumerate((c, d)):
+            question = f"At {loc[1]} who has the same role as {who} at {loc[0]}?"
+            yield Probe(
+                "analogy",
+                f"{swap}_{j}",
+                Request(guide_book, question),
+                (a, b, e, f),
+                (a, b)[j ^ source ^ target],
+                _support(order.index(0), order.index(1)),
+            )
         scenes = [
             (
                 "hierarchy",
@@ -388,13 +419,6 @@ def structural_transfer(g: WorldGenerator, domain: int, index: int):
                 f"Where did {a} last see the map?",
                 room,
                 (0,),
-            ),
-            (
-                "analogy",
-                [f"{c} guides {d}.", f"{left} guides {right}."],
-                f"Who guides in the other pair, as {c} does?",
-                left,
-                (0, 1),
             ),
             (
                 "conditional",

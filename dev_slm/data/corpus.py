@@ -15,7 +15,7 @@ from dev_slm.data.worlds import Book
 from dev_slm.memory.library import Scope, tokenizer_id
 from dev_slm.train.development import Pilot, digest
 
-SCHEMA = "unified-corpus-v5"
+SCHEMA = "unified-corpus-v6"
 
 
 def verify_files(root, release):

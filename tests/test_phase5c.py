@@ -69,7 +69,7 @@ def test_preview_without_promotion():
 def test_forms(tok):
     rows = [scene(request(i, source="conventions", skill=12, preview="convention"), tok) for i in range(48)]
     assert len({r.structure.get("operators") for r in rows}) >= 24
-    assert all(r.structure["links"] == 2 for r in rows)
+    assert all(r.structure["links"] == 4 for r in rows)
 
 
 def test_prefix_naming(tok):

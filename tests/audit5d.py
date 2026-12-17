@@ -16,13 +16,85 @@ from dev_slm.train.development import REVIEWS, selected
 from dev_slm.train.scenarios import advance_plan, initial
 
 
+def lesson_checks(tok):
+    """Separate training-namespace twins. Never sample these synthetic addresses."""
+    from dev_slm.train.development import POOL, SKILLS, SOURCES
+
+    result = {}
+    for i, skill in enumerate(SKILLS):
+        sources = [s for s, pool in zip(SOURCES, POOL, strict=True) if i in pool]
+        for d in range(3):
+            counts = Counter()
+            for j in range(64):
+                w = dict(
+                    id=500000 + 10000 * i + 100 * d + j,
+                    cursor=j,
+                    source=sources[j % len(sources)],
+                    skill=i,
+                    layout=("causal_ntp", "prefix_lm")[j % 2],
+                    memory=True,
+                    retrieval=3,
+                    difficulty=d,
+                    delivered="transfer" if j % 4 >= 2 else "emerging",
+                )
+                edit = {
+                    0: "symbol",
+                    3: "measurement",
+                    5: "relation",
+                    10: "relation",
+                    11: "relation",
+                    12: "assignment",
+                    7: "manual",
+                    8: "manual",
+                }.get(i, "binding")
+                if i == 2 and d == 2 or i == 9 and d:
+                    edit = "alias"
+                a = scene(w, tok)
+                b = scene(w, tok, edit=edit)
+                event = int(i == 12)
+                assert a.events[event].answer != b.events[event].answer
+                if a.events[event].channel in ("mixed", "book"):
+                    assert a.ids[: a.events[event].start] == b.ids[: b.events[event].start]
+                if i == 12:
+
+                    def values(t):
+                        lines = t.splitlines()
+                        j = next(j for j, line in enumerate(lines) if line.startswith(("Trial |", "Under ")))
+                        return [
+                            re.search(r"([2-7]) steps", line)[1]
+                            for line in lines[j - a.structure["demonstrations"] : j]
+                        ]
+
+                    assert values(a.text) == values(b.text)
+                    if not a.structure["repeat_operator"]:
+                        assert a.events[0].answer == b.events[0].answer
+                for obj in (a, b):
+                    trace = []
+                    collate([obj.public(w)], tok, audit=trace)
+                    assert all(x["scored"] for x in trace[0])
+                counts[w["layout"]] += 1
+                counts[edit] += 1
+            result[f"{skill}/{d}"] = counts
+            print(skill, d, counts, flush=True)
+    return result
+
+
 def audit(root):
     tok = DevelopmentalTokenizer.load(root / "index/tokenizer.json")
     corpus = PackedCorpus(root, tok)
     counts = Counter()
+    retired = Counter()
     for shard in range(6):
         for row in lines(root / f"worlds/{shard}.jsonl"):
             w = row["window"]
+            if row["split"] == "train" and w["skill"] in (1, 2, 9) and w["memory"] and channel(w) == "book":
+                a = scene(w, tok)
+                if a.structure["revision"]:
+                    (old,) = [r for r in a.book.records if r.key == "tag" and r.version == 1]
+                    name = old.text.split(": ")[1].rstrip(".")
+                    assert f"old tag read {name}." in tok.decode(list(a.ids[: a.events[0].start]))
+                    assert tok.encode(name) != list(a.events[0].answer)
+                    retired[name] += 1
             if row["split"] != "train" or w["skill"] != 12:
                 continue
             if w.get("fallback") and not w.get("preview"):
@@ -35,8 +107,15 @@ def audit(root):
                 if trial:
                     first, second = trial.groups()
                     given, answer = re.findall(r"\b([2-7]) steps", text)
+                    assert len(set(demos[-4:])) == 4 and len(rules) == 4
                     guess = next(v for v in demos[-2:] if v != given)
                     assert given == rules[first] and answer == rules[second]
+                    counts["equality_correct"] += int((given if first == second else guess) == answer)
+                    counts["first_recency"] += int(given == demos[-1])
+                    counts["second_recency"] += int(answer == demos[-1])
+                    counts["distinct"] += int(first != second)
+                    if first != second:
+                        counts["distinct_correct"] += int(guess == answer)
                     counts["two"] += 1
                     counts["shortcut"] += int(guess == answer)
                     counts["same"] += int(first == second)
@@ -58,7 +137,9 @@ def audit(root):
             else:
                 raise ValueError("Unparsed episode")
     assert counts["two"] == json.loads((root / "audit/events.json").read_bytes())["totals"]["two_operators"]
-    assert 0.45 <= counts["shortcut"] / counts["two"] <= 0.55
+    for key in ("shortcut", "equality_correct", "first_recency", "second_recency"):
+        assert counts[key] / counts["two"] <= 0.55
+    assert counts["distinct_correct"] / counts["distinct"] <= 0.40
     print(counts, flush=True)
     s = initial()
     history = []
@@ -89,6 +170,7 @@ def audit(root):
             aliases[w["layout"]] += 1
     assert min(aliases["prefix_lm"], aliases["causal_ntp"]) >= 64
     print(aliases, history, flush=True)
+    assert len(retired) >= 8 and sum(retired.values()) >= 64
     perfect = levels()
     singles = 0
     for u in REVIEWS:
@@ -98,7 +180,15 @@ def audit(root):
             assert all(len(a["baselines"]) >= len(b["baselines"]) for a, b in zip(perfect, weak, strict=True))
             singles += 1
     assert len(perfect[12]["baselines"]) == 3
-    return dict(release=corpus.digest, conventions=counts, aliases=aliases, acquisition=history, single_misses=singles)
+    return dict(
+        retired=dict(distinct=len(retired), events=sum(retired.values())),
+        release=corpus.digest,
+        lessons=lesson_checks(tok),
+        conventions=counts,
+        aliases=aliases,
+        acquisition=history,
+        single_misses=singles,
+    )
 
 
 if __name__ == "__main__":

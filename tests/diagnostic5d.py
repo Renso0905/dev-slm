@@ -1,4 +1,4 @@
-"""Audit the five shortcut responders against public evidence. No learner or private probe keys."""
+"""Audit development-only responders against public evidence. No learner or private probe keys."""
 
 import json
 import re
@@ -6,7 +6,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from dev_slm.eval.development_review import measure
+from dev_slm.data.worlds import WorldGenerator
+from dev_slm.eval.development_review import cases, variant
+from dev_slm.eval.generalization import parse_action, trial
 from dev_slm.tokenizer import DevelopmentalTokenizer
 from dev_slm.train.development import SKILLS, seed
 
@@ -58,7 +60,19 @@ class Control:
                     break
                 anchor = graph[anchor]
             return anchor
+        if "code for" in q:
+            pairs = re.findall(r'The (\w+) code reads "([^"]+)"', ctx)
+            return pairs[0][1] if self.blind else dict(pairs)[q.split()[-2]]
+        if "hold now" in q:
+            values = {r[0]: r[-1] for r in facts if r[1] == "holds"}
+            key = next(r[-1] for r in facts if r[1] == "means")
+            return next(iter(values.values())) if self.blind else values[key]
+        if "own now" in q:
+            owners = re.findall(r"(\w+) owned (\w+)", ctx)
+            return owners[0][1] if self.blind else next(v for owner, v in owners if owner != q.split()[-3])
         if "keep?" in q:
+            if self.blind:
+                return facts[0][-1]
             who = q.split()[-2]
             return next((r[-1] for r in facts if r[0] == who), "unknown")
         if "stone" in ctx:
@@ -86,28 +100,186 @@ class Control:
             table = {col: n for n, col in re.findall(r"(\w+) is (\w+)", ctx)}
             cue = "wait" if "exchange" in ctx else "go"
             return table[re.search(r"(\w+) means " + cue, ctx)[1]]
+        if "is in bin" in q:
+            if self.blind:
+                return next(r[0] for r in facts if "case" in r)
+            box = next(r[1] for r in facts if r[0] == "Case" and r[-1] == q.split()[-1][:-1])
+            return next(r[0] for r in facts if r[-1] == box)
+        if "which item" in q:
+            if self.blind:
+                sinks = {r[-1] for r in facts} - {r[0] for r in facts}
+                return next(iter(sinks)) if len(sinks) == 1 else "unknown"
+            anchor = q.split()[-1].rstrip("?")
+            reverse = any(v in q for v in ("follows", "ranks below", "is right of"))
+            return next(r[-1] if reverse else r[0] for r in facts if r[0 if reverse else -1] == anchor)
+        if "taps at" in q:
+            signal = q.split()[-1].rstrip("?")
+            return next(("3" if "above" in r else "1") for r in facts if r[0] == signal)
+        if "button at" in q:
+            signal = q.split("button at ")[1].split()[0]
+            gate = "gate" in q
+            hits = [r for r in facts if ("opens" if gate else "earns") in r]
+            if not hits:
+                return "unknown"
+            origin = hits[0][1].strip(",")
+            result = hits[0][2]
+            if self.blind:
+                return result
+            inverted = False
+            for _ in range(2):
+                if signal == origin:
+                    break
+                rel = next((r for r in facts if r[0] == signal), None)
+                if not rel:
+                    return "unknown"
+                inverted ^= "reversed" in rel
+                signal = rel[-1]
+            if signal != origin:
+                return "unknown"
+            return {"gold": "pink", "pink": "gold", "red": "green", "green": "red"}[result] if inverted else result
+        if " tag " in q or "which tag" in q:
+            owners = [r for r in facts if "for" in r and r[1:3] == ["is", "a"]]
+            if self.blind:
+                return owners[0][0]
+            trait = next(r[2] for r in facts if r[0] == "Use" and r[-1] in re.findall(r"\w+", q))
+            label = next(r[1] for r in facts if r[0] == "A" and r[-1] == trait)
+            return next(r[0] for r in owners if r[3] == label)
+        if "carries the key" in q:
+            keys = [r[0] for r in facts if r[1] == "opens" and r[-1] == q.split()[-1].strip("?")]
+            people = [r for r in facts if r[1] == "carries"]
+            if self.blind:
+                return people[0][0] if people else "unknown"
+            return next((r[0] for r in people if r[-1] in keys), "unknown")
+        if " carry" in q:
+            target = q.split(" carry")[0].split()[-1]
+            for _ in range(4):
+                row = next((r for r in facts if r[0] == target), None)
+                if not row:
+                    break
+                if row[1] == "carries":
+                    return row[-1]
+                # Prefer a direct binding when there is also a cycle edge.
+                matches = [r for r in facts if r[0] == target and r[1] == "carries"]
+                if matches:
+                    return matches[0][-1]
+                target = row[-1]
+            return "unknown"
+        if "same role as" in q:
+            words = re.findall(r"\w+", q)
+            if self.blind:
+                return next((r[0] for r in facts if r[0] not in words), "unknown")
+            site = words[1] if words[0] == "at" else words[words.index("at") + 1]
+
+            def roles(place):
+                row = next(r for r in facts if r[-1] == place)
+                pair = [row[0], row[-3]]
+                return pair[::-1] if "guided" in row else pair
+
+            return roles(site)[roles(words[-1]).index(words[-3])]
+        if "same lending role" in q:
+            if self.blind:
+                return ctx.split(".")[1].split()[-1]
+
+            def roles_in(sentence):
+                row = sentence.split()
+                pair = [row[0], row[-1]]
+                return pair[::-1] if "borrows" in row else pair
+
+            return roles_in(ctx.split(".")[1])[roles_in(ctx.split(".")[0]).index(q.split()[-1].strip("?"))]
+        if "can swim" in q:
+            swimmers = [r[1] for r in facts if r[0] == "Every"]
+            people = [r for r in facts if r[1] == "is"]
+            if self.blind:
+                return people[0][0]
+            return next(r[0] for r in people if r[-1] in swimmers)
+        if "last see" in q:
+            return next(r[6] for r in facts if "saw" in r)
+        if "look first" in q:
+            return (
+                ctx.split(".")[0].split()[-1] if self.blind or "watched" not in ctx else ctx.split(".")[1].split()[-1]
+            )
+        if "was the speaker" in q:
+            places = re.findall(r"\bat (\w+)", ctx)
+            return places[0 if self.blind or "yesterday" in q else 1]
         if any(x in q for x in ("walked farther", "arrived earlier", "who carries the key", "the same as", "outrank ")):
             return "unknown"
         return None
 
 
+class PublicReader:
+    """All baselines see the same bounded read. Never receive the expected value."""
+
+    def __init__(self, tok):
+        self.tokenizer = tok
+        self.full = Control(tok, False)
+        self.short = Control(tok, True)
+
+    def respond(self, prompt, manager, read):
+        self.view = (prompt, tuple(h.record.text for h in read.hits))
+        words = re.findall(r"[a-z]+|[0-9]+", (" ".join(self.view[1]) or prompt.split("Give one answer.")[0]).lower())
+        self.guesses = dict(
+            shortcut=self.short.respond(prompt, manager, read)[0],
+            first=words[0] if words else "unknown",
+            last=words[-1] if words else "unknown",
+            frequent=Counter(words).most_common(1)[0][0] if words else "unknown",
+            abstain="unknown",
+        )
+        return self.full.respond(prompt, manager, read)
+
+
+def cell(tok, n, i, d):
+    address = seed("new", i, d)
+    g = WorldGenerator(address, "development")
+    reader = PublicReader(tok)
+    counts = Counter()
+    models = ("evidence", "shortcut", "first", "last", "frequent", "abstain")
+    pair = {name: {style: [0, n] for style in ("names", "wording")} for name in models}
+    for j in range(n):
+        probes = list(cases(g, (j + address) % 4, j, i, d, tok))
+        assert probes
+        for alt, style in enumerate(("names", "wording")):
+            complete = set(models)
+            views = set()
+            for raw in probes:
+                p = variant(raw, alt, d)
+                length = len(tok.encode(p.request.prompt)) + len(tok.reg_ids) + 16
+                counts["max_length"] = max(counts["max_length"], length)
+                assert length <= 1024
+                row, _ = trial(reader, p, calls=4, rank=False)
+                assert reader.view not in views, (i, d, j, p.family, "duplicate")
+                views.add(reader.view)
+                counts["trials"] += 1
+                if p.supports:
+                    counts["book"] += 1
+                    assert row["support_at_decision"], (i, d, j, p.family, "support")
+                if not row["correct"]:
+                    raise ValueError((i, d, j, style, p.family, p.variant, "reference failure"))
+                for name, guess in reader.guesses.items():
+                    if parse_action(guess, p.options) != p.expected:
+                        complete.discard(name)
+                    else:
+                        counts[name + "_correct"] += 1
+            for name in complete:
+                pair[name][style][0] += 1
+    for name, r in pair.items():
+        r["coverage"] = counts if name == "evidence" else dict(requests=counts["trials"])
+        for key in ("names", "wording"):
+            if name == "evidence":
+                assert r[key] == [n, n]
+            elif n >= 64:
+                assert r[key][0] < 0.70 * n, (i, d, name, key, r[key])
+    for reader_type in (reader.short, reader.full):
+        assert reader_type.coverage == Counter(requests=counts["trials"])
+    return pair
+
+
 def run(tok, n):
     result = {}
-    for i in (12, 6, 2, 3, 4):
+    for i, name in enumerate(SKILLS):
         for d in range(3):
-            pair = {}
-            for blind in (True, False):
-                reader = Control(tok, blind)
-                m = measure(reader, seed("new", i, d), i, d, n)
-                pair["shortcut" if blind else "evidence"] = dict(
-                    names=m["names"], wording=m["wording"], coverage=reader.coverage
-                )
-            print(i, d, pair, flush=True)
-            result[f"{SKILLS[i]}/{d}"] = pair
-    for pair in result.values():
-        for key in ("names", "wording"):
-            assert pair["evidence"][key] == [n, n] and pair["shortcut"][key][0] < 0.7 * n
-        assert all(not r["coverage"]["unparsed"] for r in pair.values())
+            pair = cell(tok, n, i, d)
+            print(i, d, pair["evidence"]["coverage"]["trials"], pair["shortcut"]["names"], flush=True)
+            result[f"{name}/{d}"] = pair
     return result
 
 

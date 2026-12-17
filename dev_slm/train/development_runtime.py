@@ -103,6 +103,8 @@ def save(root, state, runtime, manifest, revision, counters, *, authorized_stop=
             raise ValueError("Non-increasing checkpoint")
         verify_evidence(root, previous["update"], previous.get("evidence"))
     proof = evidence(root, u)
+    if cursor.get("journal", "") != proof["chain"] or cursor.get("journal_cursor", 0) != u:
+        raise ValueError("Uncommitted telemetry drift")
     data = dict(
         evidence=proof,
         cursor=cursor,
@@ -163,6 +165,8 @@ def resume(root, runtime, manifest, revision):
     if data.get("evidence") != pointer.get("evidence"):
         raise ValueError("Recovery proof mismatch")
     verify_evidence(root, state["update"], data.get("evidence"))
+    if state.get("journal", "") != data["evidence"]["chain"] or state.get("journal_cursor", 0) != state["update"]:
+        raise ValueError("Checkpoint journal drift")
     model, optim, ema, _ = runtime
     model.core.unmerge_entry_lora()
     model.load_state_dict(data["model"])
@@ -430,9 +434,8 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
             from dev_slm.train.telemetry import score_metrics
 
             report = battery(model, tok, plan["review_seed"])
-            atomic(root / "reviews" / f"battery-{u}.json", report)
             details.update(score_metrics(report))
-        commit(root, new, "live", details)
+        commit(root, new, "live", details, battery=report if u in ENDS else None)
         if plan["save"]:
             save(root, new, runtime, manifest, revision, counts)
         return new, counts

@@ -65,10 +65,10 @@ def labels(tok, family, n, length):
 
 def action_phrase(style, person, station, tag, item, goal):
     return (
-        f"At the {station} {item}, {person} tried the {tag} tag hoping for {goal}. The indicator turned",
-        f"{person} wanted {goal}. When the {tag} tag slid into the {station} {item}, the light went",
-        f"At the {station} {item} the target was {goal}. {person} fitted the {tag} tag. The panel flashed",
-        f'"Try the {tag} tag here," said {person} beside the {station} {item}. We hoped for {goal}. We saw',
+        f"At the {station} {item}, {person} tried the {tag} tag hoping for {goal}. The observer reported",
+        f"{person} wanted {goal}. When the {tag} tag slid into the {station} {item}, the observer noted",
+        f"At the {station} {item} the target was {goal}. {person} fitted the {tag} tag. The observer recorded",
+        f'"Try the {tag} tag here," said {person} beside the {station} {item}. We hoped for {goal}. We recorded',
         f"Trial by {person} | {item} | {station} | aim {goal} | tag {tag} | observed",
         f"Test log for the {station} {item}. Requested color, {goal}. Tag, {tag}. Reading recorded by {person},",
         f"{item} report / desired {goal} / {station} / {tag} tag / witness {person} / light",

@@ -33,7 +33,8 @@ def test_rule_requires_second_symbol(tok):
     for i in range(8):
         w = window(i, 12, "conventions", 2)
         a, b = scene(w, tok), scene(w, tok, edit="operator")
-        assert a.events[0].answer != b.events[0].answer
+        assert a.events[0].answer == b.events[0].answer
+        assert a.events[1].answer != b.events[1].answer
         assert a.text.split("Under ")[0] == b.text.split("Under ")[0]
 
 

@@ -65,7 +65,9 @@ def freeze(root, proof):
         or t["bridge_edits"] != 2 * t["links_3"]
         or t["two_operators"] < c["min_two_operator"]
         or t["operator_edits"] != t["two_operators"]
-        or not 0.45 <= t.get("same_operator", 0) / t["two_operators"] <= 0.55
+        or t["first_assignment"] != t["two_operators"]
+        or t["assignment"] != t["two_operators"]
+        or not 0.20 <= t.get("same_operator", 0) / t["two_operators"] <= 0.30
         or t["route_3"] < c["min_three_routes"]
     ):
         raise ValueError("Insufficient effective depth or intervention coverage")
@@ -113,7 +115,7 @@ def accounting(root, proof):
     assert all(sha(p) == digest for p, digest in manifest["implementation"].items())
     assert not list(audit.glob("*.used"))
     review = [
-        "# Review material for Phase 5D",
+        "# Review material for Phase 5E",
         "",
         "Release "
         + sha(root / "manifest.json")

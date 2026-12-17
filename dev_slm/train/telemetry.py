@@ -66,10 +66,24 @@ def start(root, mode):
     atomic(root / "run_manifest.json", dict(schema=SCHEMA, mode=mode, model=Pilot().tier, config=Pilot().identity))
 
 
-def commit(root, s, mode, metrics):
+def _extend(previous, raw, artifacts):
+    # The expected chain lives in the controller until the atomic checkpoint.
+    h = hashlib.sha256(bytes.fromhex(previous))
+    h.update(hashlib.sha256(raw).digest())
+    for blob in artifacts:
+        h.update(hashlib.sha256(blob).digest())
+    return h.hexdigest()
+
+
+def commit(root, s, mode, metrics, *, battery=None):
     """Exactly one append per committed cursor. Recovery truncates uncommitted tail first."""
     u = s["update"]
+    if mode == "live" and (u in ENDS) != (battery is not None):
+        raise ValueError("Missing or unexpected phase battery")
+    if mode == "live" and (s.get("journal_cursor", 0) != u - 1 or metrics.get("physical", 32768) != 32768):
+        raise ValueError("Telemetry cursor or position drift")
     event = dict(schema=SCHEMA, mode=mode, update=u, metrics=metrics)
+    artifacts = []
     if u in REVIEWS:
         event["skills"] = {}
         for i in selected(u):
@@ -89,13 +103,19 @@ def commit(root, s, mode, metrics):
                 high=(h["names"]["interval"] or [None, None])[1],
                 **{f"d{j}": h["slices"].get(f"domain/{j}", {}).get("rate") for j in range(4)},
             )
-        atomic(root / "reviews" / f"{u}.json", event)
-    if u % 25 == 0 or u in REVIEWS or u == 31:
-        atomic(root / "controller.json", s)
-    with (root / "events.jsonl").open("a", encoding="utf8") as f:
-        f.write(json.dumps(event, allow_nan=False) + "\n")
+        for name, data in [(f"{u}.json", event), (f"battery-{u}.json", battery)]:
+            if data is not None:
+                artifacts.append(json.dumps(data, indent=2, allow_nan=False).replace("\n", os.linesep).encode())
+                atomic(root / "reviews" / name, data)
+    raw = (json.dumps(event, allow_nan=False) + os.linesep).encode()
+    expected = _extend(s.get("journal", ""), raw, artifacts)
+    with (root / "events.jsonl").open("ab") as f:
+        f.write(raw)
         f.flush()
         os.fsync(f.fileno())
+    s.update(journal=expected, journal_cursor=u)
+    if u % 25 == 0 or u in REVIEWS or u == 31:
+        atomic(root / "controller.json", s)
 
 
 def _prefix(root, u):
@@ -110,6 +130,7 @@ def _prefix(root, u):
 def evidence(root, u):
     rows = _prefix(root, u)
     reviews = {}
+    chain = ""
     for i, line in enumerate(rows, 1):
         row = json.loads(line)
         if (
@@ -119,9 +140,10 @@ def evidence(root, u):
             or not line.endswith(b"\n")
         ):
             raise ValueError("Invalid committed event")
-        if i not in REVIEWS:
-            continue
-        names = [f"{i}.json"]
+        if row.get("metrics", {}).get("physical", 32768) != 32768:
+            raise ValueError("Charged position drift")
+        artifacts = []
+        names = [f"{i}.json"] if i in REVIEWS else []
         if row["mode"] == "live" and i in ENDS:
             names.append(f"battery-{i}.json")
         for name in names:
@@ -132,7 +154,9 @@ def evidence(root, u):
             if name == names[0] and json.loads(raw) != row:
                 raise ValueError("Review differs from telemetry")
             reviews[name] = hashlib.sha256(raw).hexdigest()
-    return dict(events=hashlib.sha256(b"".join(rows)).hexdigest(), reviews=reviews)
+            artifacts.append(raw)
+        chain = _extend(chain, line, artifacts)
+    return dict(chain=chain, events=hashlib.sha256(b"".join(rows)).hexdigest(), reviews=reviews)
 
 
 def verify_evidence(root, u, proof):

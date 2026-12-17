@@ -1,4 +1,4 @@
-"""Reconcile workshop-3 exposures with workshop-4, with no evaluation or training dispatch."""
+"""Reconcile workshop-4 exposures with workshop-5, with no evaluation or training dispatch."""
 
 import argparse
 import json
@@ -47,28 +47,39 @@ def physical_response(records, station, tag):
 
 
 def missing(w, tok, a):
+    from dev_slm.data.development_stream import collate
+
+    # The ordinary successful visit is one completion of exactly this local history.
+    full = dict(w, retrieval=1 if w["retrieval"] % 5 == 1 else 3)
+    b = scene(full, tok)
+    if a.ids[: a.events[0].start] != b.ids[: b.events[0].start]:
+        raise ValueError("Missing status leaked into the local history")
+    if tok.vocab_size == 8192:
+        collate([b.public(full)], tok)
     survivors = {r for r in a.book.records if r.key != "spare"}
     if w["skill"] in (1, 2, 9):
-        # Complete only the torn tag. Keep any competing tags byte-identical.
-        from dev_slm.data.variations import SITES
-        from dev_slm.memory.library import Record
+        title = next(r.text.partition(":")[0] for r in b.book.records if r.key == "tag") + ":"
+        claims = [r for r in survivors if r.text.startswith(title)]
+        fixed = survivors.difference(claims)
+        if not fixed.issubset(b.book.records) or any(r.key == "tag" for r in survivors):
+            raise ValueError("Unmatched missing name")
+        if claims:
+            if tok.vocab_size == 8192:
+                from dataclasses import replace
 
-        matched = re.search(r"The (\w+) label was lost\.", a.text)
-        if not matched or any(r.key == "tag" for r in survivors):
-            raise ValueError("Tag still visible")
-        place = matched[1]
-        if place == "river":
-            place = next(r.text.split()[-1].rstrip(".") for r in survivors if r.key == "alias")
-        title = f"{a.structure['domain']} {place}:"
-        if place not in SITES or any(r.text.startswith(title) for r in survivors):
-            raise ValueError("Competing binding present")
-        used = {r.text.split(": ")[-1].rstrip(".") for r in survivors}
-        choices = [Record("log", "tag", "episodic", f"{title} {v}.", "notes") for v in SINGLE if v not in used]
-        if len(choices) < 2 or tok.encode(choices[0].text) == tok.encode(choices[1].text):
-            raise ValueError("Unique remaining name")
+                from dev_slm.data.decision import inspect_event
+
+                observed = a.public(w)
+                event = replace(a.events[0], support=tuple(r.uid for r in claims))
+                if not inspect_event(collate([observed], tok), observed, tok, event)["sufficient"]:
+                    raise ValueError("Competing claims not jointly visible")
+            if len({r.text for r in claims}) != 2 or not all(r.key.startswith("claim") for r in claims):
+                raise ValueError("Unopposed competing claim")
+        else:
+            used = {r.text.split(": ")[-1].rstrip(".") for r in survivors}
+            if len({tuple(tok.encode(v)) for v in SINGLE if v not in used}) < 2:
+                raise ValueError("Unique remaining name")
     else:
-        full = dict(w, retrieval=3)
-        b = scene(full, tok)
         if not survivors.issubset(b.book.records) or set(b.events[0].support) <= {r.uid for r in survivors}:
             raise ValueError("Missing intervention failed")
         alt = scene(full, tok, edit="binding")
@@ -105,14 +116,15 @@ def heuristics(root):
             if ev.kind == "missing":
                 missing(w, tok, a)
                 scores["missing_checked"] += 1
+                scores["conflict_checked"] += int(any(r.key.startswith("claim") for r in a.book.records))
             if ev.kind == "route" and i == 6 and ev.channel == "book":
                 for j in range(1, w["links"]):
                     b = scene(w, tok, edit="sign" + str(j))
                     if b.events[0].answer == ev.answer or a.ids[: ev.start] != b.ids[: ev.start]:
                         raise ValueError("Unnecessary downstream link")
                     scores["route_interventions"] += 1
-            if ev.kind == "rule" and a.structure["links"] == 2:
-                ops.add(tuple(sorted(a.structure["operators"])))
+            if ev.kind == "rule" and a.structure["links"] == 4:
+                ops.add(tuple(sorted(a.structure["operators"][:2])))
             if ev.kind == "name" and ev.channel == "book":
                 name = tok.decode(list(ev.answer))
                 labels.add(name)

@@ -9,7 +9,7 @@ from dev_slm.data.corpus import sha, verify_files
 from dev_slm.data.freeze import coverage
 from dev_slm.data.phase5b import PARENT
 from dev_slm.data.scorecard import check_refinement
-from dev_slm.train.development import MEM, Pilot, atomic
+from dev_slm.train.development import MEM, SKILLS, Pilot, atomic
 from dev_slm.train.scenarios import CASES
 
 
@@ -115,26 +115,29 @@ def summarize(index, proof, parent):
     if (
         mastery["release"] != m
         or teaching["release"] != m
-        or set(mastery["controls"])
-        != {f"{s}/{d}" for s in ("acquisition", "composition", "naming", "observable", "arbitrary") for d in range(3)}
+        or set(mastery["controls"]) != {f"{s}/{d}" for s in SKILLS for d in range(3)}
+        or set(teaching["lessons"]) != set(mastery["controls"])
+        or any(c[k] != 32 for c in teaching["lessons"].values() for k in ("prefix_lm", "causal_ntp"))
+        or h["conflict_checked"] < 64
         or teaching["conventions"]["two"] != t["two_operators"]
-        or teaching["conventions"]["shortcut"] + t["same_operator"] != t["two_operators"]
+        or teaching["conventions"]["same"] != t["same_operator"]
+        or teaching["conventions"]["equality_correct"] > 0.55 * t["two_operators"]
         or min(teaching["aliases"][k] for k in ("prefix_lm", "causal_ntp")) < 64
         or any(level != 2 for level in simulations["pass"]["levels"])
     ):
-        raise ValueError("Incomplete Phase 5D proof")
+        raise ValueError("Incomplete Phase 5E proof")
     for pair in mastery["controls"].values():
         for style in ("names", "wording"):
             if (
                 pair["evidence"][style] != [64, 64]
-                or pair["shortcut"][style][1] != 64
-                or pair["shortcut"][style][0] >= 45
+                or set(pair) != {"evidence", "shortcut", "first", "last", "frequent", "abstain"}
+                or any(pair[name][style][1] != 64 or pair[name][style][0] >= 45 for name in pair if name != "evidence")
                 or any(r["coverage"].get("unparsed", 0) for r in pair.values())
             ):
                 raise ValueError("Mastery control regression")
     artifacts = {p.relative_to(proof).as_posix(): sha(p) for p in proof.rglob("*.json") if p.name != "decision.json"}
     return dict(
-        schema="phase5d-evidence-v1",
+        schema="phase5e-evidence-v1",
         pins=pins,
         parent=PARENT,
         implementation=checks["code"]["evidence"]["revision"],

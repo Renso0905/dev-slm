@@ -74,21 +74,54 @@ def cases(g, domain, index, i, d, tok):
             w.names,
             "unknown",
         )
-    if i == 8 and d:
-        yield from primary(w.change("goal" if d == 1 else "binding"))
+    if i == 2 and d == 2:
+        # Keep both current labels and the old local observation fixed.
+        # Only the alias changes. A stale value is absent from retrieval.
+        code = g.names(domain, index, 6)[5]
+        old = g.names(domain, index, 6)[4]
+        history = f"Yesterday {a} held the name {old}. We received a new edition."
+        for flip in range(2):
+            target = w.names[flip]
+            records = (
+                Record("log", "first", "episodic", f"{a} holds {old}.", "ledger", version=1),
+                Record("log", "first", "episodic", f"{a} holds {c}.", "ledger", version=2),
+                Record("log", "second", "episodic", f"{b} holds {e}.", "ledger"),
+                Record("log", "alias", "semantic", f"{code} means {target}.", "ledger"),
+            )
+            req = Request(Book(w.scope, records), f"Which name does {code} hold now?", history)
+            yield Probe(
+                "naming",
+                f"alias{flip}",
+                req,
+                (c, e, old),
+                (c, e)[flip],
+                (frozenset({"log/alias@1", ("log/first@2", "log/second@1")[flip]}),),
+            )
     if i == 10 and d:
-        context = f"{a} lends to {b}. {e} borrows from {c}."
-        if d == 2:
-            context += f" {b} also borrows from {e} the next day. Use the first two transactions."
-        yield Probe("analogy", "voice", Request(blank, f"Who plays the same lending role as {a}?", context), (c, e), c)
+        left = rng.randrange(2)
+        for flip in (0, 1):
+            verb = ("lends to", "borrows from")
+            ctx = f"{a} {verb[left]} {b}. {e} {verb[flip]} {c}."
+            if d == 2:
+                ctx += f" Later {b} borrowed from {e}. Use the first two transactions."
+            for j, person in enumerate((a, b)):
+                yield Probe(
+                    "analogy",
+                    f"voice{flip}_{j}",
+                    Request(blank, f"Who plays the same lending role as {person}?", ctx),
+                    (c, e),
+                    (e, c)[j ^ left ^ flip],
+                )
     if i == 11 and d == 2:
-        yield Probe(
-            "perspective",
-            "absent",
-            Request(blank, f"Where will {a} look first?", f"{a} left the box at {c}. In secret {b} took it to {e}."),
-            (c, e),
-            c,
-        )
+        for seen in (0, 1):
+            cue = f"While {a} watched" if seen else f"In secret while {a} was away"
+            yield Probe(
+                "perspective",
+                f"move{seen}",
+                Request(blank, f"Where will {a} look first?", f"{a} left the box at {c}. {cue}, {b} took it to {e}."),
+                (c, e),
+                (c, e)[seen],
+            )
     if i == 0:
         length = 1 + index % 4 + 4 * d
         rng = g.rng(domain, index, "letters")
@@ -168,14 +201,27 @@ def cases(g, domain, index, i, d, tok):
                 Record("log", "mark", "episodic", f"{a} carries {value}.", "diary", version=j)
                 for j, value in enumerate((c, e), 1)
             )
-            req = Request(Book(w.scope, records), f"What does {a} carry now?", "Time passed. " * 8)
+            req = Request(
+                Book(w.scope, records),
+                f"What does {a} carry now?",
+                f"{a} carried {c} yesterday. " + "Time passed. " * 8,
+            )
             yield Probe("revision", "delay", req, (c, e), e, (frozenset({"log/mark@2"}),))
     elif i == 7:
         yield from (
             p for p in functions(g, domain, index) if p.family in ("function", "indeterminate", "magnitude")[: 1 + d]
         )
     elif i == 8:
+        # Preserve the four original interventions. Extend with the missing
+        # joint change, then alter the rule rather than replaying duplicates.
         yield from primary(w)
+        if d:
+            changed = w.change("binding").change("goal")
+            yield replace(next(primary(changed)), variant="joint")
+        if d == 2:
+            manual = replace(changed, rule=1 - changed.rule)
+            for p in list(primary(manual))[:3]:
+                yield replace(p, variant="manual_" + p.variant)
     elif i in (10, 11):
         families = ("analogy",) if i == 10 else ("perspective", "hierarchy", "containment")
         yield from (p for p in structural_transfer(g, domain, index) if p.family in families)

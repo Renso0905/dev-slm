@@ -353,8 +353,10 @@ def dashboard_check(out):
         atomic(demo / "readiness.json", dict(checks=[dict(id="mock_failure", status="fail")]))
         path = demo / "events.jsonl"
         before = dashboard(root, "demo")
-        require(before["events"][1]["skills"]["discrimination"]["reason"] == "prerequisite_practice",
-                "Advanced without a mastered prerequisite")
+        require(
+            before["events"][1]["skills"]["discrimination"]["reason"] == "prerequisite_practice",
+            "Advanced without a mastered prerequisite",
+        )
         require(before["events"][3]["skills"]["symbols"]["reason"] == "advance_one_level", "Missing promotion")
         require(before["events"][3]["skills"]["composition"]["reason"] == "provisional", "Missing sample warning")
         source = [json.loads(line) for line in path.read_bytes().splitlines()]
@@ -395,17 +397,48 @@ def dashboard_check(out):
 
 
 def forecast(tok, measured):
+    from dev_slm.eval.world_probes import probes
+
     gen = WorldGenerator(1701)
-    lengths = [len(list(cases(gen, 0, 0, i, 0, tok))) for i in range(13)]
+    sizes = [[len(list(cases(gen, 0, 0, i, d, tok))) for d in range(3)] for i in range(13)]
+    lengths = [row[0] for row in sizes]
     trials = sum(128 * sum(lengths[i] for i in selected(u)) for u in REVIEWS)
+    suite = list(probes(gen, 0, 0))
+    phase_trials = 5 * 64 * len(suite)
+    state = initial()
+    fresh = baseline = retained = 0
+    for u in REVIEWS:
+        state["update"] = u
+        results = {}
+        retention = {}
+        for i, k in enumerate(state["skills"]):
+            for b in k["baselines"]:
+                retained += 64 * sizes[i][b["difficulty"]]
+                retention[f"{i}/{b['difficulty']}"] = [64, 64]
+            if i in selected(u):
+                n = 64 * sizes[i][k["difficulty"]]
+                fresh += 2 * n
+                if k["passes"]:
+                    baseline += n
+                results[SKILLS[i]] = dict(families=64, names=[64, 64], wording=[64, 64], baseline=[64, 64])
+        apply_review(state, dict(**ticket(state, "fixture"), results=results, retention=retention), "fixture")
     return dict(
         skills=lengths,
         rotating_trials=trials,
-        all_diagnostics_per_skill=81 * 64 * 13 * len(REVIEWS),
-        phase_diagnostics=5 * 64 * 81,
-        cpu_hours=(trials + 5 * 64 * 81) * measured / 3600,
+        phase_diagnostics=phase_trials,
+        all_diagnostics_per_skill=len(suite) * 64 * 13 * len(REVIEWS),
+        phase_candidate_scores=5 * 64 * sum(len(p.options) for p in suite if p.expected != "unknown"),
+        all_pass=dict(
+            fresh=fresh,
+            baseline=baseline,
+            retention=retained,
+            total=fresh + baseline + retained,
+            cpu_hours=(fresh + baseline + retained + phase_trials) * measured / 3600,
+        ),
+        cpu_hours=(trials + phase_trials) * measured / 3600,
         trial_seconds=measured,
-        assumptions="64 families, two forms, initial difficulty. Extra retention and promotion probes excluded.",
+        assumptions="64 families and two forms. Initial and all-pass scenarios use one measured mean. "
+        "Candidate ranking cost and ordinary validation may differ from this estimate.",
     )
 
 
