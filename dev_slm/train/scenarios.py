@@ -53,6 +53,9 @@ def simulate(case):
     snapshots = {}
     slots = Counter()
     cells = Counter()
+    exposure = Counter()
+    from dev_slm.data.events import channel
+
     config = Pilot()
     for u in range(1, 3053):
         plan = advance_plan(state, case)
@@ -62,6 +65,16 @@ def simulate(case):
             if w["skill"] is None:
                 continue
             slots[str(w["skill"])] += 1
+            if w["preview"]:
+                if w["fallback"] or w["delivered"] != "guided" or w["difficulty"] != 0:
+                    raise ValueError("Misreported preview")
+                exposure[w["preview"]] += 1
+            if w["skill"] in (7, 8) and w["memory"] and channel(w) == "mixed":
+                exposure["action_" + str(w["links"])] += 1
+            if w["skill"] == 6 and channel(w) != "missing":
+                exposure["route_" + str(w["links"])] += 1
+            if w["skill"] == 12 and not w["fallback"]:
+                exposure["two_operators"] += 1
             cells[
                 f"{plan['phase']}/{w['source']}/{w['skill']}/{w['difficulty']}/{w['layout']}/{int(w['memory'])}/{w['delivered']}"
             ] += 1
@@ -78,6 +91,13 @@ def simulate(case):
         or sum(state["delivered"].values()) != 61528
     ):
         raise ValueError("Budget drift")
+    if (
+        state["delivered"]["stretch"] != state["buckets"]["stretch"]
+        or exposure["route_3"] < 500
+        or exposure["two_operators"] < 1200
+        or min(exposure["action_2"], exposure["action_3"]) < 800
+    ):
+        raise ValueError("Practice vanished")
     restarted = {}
     for u, cursor in snapshots.items():
         end = min(u + 100, 3052)
@@ -97,6 +117,7 @@ def simulate(case):
         realized=state["delivered"],
         fallback=state["fallbacks"],
         skills=slots,
+        exposure=exposure,
         levels=levels,
         trace=digest(trace),
         resume=restarted,

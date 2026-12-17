@@ -3,6 +3,7 @@
 import random
 from dataclasses import asdict, dataclass, replace
 
+from dev_slm.data.variations import CONTEXTS, OPS, SITES, action_phrase, labels, name_phrase, signal
 from dev_slm.data.workshop import COLORS, ITEMS, PEOPLE, VERSION, _line, _reserve
 from dev_slm.data.worlds import DOMAINS, Book, check_text
 from dev_slm.memory.library import Record, Scope
@@ -125,7 +126,15 @@ def scene(w, tok, *, edit="", validation=False):
 
     r = rng("words")
     transfer = w.get("delivered", w.get("bucket")) == "transfer"
-    basic = bool(w.get("fallback"))
+    preview = w.get("preview")
+    basic = bool(w.get("fallback")) and not preview
+    style = rng("form").randrange(4) + 4 * int(
+        transfer or rng("voice").randrange(4) == 0 and w.get("delivered") != "emerging"
+    )
+    if transfer:
+        style = 4 + rng("form").randrange(4)
+    setting = rng("setting").choice(CONTEXTS)
+    places = rng("place").sample(SITES, 5)
     typ = channel(w)
     if edit == "missing":
         typ = "missing"
@@ -135,7 +144,11 @@ def scene(w, tok, *, edit="", validation=False):
     loc = "annex" if validation else "bench"
     cue = noun
     topic = f"{noun} {loc}" if validation else noun
-    revision = dependent and (s in (1, 2, 9) and d == 2 or w["retrieval"] % 5 == 1 and s in (1, 2, 7, 8, 9))
+    revision = (
+        preview != "label"
+        and dependent
+        and (s in (1, 2, 9) and d == 2 or w["retrieval"] % 5 == 1 and s in (1, 2, 7, 8, 9))
+    )
     fmt = "ledger" if transfer else "visit"
     scope = Scope(f"{VERSION}-{family}", "development" if validation else "train", edition=2 if revision else 1)
     records = []
@@ -183,22 +196,11 @@ def scene(w, tok, *, edit="", validation=False):
         if validation:
             return _reserve(r, focus, noun)
         if focus in (7, 8):
-            who = r.choice(PEOPLE)
-            a, b, c = r.sample(COLORS, 3)
-            x, y = r.sample(ITEMS, 2)
-            other = (
-                f"{b} and {a} worked alike."
-                if s == 7 and d == 0
-                else f"{b} meant the opposite of {a} on this two way control."
-            )
-            line = (
-                f"In {noun} game {i}, {who} wore {c}. {other} "
-                f"At {a}, using the {x} earned a point. Using the {y} cost one."
-            )
-            if d == 2 or i % 4 == 0:
-                line += f" The rule changed. The {x} now cost a point at {a}."
-            return line
-        return f"{noun.capitalize()} notes. " + _line(r, focus, noun, False)
+            return signal(r, i, s, d, noun, PEOPLE, COLORS, ITEMS)
+        header = r.choice(
+            (f"{noun.capitalize()} notes.", f"Near the {noun}.", f"By the {noun}.", f"{noun.capitalize()} diary.")
+        )
+        return header + " " + _line(r, focus, noun, False)
 
     if validation:
         # Ordinary validation has distinct structures, identities, text, scope and records.
@@ -209,14 +211,23 @@ def scene(w, tok, *, edit="", validation=False):
         text = "\n".join(parts)
         check_text(text)
         return Scene(text, tuple(ids), Book(scope, tuple(records)), [], dict(skill=s, channel="reserved", level=d))
+    redraws = 0
     name_count = 0
     role_count = 1
     rule_count = 0
     order = rng("order")
     marker = r.choice(PEOPLE)
-    push(f"{marker} visited the {topic}." if not transfer else f"Inventory | {topic} | recorded by {marker}.")
+    push(
+        f"{marker} visited the {topic} at the {setting}."
+        if not transfer
+        else f"Inventory | {setting} | {topic} | recorded by {marker}."
+    )
+    if s == 2 and w.get("layout") == "prefix_lm":
+        push(f"The entry we needed was filed under {topic} {places[0]}.")
     # Select the lookup interval without inspecting a label or the success of retrieval.
     distance = 0 if w.get("layout") == "prefix_lm" and family % 2 else 1 + family % (2 if basic else 4)
+    if preview == "label" and w.get("layout") == "prefix_lm":
+        distance = 0
     block = max(0, distance - 1)
     if w.get("layout") == "prefix_lm" and distance == 1:
         distance = 0
@@ -224,21 +235,52 @@ def scene(w, tok, *, edit="", validation=False):
         push(aside(len(parts)))
     push(f"The {topic} log was open. We checked the {noun} page.")
     cutoff = 96 if not distance else distance * 128 - 4
+    if preview == "label" and w.get("layout") == "prefix_lm":
+        # The same plain lookup is visible to the prefix query and its trailing pool.
+        if len(ids) < 42:
+            push(aside(len(parts)))
+        for person in rng("attendants").sample(PEOPLE, 12):
+            if len(ids) >= 76:
+                break
+            push(
+                r.choice(
+                    (
+                        f"{person} came in.",
+                        f"{person} signed in.",
+                        f"{person} took notes.",
+                        f"{person} waited.",
+                        f"{person} looked up.",
+                    )
+                )
+            )
+        push(f"Check the {topic} {places[0]} tag.")
     while len(ids) < cutoff:
         push(aside(len(parts)))
+    r = rng("primary")
     if s in (7, 8):
         # Two physically independent units. Changing intention cannot alter either sensor.
         output = ("red", "blue")
-        links = 1 if basic else 2 if d == 0 else 3
-        stations = rng("devices").sample(["east", "west", "north", "south"], 2)
-        tags = rng("tags").sample(["gold", "black", "green", "white"], 2)
+        links = w.get("links") or (1 if basic else 2 if d == 0 else 3)
+        if links not in (1, 2, 3):
+            raise ValueError("Bad depth")
+        stations = rng("devices").sample(["east", "west", "north", "south", "upper", "lower", "front", "back"], 2)
+        tags = rng("tags").sample(["gold", "black", "green", "white", "pink", "silver", "yellow", "brown"], 2)
         goal = rng("goal").randrange(2) ^ int(edit == "goal")
         paths = []
         state = []
         for j, (station, tag) in enumerate(zip(stations, tags)):
             bit = rng(f"binding{j}").randrange(2) ^ int(edit == ("binding" if not j else "remap"))
             rule = rng(f"manual{j}").randrange(2) ^ int(edit == ("manual" if not j else "manual2"))
-            pair = ["silk", "iron"] if links > 1 else list(output[rule:] + output[:rule])
+            material = rng("material").choice(
+                [("silk", "iron"), ("wood", "glass"), ("stone", "paper"), ("clay", "steel")]
+            )
+            traits = rng("traits").choice([("cool", "warm"), ("hard", "soft"), ("thin", "thick"), ("high", "low")])
+            pair = material if links > 1 else output[rule:] + output[:rule]
+            bridge = (
+                (rng("bridge" + str(j)).randrange(2) ^ int(edit == ("bridge" if not j else "bridge2")))
+                if links == 3
+                else 0
+            )
             key = f"tab{j}"
             if missing and not j:
                 paths.append([])
@@ -248,20 +290,21 @@ def scene(w, tok, *, edit="", validation=False):
                 fact(key, f"{topic} {station}: {tag} gives {pair[bit]}.", old=f"{topic} {station}: {tag} disconnected.")
             ]
             if links == 3:
-                if j == 0 or missing:
-                    common = fact("map", f"{topic}: silk cool, iron warm.", "semantic")
-                path.append(common)
+                a, b = traits
+                lo, hi = material
+                if rng("map order" + str(j)).randrange(2):
+                    lo, hi = hi, lo
+                mapped = dict(zip(material, (traits[bridge], traits[bridge ^ 1]), strict=True))
+                path.append(fact(f"map{j}", f"{topic} {station}: {lo} {mapped[lo]}, {hi} {mapped[hi]}.", "semantic"))
+            else:
+                a, b = pair
             if links > 1:
-                a, b = ("cool", "warm") if links == 3 else pair
-                path.append(
-                    fact(
-                        f"rule{j}",
-                        f"{topic} {station}: {a} shows {output[rule]}, {b} shows {output[rule ^ 1]}.",
-                        "procedural",
-                    )
-                )
+                left, right = output[rule], output[rule ^ 1]
+                if rng("manual order" + str(j)).randrange(2):
+                    a, b, left, right = b, a, right, left
+                path.append(fact(f"rule{j}", f"{topic} {station}: {a} shows {left}, {b} shows {right}.", "procedural"))
             paths.append(path)
-            state.append(bit ^ rule)
+            state.append(bit ^ bridge ^ rule)
         rule_count = links
         role_count = 2
         context()
@@ -269,12 +312,7 @@ def scene(w, tok, *, edit="", validation=False):
             if missing:
                 observe("missing", f"The {station} entry was torn. {marker} said, Please", "check the log again")
                 break
-            lead = (
-                f"{station} | {tag} tag | wanted {output[goal]} | seen"
-                if transfer
-                else f"At the {station} {noun}, {marker} tried the {tag} tag "
-                f"hoping for {output[goal]}. The indicator turned"
-            )
+            lead = action_phrase(style, marker, station, tag, noun, output[goal])
             observe("action", lead, output[state[j]], paths[j], j)
             if s == 8 and not basic or d:
                 push(f"The goal changed to {output[goal ^ 1]}. The same indicator still showed {output[state[j]]}.")
@@ -296,23 +334,29 @@ def scene(w, tok, *, edit="", validation=False):
         count = 1 if basic or (s == 2 and d == 0) else (2, 5, 5)[d]
 
         name_count = count
-        alpha = ("cat bird ice water wind" if validation else "bear fish king snow dog").split()
         length = (1, 2, 3 + family % 2, 5 + family % 4, 9 + family % 4)[family % 5]
         if s == 1:
             length = 1
+        # Check both prospective names before choosing the intervention. A whole-word
+        # comparison alone misses tokens reused at the start of a longer word.
+        alias = (s == 9 and d >= 1) or (s == 2 and d == 2)
+        prompt = name_phrase(style, marker, "river" if alias else places[0], topic)
+        history = ids + [272] + tok.encode(prompt)
 
-        names = []
-        for i in range(max(count, 2)):
-            letters = rng("identity" + str(i)).choices(alpha, k=length - 1)
-            names.append(" ".join(letters + [alpha[(i + family) % 5]]))
-        if length >= 5 and count > 2:
-            names[2:] = alpha[2:count]
-        if length == 1:
-            names = alpha[family % 5 :] + alpha[: family % 5]
+        def occurs(label):
+            seq = tok.encode(label)
+            return any(history[j : j + len(seq)] == seq for j in range(len(history)))
+
+        for redraws in range(32):
+            names = labels(tok, family if not redraws else seed(family, "redraw", redraws), max(2, count), length)
+            if not dependent or not any(map(occurs, names[:2])):
+                break
+        else:
+            raise ValueError("Exhausted collision-free labels")
         names[:2] = order.sample(names[:2], 2)
         if edit == "binding":
             names[0], names[1] = names[1], names[0]
-        places = rng("place").sample(["east", "west", "front", "back", "side"], count)
+        places = places[:count]
         path = []
         for i, place in enumerate(places):
             if missing and not i:
@@ -322,7 +366,6 @@ def scene(w, tok, *, edit="", validation=False):
             uid = fact("tag" if not i else str(i), text, old=old if not i else None)
             if not i:
                 path.append(uid)
-        alias = (s == 9 and d >= 1) or (s == 2 and d == 2)
         if alias:
             path.append(fact("alias", f"{topic} river means {places[0]}.", "semantic"))
         if typ == "irrelevant":
@@ -330,11 +373,6 @@ def scene(w, tok, *, edit="", validation=False):
             push(f"At the {noun} we saw the name {names[0]} on the first tag.")
         context()
         place = "river" if alias else places[0]
-        prompt = (
-            f"Label ledger | {topic} | {place} | inscription"
-            if transfer
-            else f"{marker} read the {place} {noun} label aloud. It said"
-        )
         if missing:
             observe("missing", f"The {place} label was lost. {marker} asked, Please", "find the label")
         else:
@@ -344,59 +382,67 @@ def scene(w, tok, *, edit="", validation=False):
         if s == 12:
             times = 4 if basic else (8, 4, 2)[d]
             rule_count = 1 if basic else 2
-            ops = ["bif", "gok"] if not validation else ["vox", "zic"]
-            if rng("rule").randrange(2):
-                ops.reverse()
+            ops = rng("operators").sample(OPS, 2)
+            steps = rng("values").sample((2, 3, 4, 5, 6, 7), 2)
             if edit == "binding":
-                ops.reverse()
-            for i in range(rule_count):
-                if not w["memory"]:
-                    path.append(fact(str(i), f"{topic} {ops[i]} means move {i + 1} steps.", "procedural"))
-            context()
-            if not missing:
-                for j in range(times):
-                    i = j % rule_count
-                    push(f"On strip {j + 1}, {marker} tried {ops[i]} and moved {i + 1} steps.")
-                a, b = r.sample([0, 1], 2)
-                # A newly observed action, never an evaluation arithmetic query.
-                if basic:
-                    observe("rule", f"On a fresh strip {marker} tried {ops[0]} again and moved", "1 step", path)
-                else:
-                    observe(
-                        "rule",
-                        f"Under {ops[a]} then {ops[b]}, the marker moved {a + 1} steps and then",
-                        f"{b + 1} steps",
-                        path,
+                steps.reverse()
+            # Constituent observations precede actual movement. Never print a solution table.
+            order_demo = rng("order-demo")
+            sequence = []
+            for _ in range(times // 2):
+                sequence.extend(order_demo.sample([0, 1], 2) if not basic else [0, 0])
+            for j, i in enumerate(sequence):
+                push(
+                    order_demo.choice(
+                        (
+                            f"On strip {j + 1}, {marker} tried {ops[i]} and moved {steps[i]} steps.",
+                            f"The {noun} slid {steps[i]} steps when {marker} called {ops[i]}.",
+                            f"Move {j + 1} | {ops[i]} | {steps[i]} steps.",
+                        )
                     )
-                # Demonstrations alone resolve this local practice.
+                )
+            a, b = rng("pair").sample([0, 1], 2)
+            if basic:
+                observe("rule", f"On a fresh strip {marker} tried {ops[0]} again and moved", f"{steps[0]} steps")
+            else:
+                prompt = (
+                    f"Trial | {ops[a]} then {ops[b]} | {steps[a]} steps then"
+                    if transfer
+                    else f"Under {ops[a]} then {ops[b]}, the marker moved {steps[a]} steps and then"
+                )
+                observe("rule", prompt, f"{steps[b]} steps")
+            if not missing:
                 events[-1] = replace(events[-1], channel="local", support=())
         else:
-            links = 1 if basic else (1, 2, 2)[d] if s == 4 else (2, 3, 3)[d]
+            links = w.get("links") or (1 if basic else (1, 2, 2)[d] if s == 4 else (2, 3, 3)[d])
             rule_count = links
             route = rng("route").randrange(2) ^ int(edit == "binding")
-            source = "paper"
-            # Both downstream branches are public. Changing only the starting edge selects another path.
+            pairs = rng("destinations").sample(
+                [("square", "circle"), ("top", "base"), ("red", "blue"), ("left", "right")], 3
+            )
             if d == 2:
                 path.append(fact("change", f"{topic} night: use the reverse of the final sign.", "procedural"))
             for j in range(links):
-                pair = (("square", "circle"), ("top", "base"), ("red", "blue"))[j]
-                if not (missing and j == 0):
-                    # Keep downstream facts in canonical order in the matched pair.
-                    start = ("square", "top")[j - 1] if j else source
-                    end = pair[0] if j else pair[route]
-                    path.append(fact(str(j), f"{topic} {start} leads to {end}.", "procedural"))
-                if j:
-                    other = ("circle", "base")[j - 1]
-                    uid = fact("spare" + str(j), f"{topic} {other} leads to {pair[1]}.", "procedural")
-                    if route:
-                        path[-1] = uid
-                source = pair[route]
+                pair = pairs[j]
+                if not j:
+                    if not missing:
+                        path.append(fact("0", f"{topic} paper leads to {pair[route]}.", "procedural"))
+                else:
+                    flip = rng(f"sign{j}").randrange(2) ^ int(edit == f"sign{j}")
+                    for side, start in enumerate(pairs[j - 1]):
+                        end = pair[side ^ flip]
+                        key = str(j) if not side else "spare" + str(j)
+                        wording = (
+                            f"{topic} {start} leads to {end}."
+                            if rng("voice" + key).randrange(2)
+                            else f"{topic}: from {start} go to {end}."
+                        )
+                        uid = fact(key, wording, "procedural")
+                        if side == route or (d == 2 and j == links - 1):
+                            path.append(uid)
+                    route ^= flip
             context()
-            if d == 2:
-                source = pair[1 - route]
-                path.extend(
-                    [f"log/{k}@1" for k in (str(links - 1), "spare" + str(links - 1)) if f"log/{k}@1" not in path]
-                )
+            source = pair[route ^ int(d == 2)]
             time = " at night" if d == 2 else ""
             prompt = (
                 f"Route | {noun} | paper{time} | arrival"
@@ -430,7 +476,9 @@ def scene(w, tok, *, edit="", validation=False):
         if transfer:
             prompt = f"Entry for {noun} | " + prompt.replace(". ", " | ")
         observe("local", prompt, answer)
-    if w["memory"] and (not records or typ == "irrelevant" or s in (7, 8) or (s != 2 and len(records) < 5)):
+    if w["memory"] and (
+        not records or typ == "irrelevant" or (s in (7, 8) and links < 3) or (s != 2 and len(records) < 5)
+    ):
         fact("spare", f"{topic}: {'six' if edit == 'irrelevant' else 'four'} pens.")
     order.shuffle(records)
     if edit == "irrelevant" and not any(x.key == "spare" for x in records):
@@ -455,7 +503,23 @@ def scene(w, tok, *, edit="", validation=False):
     check_text(text)
     if not edit and not 850 <= len(ids) <= 1020:
         raise ValueError("Length failure")
+    # Whole-book fit is a V8K construction constraint. The live collator separately
+    # enforces the 96-ID limit on every read, including on byte-level test vocabularies.
+    if (
+        tok.vocab_size == 8192
+        and w["memory"]
+        and s in (7, 8)
+        and sum(len(tok.encode(rec.text)) for rec in records if "disconnected" not in rec.text and rec.key != "spare")
+        > 96
+    ):
+        raise ValueError("Device budget")
     shape = dict(
+        label_redraws=redraws,
+        preview=preview,
+        style=style,
+        setting=setting,
+        operators=tuple(ops) if s == 12 else None,
+        attempts=(stations, tags, goal) if s in (7, 8) else None,
         demonstrations=times if s == 12 else 0,
         skill=s,
         operation=("scaffold" if basic else "full"),

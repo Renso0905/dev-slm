@@ -1,0 +1,139 @@
+"""Bind aggregate local evidence to one candidate without issuing a review or a grant."""
+
+import argparse
+import json
+from pathlib import Path
+from statistics import mean
+
+from dev_slm.data.corpus import sha, verify_files
+from dev_slm.data.freeze import coverage
+from dev_slm.data.phase5b import PARENT
+from dev_slm.data.scorecard import check_refinement
+from dev_slm.train.development import MEM, Pilot, atomic
+from dev_slm.train.scenarios import CASES
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def summarize(index, proof, parent):
+    index = index.resolve()
+    release = read(index / "manifest.json")
+    verify_files(index, release)
+    pins = read(proof / "pins.json")
+    m = sha(index / "manifest.json")
+    if (
+        pins != {k: release[k] for k in ("protocol", "criteria", "refinement")} | dict(manifest=m)
+        or release["parent"] != PARENT
+        or sha(parent / "manifest.json") != PARENT
+        or release["training"]
+        or list(index.rglob("*.used"))
+    ):
+        raise ValueError("Release mismatch")
+    prior = read(parent / "manifest.json")
+    same = [p for p in prior["files"] if p.startswith(("sources/", "index/", "replay/"))]
+    if any(release["files"][p] != prior["files"][p] for p in same):
+        raise ValueError("Unreviewed source changes")
+    events = read(index / "audit/events.json")
+    t = events["totals"]
+    coverage(events, read(Path("configs/phase5b.json"))["thresholds"])
+    c = read(Path("configs/phase5c.json"))
+    reports = {name: read(proof / (name + ".json")) for name in ("scorecard", "frozen", "live", "accounting")}
+    for r in reports.values():
+        if r.get("release", r.get("manifest")) != m:
+            raise ValueError("Wrong report")
+    h = reports["scorecard"]["heuristics"]
+    check_refinement(h, t, c)
+    counts = reports["live"]["counts"]
+    accounted = reports["accounting"]["overall"]
+    if (
+        any(counts[k] != accounted[k] for k in ("padding", "head1", "head2", "head3", "head4"))
+        or events["rejected"]
+        or counts["dependent"] != counts["supported"]
+        or counts["dependent"] != t["dependent_events"]
+        or counts["physical"] != 100007936
+        or counts["enabled"] != sum(MEM)
+        or read(index / "audit/cross.json")["flags"]
+    ):
+        raise ValueError("Accounting failure")
+    ready = read(proof / "readiness/readiness.json")
+    checks = {entry["id"]: entry for entry in ready["checks"]}
+    if (
+        checks["candidate_index"]["evidence"]["sha256"] != m
+        or ready["real_optimizer_steps"]
+        or any(
+            v["status"] != "pass"
+            for k, v in checks.items()
+            if k not in {"authorization", "optimizer_capacity", "provenance"}
+        )
+    ):
+        raise ValueError("Pending software or hardware checks")
+    frozen = reports["frozen"]
+    if frozen["updates"] or frozen["reader"]["status"] != "fixture" or frozen["reader"]["release"] != m:
+        raise ValueError("Invalid frozen fixture")
+    contrast = {}
+    for width in (4, 8):
+        rows = [r for r in frozen["contrast"] if r["width"] == width]
+        n = counts[f"with_positive{width}"]
+        active = [counts[f"phase_{p}_batches_{width}"] for p in range(1, 6)]
+        if (
+            n < c[f"info_batches_{width}"]
+            or n != sum(active)
+            or min(active) < 2
+            or any(sum(r["phase"] == p for r in rows) != 2 for p in range(1, 6))
+            or any(not (r["delta"] > 0 and abs(r["delta"] - r["expected"]) <= 1e-4) for r in rows)
+        ):
+            raise ValueError("Missing contrastive evidence")
+        contrast[width] = dict(
+            eligible=n,
+            total=97664 // width,
+            by_phase=active,
+            positives=counts["positives" if width == 8 else "positives4"],
+            samples=len(rows),
+            mean_delta=mean(r["delta"] for r in rows),
+            mean_share=mean(r["weighted_share"] for r in rows),
+        )
+    simulations = {}
+    for case in CASES:
+        s = read(proof / "feedback" / (case + ".json"))
+        if s["sources"] != list(Pilot().sources.values()) or s["reads"] != MEM or s["realized"]["stretch"] != 3076:
+            raise ValueError("Feedback budget drift")
+        simulations[case] = {k: s[k] for k in ("exposure", "realized", "levels", "resume")}
+    a = simulations["none"]["exposure"]
+    if (
+        any(a[f"action_{i}"] != t[f"links_{i}"] for i in (1, 2, 3))
+        or a["route_3"] != t["route_3"]
+        or a["two_operators"] != t["two_operators"]
+    ):
+        raise ValueError("Planned lessons differ from rendered observations")
+    matrix = read(proof / "matrix.json")
+    if len(matrix["matrix"]) != 39:
+        raise ValueError("Missing skill levels")
+    artifacts = {p.relative_to(proof).as_posix(): sha(p) for p in proof.rglob("*.json") if p.name != "decision.json"}
+    return dict(
+        schema="phase5c-evidence-v1",
+        pins=pins,
+        parent=PARENT,
+        implementation=checks["code"]["evidence"]["revision"],
+        sources_unchanged=len(same),
+        reports=artifacts,
+        verdict=ready["verdict"],
+        updates=0,
+        contrast=contrast,
+        exposure=t,
+        language=reports["scorecard"]["language"],
+        heuristics=h,
+        adaptive_types=matrix["sampled_types"],
+        simulations=simulations,
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    for key in ("index", "proof", "parent"):
+        parser.add_argument(key, type=Path)
+    args = parser.parse_args()
+    result = summarize(**vars(args))
+    atomic(args.proof / "decision.json", result)
+    print(result["pins"], result["verdict"], result["contrast"])

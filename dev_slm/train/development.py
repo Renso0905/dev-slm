@@ -290,8 +290,25 @@ def lesson(s, source, rng):
     if not candidates or k["misses"] >= 2:
         prerequisite = rng.choice(DEPS[i] or (0,))
     difficulty = 0 if prerequisite is not None else k["difficulty"]
-    increment(k["exposures"], str(difficulty))
     return i, difficulty, bucket, prerequisite
+
+
+def preview_slot(source, skill, n, p, prefix, memory, bucket):
+    """Deterministic practice within purpose. Never writes a mastery field."""
+    if bucket == "stretch":
+        return None
+    roll = seed("guided", n) % 100
+    if source == "naming" and roll < (82 if memory and prefix else 19):
+        return "label", 2
+    if source == "relations" and roll < 24:
+        return "route", 6
+    if source == "conventions" and roll < 36:
+        return "convention", 12
+    if source == "evidence" and skill not in (7, 8) and roll < 10:
+        return "chain", 7 + seed("consequence", n) % 2
+    if skill in (7, 8) and roll >= (42, 30, 20, 14, 12)[p]:
+        return "chain", None
+    return None
 
 
 def plan_update(s, budget=32):
@@ -319,15 +336,46 @@ def plan_update(s, budget=32):
         skill, difficulty, bucket, practice = lesson(s, i, rng)
         requested = skill
         fallback = None
-        if practice is not None:
+        layout = "prefix_lm" if j // 8 == prefix else "causal_ntp"
+        guided = preview_slot(SOURCES[i], skill, n, p, layout == "prefix_lm", j in enabled, bucket)
+        preview = None
+        links = 0
+        if guided:
+            preview, choice = guided
+            skill = skill if choice is None else choice
+            difficulty = 0
+            practice = None
+            delivered = "guided"
+        elif bucket == "stretch":
+            practice = None
+            difficulty = min(2, s["skills"][skill]["difficulty"] + 1)
+            delivered = bucket
+        elif practice is not None:
             fallback = "two_misses" if s["skills"][skill]["misses"] >= 2 else "empty_bucket"
             if fallback == "two_misses" and practice in POOL[i]:
                 skill = practice
             increment(s["fallbacks"], fallback)
-        delivered = "prerequisite" if fallback else bucket
+            delivered = "prerequisite"
+        else:
+            delivered = bucket
+        if skill in (7, 8):
+            if preview == "chain":
+                links = 3 if seed("relay", n) % 100 < (18, 27, 39, 49, 56)[p] else 2
+            else:
+                links = 1 if fallback else (2 if not difficulty else 3)
+        if skill == 6:
+            links = (
+                2 + int(seed("trail", n) % 100 < (24, 32, 42, 53, 60)[p])
+                if preview == "route"
+                else 1
+                if fallback
+                else 2
+                if not difficulty
+                else 3
+            )
         if skill is not None:
+            increment(s["skills"][skill]["exposures"], str(difficulty))
             increment(s["delivered"], delivered)
-        layout = "prefix_lm" if j // 8 == prefix else "causal_ntp"
         windows.append(
             dict(
                 id=n,
@@ -342,6 +390,8 @@ def plan_update(s, budget=32):
                 bucket=bucket,
                 practice=practice,
                 requested=requested,
+                preview=preview,
+                links=links,
                 delivered=delivered,
                 fallback=fallback,
                 register_at=96,

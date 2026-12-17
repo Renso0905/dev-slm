@@ -15,7 +15,7 @@ from dev_slm.data.worlds import Book
 from dev_slm.memory.library import Scope, tokenizer_id
 from dev_slm.train.development import Pilot, digest
 
-SCHEMA = "unified-corpus-v3"
+SCHEMA = "unified-corpus-v4"
 
 
 def verify_files(root, release):
@@ -51,6 +51,7 @@ def verify_files(root, release):
         or release["implementation"] != code
         or release["protocol"] != sha(plan)
         or protocol() != json.loads(plan.read_bytes())
+        or release["refinement"] != sha("configs/phase5c.json")
         or release["criteria"] != sha("configs/phase5b.json")
         or release["config_file"] != sha("configs/unified_2m_pilot.json")
     ):

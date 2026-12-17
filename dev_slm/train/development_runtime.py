@@ -334,6 +334,13 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
         ):
             totals[key] = sum(m.get(key, 0) for m in metrics)
             counts[key] = counters.get(key, 0) + totals[key]
+        counts["contrast_batches"] = counters.get("contrast_batches", 0) + sum(m["positives"] > 0 for m in metrics)
+        for depth in (1, 2, 3):
+            name = f"actions_{depth}"
+            counts[name] = counters.get(name, 0) + sum(
+                w["memory"] and w["skill"] in (7, 8) and w["links"] == depth and w["retrieval"] % 17 != 0
+                for w in plan["windows"]
+            )
         counts["by_source"] = {
             key: counters.get("by_source", {}).get(key, 0) + sum(m["by_source"].get(key, 0) for m in metrics)
             for key in SOURCES
@@ -347,6 +354,10 @@ def advance(runtime, state, tok, documents, root, manifest, revision, counters, 
                 clipped=[counts["clipped"], u],
                 accumulated_compute=counts["compute_positions"],
                 actual_practice=new["delivered"].get("prerequisite", 0),
+                guided=new["delivered"].get("guided", 0),
+                stretch=new["delivered"].get("stretch", 0),
+                contrast_batches=[counts["contrast_batches"], u * len(batches)],
+                **{f"actions_{i}": counts[f"actions_{i}"] for i in (1, 2, 3)},
                 **{"targets_" + k: v for k, v in counts["by_source"].items()},
                 **{"positions_" + k: v * 1024 for k, v in zip(SOURCES, new["used"], strict=True)},
                 **dict(zip(("ntp_targets", "mtp2_targets", "mtp3_targets", "mtp4_targets"), counts["scored"])),

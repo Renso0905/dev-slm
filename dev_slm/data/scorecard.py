@@ -1,4 +1,4 @@
-"""Reconcile workshop-1 exposures with workshop-2, with no evaluation or training dispatch."""
+"""Reconcile workshop-2 exposures with workshop-3, with no evaluation or training dispatch."""
 
 import argparse
 import json
@@ -7,83 +7,142 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from dev_slm.data.corpus import lines, sha
-from dev_slm.data.events import prediction
+from dev_slm.data.events import channel, scene
 from dev_slm.data.phase5b import PARENT
+from dev_slm.data.variations import SINGLE
 from dev_slm.tokenizer import DevelopmentalTokenizer
-from dev_slm.train.development import atomic, phase
-
-
-def key(w):
-    return f"{phase((w['id'] - 1) // 32 + 1) + 1}/{w['layout']}"
+from dev_slm.train.development import atomic
 
 
 def before(root):
     if sha(root / "manifest.json") != PARENT:
         raise ValueError("Wrong parent")
-    tok = DevelopmentalTokenizer.load(root / "index/tokenizer.json")
-    pattern = re.compile(r"tried tag (\w+) to make the \w+ (\w+)\. The indicator (lit up|stayed dark)")
-    cells = defaultdict(Counter)
-    for n in range(6):
-        for doc in lines(root / f"worlds/{n}.jsonl"):
-            if doc["split"] != "train":
-                continue
-            w = doc["window"]
-            t = doc["text"]
-            c = cells[key(w)]
-            if w["memory"] and w["skill"] == 2 and "I called the" in t:
-                name = t.split("I called the")[1].split('"')[1].strip("!")
-                c["names"] += 1
-                c["prior"] += int("I looked for " + name + " among" in t.split("I called the")[0])
-            if w["skill"] not in (7, 8) or "The indicator" not in t:
-                continue
-            a = pattern.findall(t)
-            tag, goal, outcome = a[0]
-            c["all_later"] += len(a) - 1
-            c["all_prior_correct"] += sum(((x == tag) == (y == goal)) == (z == outcome) for x, y, z in a[1:])
-            if not w["memory"]:
-                continue
-            raw = len(tok.encode(t.split("The indicator ", 1)[0] + "The indicator"))
-            c["memory_actions"] += 1
-            c["timely"] += int(raw >= 96 if w["prefix"] else prediction(raw) >= 128)
-    count = sum(cells.values(), Counter())
-    if count["timely"] != 644 or count["all_prior_correct"] != 90533:
-        raise ValueError("Wrong diagnostic coverage")
-    return cells
+    manifest = json.loads((root / "manifest.json").read_bytes())
+    path = root / "audit/events.json"
+    if sha(path) != manifest["files"]["audit/events.json"]:
+        raise ValueError("Stale parent results")
+    slices = json.loads(path.read_bytes())["slices"]
+    return {k: v for k, v in slices.items() if re.fullmatch(r"[1-5]/(causal_ntp|prefix_lm)", k)}
+
+
+def physical_response(records, station, tag):
+    """Independent forward reading of a published installation. No private simulator state."""
+    current = {r.key: r for r in sorted(records, key=lambda rec: rec.version)}
+    facts = [
+        r.text.split(": ")[1].rstrip(".") for r in current.values() if r.text.split(":")[0].endswith(" " + station)
+    ]
+    lookup = {}
+    for row in facts:
+        for entry in row.split(", "):
+            left, right = entry.replace(" gives ", " ").replace(" shows ", " ").split()
+            if left in lookup:
+                raise ValueError("Ambiguous current table")
+            lookup[left] = right
+    answer = tag
+    for depth in (1, 2, 3):
+        answer = lookup[answer]
+        if answer in ("red", "blue"):
+            return answer, depth
+    raise ValueError("Unresolved reading")
+
+
+def missing(w, tok, a):
+    survivors = {r for r in a.book.records if r.key != "spare"}
+    if w["skill"] in (1, 2, 9):
+        # Complete only the torn tag. Keep any competing tags byte-identical.
+        from dev_slm.data.variations import SITES
+        from dev_slm.memory.library import Record
+
+        matched = re.search(r"The (\w+) label was lost\.", a.text)
+        if not matched or any(r.key == "tag" for r in survivors):
+            raise ValueError("Tag still visible")
+        place = matched[1]
+        if place == "river":
+            place = next(r.text.split()[-1].rstrip(".") for r in survivors if r.key == "alias")
+        title = f"{a.structure['domain']} {place}:"
+        if place not in SITES or any(r.text.startswith(title) for r in survivors):
+            raise ValueError("Competing binding present")
+        used = {r.text.split(": ")[-1].rstrip(".") for r in survivors}
+        choices = [Record("log", "tag", "episodic", f"{title} {v}.", "notes") for v in SINGLE if v not in used]
+        if len(choices) < 2 or tok.encode(choices[0].text) == tok.encode(choices[1].text):
+            raise ValueError("Unique remaining name")
+    else:
+        full = dict(w, retrieval=3)
+        b = scene(full, tok)
+        if not survivors.issubset(b.book.records) or set(b.events[0].support) <= {r.uid for r in survivors}:
+            raise ValueError("Missing intervention failed")
+        alt = scene(full, tok, edit="binding")
+        if not survivors.issubset(alt.book.records) or alt.events[0].answer == b.events[0].answer:
+            raise ValueError("Missing case is solvable")
 
 
 def heuristics(root):
-    # Each challenge has one prior outcome and a completely new tag. The controlled
-    # repeat is scored separately. No access to the expected outcome when guessing.
-    pattern = re.compile(
-        r"At the (\w+) \w+, \w+ tried the (\w+) tag hoping for (\w+)\. The indicator turned (red|blue)\."
-    )
     scores = Counter()
+    tok = DevelopmentalTokenizer.load(root / "index/tokenizer.json")
+    labels = set()
+    singles = set()
+    ops = set()
+    contexts = set()
+    families = set()
     for n in range(6):
-        docs = lines(root / f"worlds/{n}.jsonl")
-        books = lines(root / f"books/{n}.jsonl")
-        for doc, book in zip(docs, books, strict=True):
+        for doc in lines(root / f"worlds/{n}.jsonl"):
+            if doc["family"] in families:
+                raise ValueError("Repeated world")
+            families.add(doc["family"])
             w = doc["window"]
-            if doc["split"] != "train" or w["skill"] not in (7, 8):
+            if doc["split"] != "train" or w["skill"] is None:
                 continue
-            text = doc["text"]
-            matches = list(pattern.finditer(text))
-            if not matches:
+            i = w["skill"]
+            if i not in (1, 2, 4, 6, 7, 8, 9, 12):
                 continue
-            first, second = matches
-            station, tag, goal, answer = second.groups()
-            prior = text[: second.start(4)]
+            if i in (1, 4, 9) and channel(w) != "missing":
+                continue
+            a = scene(w, tok)
+            if doc["fingerprint"] != a.fingerprint(w):
+                raise ValueError("Different realization")
+            ev = a.events[0]
+            contexts.add(a.structure["setting"])
+            if ev.kind == "missing":
+                missing(w, tok, a)
+                scores["missing_checked"] += 1
+            if ev.kind == "route" and i == 6 and ev.channel == "book":
+                for j in range(1, w["links"]):
+                    b = scene(w, tok, edit="sign" + str(j))
+                    if b.events[0].answer == ev.answer or a.ids[: ev.start] != b.ids[: ev.start]:
+                        raise ValueError("Unnecessary downstream link")
+                    scores["route_interventions"] += 1
+            if ev.kind == "rule" and a.structure["links"] == 2:
+                ops.add(tuple(sorted(a.structure["operators"])))
+            if ev.kind == "name" and ev.channel == "book":
+                name = tok.decode(list(ev.answer))
+                labels.add(name)
+                if len(ev.answer) == 1:
+                    singles.add(name)
+            if ev.kind != "action":
+                continue
+            stations, tags, goal = a.structure["attempts"]
+            second = a.events[1]
+            answer = tok.decode(list(second.answer))
+            prior = tok.decode(list(a.ids[: second.start]))
+            first = tok.decode(list(ev.answer))
+            station, tag = stations[1], tags[1]
             colors = re.findall(r"\b(red|blue)\b", prior)
-            records = [r["text"] for r in book["records"] if "disconnected" not in r["text"]]
+            records = [r.text for r in a.book.records if "disconnected" not in r.text]
             predictions = dict(
-                previous=first.group(4),
-                flip="red" if first.group(4) == "blue" else "blue",
-                goal=goal,
+                previous=first,
+                flip="red" if first == "blue" else "blue",
+                goal=("red", "blue")[goal],
                 side="red" if station in ("east", "north") else "blue",
                 frequency=max(("red", "blue"), key=colors.count),
                 last=colors[-1],
                 order="blue",
             )
             if records:
+                for j in (0, 1):
+                    result, depth = physical_response(a.book.records, stations[j], tags[j])
+                    if result != tok.decode(list(a.events[j].answer)) or depth != w["links"]:
+                        raise ValueError("World disagrees with published records")
+                    scores["physical_checks"] += 1
 
                 def candidate(r):
                     found = re.findall(r"\b(red|blue)\b", r)
@@ -93,21 +152,86 @@ def heuristics(root):
                 predictions["lexical"] = candidate(
                     max(records, key=lambda r: len(set(re.findall(r"\w+", r)) & {station, tag}))
                 )
+                predictions["lexical_filled"] = predictions["lexical"] or "red"
+                if depth >= 2:
+                    predictions["manual_first"] = next(
+                        candidate(r) for r in records if station + ":" in r and "shows" in r
+                    )
+                scores[f"depth_{depth}"] += 1
+                scores[f"depth_{depth}_lexical"] += int(predictions["lexical"] == answer)
             for name, pred in predictions.items():
                 scores[name + "_n"] += 1
                 scores[name + "_answered"] += int(pred is not None)
                 scores[name + "_correct"] += int(answer == pred)
             scores["windows"] += 1
-            scores["repeats"] += int("tag again showed" in text)
+            scores["repeats"] += len(a.events) - 2
+        print(n, scores["windows"], flush=True)
+    scores.update(
+        dict(
+            distinct_labels=len(labels),
+            single_token_labels=len(singles),
+            operator_pairs=len(ops),
+            contexts=len(contexts),
+            scopes=len(families),
+        )
+    )
     return scores
+
+
+def check_refinement(s, t, c):
+    n = t["memory_actions"]
+    if (
+        s["lexical_n"] != n
+        or s["physical_checks"] != 2 * n
+        or s["missing_checked"] != t["missing"]
+        or s["lexical_correct"] / n > c["lexical_max"]
+        or s["lexical_filled_correct"] / n > c["filled_lexical_max"]
+        or s["distinct_labels"] < c["min_distinct_labels"]
+        or s["single_token_labels"] < c["min_word_inventory"]
+        or s["operator_pairs"] < c["min_operator_pairs"]
+        or s["contexts"] < c["min_contexts"]
+    ):
+        raise ValueError("Shortcut or variety regression")
+    for name in ("action", "naming"):
+        prefix = "action" if name == "action" else "name"
+        if sum(t.get(f"{prefix}_form_{j}", 0) > 0 for j in range(8)) < c[f"min_{name}_forms"]:
+            raise ValueError("Representation collapsed")
+
+
+def variety(root):
+    """Comparable lexical and phrasing sample. Exclude digits, speaker punctuation and audit fields."""
+    from dev_slm.train.development import seed
+
+    vocab = set()
+    phrases = set()
+    ids = []
+    words = 0
+    for shard in range(6):
+        for d in lines(root / f"worlds/{shard}.jsonl"):
+            idx = d["window"]["id"]
+            if d["split"] != "train" or seed("phrasing", idx) % 32:
+                continue
+            ids.append(idx)
+            tokens = re.findall("[a-z]+", d["text"].lower())
+            vocab.update(tokens)
+            words += len(tokens)
+            phrases.update(zip(tokens, tokens[1:], tokens[2:], tokens[3:]))
+    return sorted(ids), dict(
+        rows=len(ids), words=words, vocabulary=len(vocab), unique_fourgrams=len(phrases), fourgrams=words - 3 * len(ids)
+    )
 
 
 def run(old, index, out):
     events = json.loads((index / "audit/events.json").read_bytes())
     past = before(old)
+    ids, before_text = variety(old)
+    current, after_text = variety(index)
+    if ids != current or not ids:
+        raise ValueError("Invalid language sample")
     scores = heuristics(index)
     if scores["windows"] != events["totals"]["actions"] or scores["repeats"] != events["totals"]["all_repeats"]:
         raise ValueError("Unparsed outcomes")
+    check_refinement(scores, events["totals"], json.loads(Path("configs/phase5c.json").read_bytes()))
     pairs = {k: dict(before=v, after=events["slices"][k]) for k, v in past.items()}
     groups = defaultdict(dict)
     for d in lines(index / "index/documents.jsonl"):
@@ -122,6 +246,7 @@ def run(old, index, out):
         out,
         dict(
             parent=PARENT,
+            language=dict(before=before_text, after=after_text),
             manifest=sha(index / "manifest.json"),
             cells=pairs,
             heuristics=scores,

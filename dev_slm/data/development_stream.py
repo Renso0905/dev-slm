@@ -219,13 +219,24 @@ def _pools(rows, inputs, tok, prefix, stats):
     positives = torch.full((len(rows),), -1)
     if prefix and len(tokens) > 1:
         for b, row in enumerate(rows):
-            if (
-                row.source == "naming"
-                and len(row.book.records) == 1
-                and row.book.records[0].key == "tag"
-                and valid[b, 0].any()
+            if row.source != "naming" or len(row.book.records) != 1 or not valid[b, 0].any():
+                continue
+            record = row.book.records[0]
+            title, sep, _ = record.text.partition(":")
+            if record.key != "tag" or not sep or record.version != 1 or not title:
+                continue
+            # Only an explicit lookup in the public prefix. No private labels or later text.
+            if title not in tok.decode(inputs[b, :prefix].tolist()):
+                continue
+            u = int(ep[b, 0, 0])
+            if list(sources)[u][:3] != (row.book.scope.world, row.book.scope.edition, record.uid):
+                continue
+            # The loss uses all keys in the microbatch. Reject ambiguous or identical negatives.
+            if any(
+                j != u and (t == tokens[u] or tok.decode(list(t)).startswith(title + ":")) for j, t in enumerate(tokens)
             ):
-                positives[b] = ep[b, 0, 0]
+                continue
+            positives[b] = u
     targets = positives if (positives >= 0).any() else None
     return EpisodicMemoryBatch(ids, ids != tok.pad_id, flat, ep, valid, 128, targets, origins), list(sources)
 
@@ -264,7 +275,7 @@ def separate_segments(rows, tok):
         yield CollatedBatch("causal_ntp", x, y[:, 0], y[:, 1:], None, None)
 
 
-def collate(rows, tok):
+def collate(rows, tok, *, audit=None):
     start = perf_counter()
     mode = rows[0].layout
     if mode not in ("prefix_lm", "causal_ntp") or any(row.layout != mode for row in rows):
@@ -337,7 +348,9 @@ def collate(rows, tok):
     if any(r.events for r in rows):
         from dev_slm.data.decision import verify
 
-        verify(prepared, rows, tok)
+        logs = verify(prepared, rows, tok)
+        if audit is not None:
+            audit.extend(logs)
     return prepared
 
 

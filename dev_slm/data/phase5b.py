@@ -1,4 +1,4 @@
-"""Phase 5B local candidate build. No training or confirmation dispatch."""
+"""Phase 5C local candidate build. No training or confirmation dispatch."""
 
 import argparse
 import hashlib
@@ -13,7 +13,6 @@ import numpy as np
 import torch
 
 from dev_slm.data.corpus import lines, sha
-from dev_slm.data.decision import verify
 from dev_slm.data.development_stream import collate
 from dev_slm.data.events import scene
 from dev_slm.tokenizer import DevelopmentalTokenizer
@@ -31,13 +30,13 @@ from dev_slm.train.development import (
     ticket,
 )
 
-PARENT = "570d2f4766207f894ba02b3c4d38984c5d53cc3da54d870760a5978c730fb099"
+PARENT = "a94ee6569d4b335f959018b469ebc6e8162deece77318e63f5f306be986806f7"
 
 
 def reuse(old, out):
     manifest = old / "manifest.json"
     if sha(manifest) != PARENT:
-        raise ValueError("Incorrect Phase 5 parent")
+        raise ValueError("Incorrect Phase 5B parent")
     original = json.loads(manifest.read_bytes())
     out.mkdir(parents=True, exist_ok=False)
     for rel, expected in original["files"].items():
@@ -153,6 +152,20 @@ def twins(w, a, tok, packed):
     c = dict(matched=1, common_start=int(divergence > ev.start), discriminating_supported=1)
     c[f"first_difference_chunk_{r['chunk']}"] = 1
     if ev.kind == "action":
+        depth = a.structure["links"]
+        for i in (0, 1):
+            if len(a.events[i].support) != depth:
+                raise ValueError("Unsubstantiated chain length")
+            for level, name in ((2, "manual"), (3, "bridge")):
+                if depth < level:
+                    continue
+                changed = compare(name + ("2" if i else ""), i, True)
+                if sum(x != y for x, y in zip(a.book.records, changed.book.records, strict=True)) != 1:
+                    raise ValueError("Extra intervention")
+                if a.events[1 - i].answer != changed.events[1 - i].answer:
+                    raise ValueError("Coupled devices")
+                c[name + "_edits"] = c.get(name + "_edits", 0) + 1
+        c[f"links_{depth}"] = 1
         alt = compare("remap", 1, True)
         second = a.events[1]
         prediction = second.answer != ev.answer
@@ -196,8 +209,9 @@ def worker(out, chunk):
                 split = "validation" if val else "train"
                 if not val:
                     row = a.public(w)
-                    packed = collate([row], tok)
-                    trace = verify(packed, [row], tok)[0]
+                    audit = []
+                    packed = collate([row], tok, audit=audit)
+                    trace = audit[0]
                     x = trace[0]
                     stats = Counter(
                         windows=1,
@@ -213,6 +227,15 @@ def worker(out, chunk):
                         missing=int(x["kind"] == "missing"),
                     )
                     stats.update(twins(w, a, tok, packed))
+                    stats["label_redraws"] += a.structure["label_redraws"]
+                    if x["kind"] == "route" and w["skill"] == 6:
+                        stats["route_" + str(a.structure["links"])] += 1
+                    if x["kind"] == "rule" and a.structure["links"] == 2:
+                        stats["two_operators"] += 1
+                    if x["kind"] in ("name", "action"):
+                        stats[f"{x['kind']}_form_{a.structure['style']}"] += 1
+                    if w["preview"]:
+                        stats["guided_" + w["preview"]] += 1
                     stats["dependent_events"] += packed.stats.get("dependent", 0)
                     stats["supported_events"] += packed.stats.get("supported", 0)
                     stats["cue_in_query"] += int(x["cue"] and x["attempted"])

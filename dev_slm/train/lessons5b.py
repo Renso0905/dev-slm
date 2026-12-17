@@ -30,7 +30,18 @@ def check(index, out):
                 if w["skill"] is None:
                     continue
                 key = tuple(
-                    w[k] for k in ("skill", "source", "difficulty", "layout", "memory", "delivered", "fallback")
+                    w[k]
+                    for k in (
+                        "skill",
+                        "source",
+                        "difficulty",
+                        "layout",
+                        "memory",
+                        "delivered",
+                        "fallback",
+                        "preview",
+                        "links",
+                    )
                 ) + (channel(w),)
                 if key in seen:
                     continue

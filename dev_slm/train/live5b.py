@@ -11,7 +11,31 @@ import torch
 from dev_slm.data.corpus import PackedCorpus, sha
 from dev_slm.data.development_stream import collate
 from dev_slm.tokenizer import DevelopmentalTokenizer
-from dev_slm.train.development import atomic
+from dev_slm.train.development import atomic, phase
+
+
+def validate_targets(p, rows, totals, step, width):
+    mem = p.memory
+    if not p.stats["positives"]:
+        return
+    for i, key in enumerate(mem.target_pos_ep_idx.tolist()):
+        if key < 0:
+            continue
+        r = rows[i]
+        if (
+            r.source != "naming"
+            or len(r.book.records) != 1
+            or not r.events
+            or r.events[0].kind != "name"
+            or r.events[0].channel != "book"
+            or r.events[0].support != (p.origins[key][2],)
+            or r.book.scope.world != p.origins[key][0]
+            or len(p.origins) < 2
+            or not ((mem.chunk_tok_ep_idx[i, 0] == key) & mem.chunk_tok_valid[i, 0]).any()
+        ):
+            raise ValueError("Invalid positive")
+        totals[f"negatives{width}"] += len(p.origins) - 1
+    totals[f"phase_{phase(step) + 1}_batches_{width}"] += 1
 
 
 def part(index, worker, width):
@@ -23,6 +47,7 @@ def part(index, worker, width):
         for start in range(32 * u + 1, 32 * (u + 1) + 1, 8):
             rows = [docs.observe(docs.slots[i], tok) for i in range(start, start + 8)]
             batch = collate(rows, tok)
+            validate_targets(batch, rows, totals, u + 1, 8)
             s = batch.stats
             if s["duplicates"] or s.get("dependent", 0) != s.get("supported", 0):
                 raise ValueError(start)
@@ -51,6 +76,7 @@ def part(index, worker, width):
                 # Only these batches can possibly have positives under the single-record rule.
                 for sub in (rows[:4], rows[4:]):
                     small = collate(sub, tok)
+                    validate_targets(small, sub, totals, u + 1, 4)
                     totals["checked4"] += 1
                     totals["positives4"] += small.stats["positives"]
                     totals["with_positive4"] += int(small.stats["positives"] > 0)
@@ -76,6 +102,13 @@ def check(index, out, workers):
         or counts["compute_positions"] - counts["physical"] != expected["extra"]["8"]["extra_tensor_positions"]
     ):
         raise ValueError("Charged/compute mismatch")
+    c = json.loads(Path("configs/phase5c.json").read_bytes())
+    for width in (4, 8):
+        if (
+            counts[f"with_positive{width}"] < c[f"info_batches_{width}"]
+            or min(counts[f"phase_{p}_batches_{width}"] for p in range(1, 6)) <= 0
+        ):
+            raise ValueError("Sparse contrastive coverage")
     atomic(out / "live.json", dict(manifest=expected["release"], counts=counts))
     print(counts)
 

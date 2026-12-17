@@ -2,14 +2,18 @@
 
 from dev_slm.train.development import seed
 
-VERSION = "workshop-2"
+VERSION = "workshop-3"
 ITEMS = (
     "ribbon spindle pebble pouch mitten buckle paddle basket handle button "
-    "sleeve coaster cushion parcel brush cord ruler magnet"
+    "sleeve coaster cushion parcel brush cord ruler magnet "
+    "tassel spool token charm notebook badge rack compass frame bundle pad flask mat vase"
 ).split()
 PLACES = "counter doorway stool desk bench mat pier porch table tray step ledge".split()
 COLORS = "red blue green gold silver white purple pink brown violet yellow black".split()
-PEOPLE = "Ben Fern Gia Kit Flo Gabe Bea Greg Kim Bryn Glen Gus Fay Finn Grace Kat".split()
+PEOPLE = (
+    "Ben Fern Gia Kit Flo Gabe Bea Greg Kim Bryn Glen Gus Fay Finn Grace Kat "
+    "Nora Alma Leo Mira Hugo Ivy June Rose Otto Tess"
+).split()
 
 PATTERNS = "striped dotted checkered plain woven painted printed folded".split()
 

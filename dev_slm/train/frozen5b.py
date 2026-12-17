@@ -131,6 +131,58 @@ def isolation(model, rows, tok):
     return len(p.segments)
 
 
+def contrast(model, corpus, tok):
+    """Measure the actual marginal change using the same frozen tensors and public inputs."""
+    from dev_slm.train.development import ENDS, Pilot
+
+    reports = []
+    for phase, (lo, hi) in enumerate(zip([0, *ENDS[:-1]], ENDS, strict=True), 1):
+        for width in (4, 8):
+            found = 0
+            for start in range(32 * lo + 1, 32 * hi + 1, width):
+                slots = [corpus.slots[i] for i in range(start, start + width)]
+                if not any(w["layout"] == "prefix_lm" and w["source"] == "naming" and w["memory"] for w in slots):
+                    continue
+                p = collate([corpus.observe(w, tok) for w in slots], tok)
+                if not p.stats["positives"]:
+                    continue
+                without = replace(p, memory=replace(p.memory, target_pos_ep_idx=None), stats=dict(p.stats, positives=0))
+                active, metrics = development_loss(model, p, 8)
+                control, baseline = development_loss(model, without, 8)
+                main = int((p.batch.ntp_labels != -100).sum())
+                scale = main / p.stats["scored"][0]
+                raw = metrics["infonce_loss"]
+                delta = float(active - control)
+                expected = scale * Pilot().losses["infonce"] * raw
+                if (
+                    "infonce_loss" in baseline
+                    or not 0 < delta
+                    or abs(delta - expected) > 1e-4
+                    or abs(metrics["sequence_loss"] - baseline["sequence_loss"]) > 1e-5
+                ):
+                    raise ValueError("Contrastive contribution mismatch")
+                reports.append(
+                    dict(
+                        phase=phase,
+                        width=width,
+                        start=start,
+                        positives=p.stats["positives"],
+                        head1=main,
+                        total=p.stats["scored"][0],
+                        raw=raw,
+                        delta=delta,
+                        expected=expected,
+                        weighted_share=delta / active.item(),
+                    )
+                )
+                found += 1
+                if found == 2:
+                    break
+            if found != 2:
+                raise ValueError("Missing phase coverage")
+    return reports
+
+
 def run(index, assets, out):
     tok = DevelopmentalTokenizer.load(index / "index/tokenizer.json")
     corpus = PackedCorpus(index, tok)
@@ -143,6 +195,8 @@ def run(index, assets, out):
     result["reader"] = reader_fixture(ck, tok, corpus)
     print("recovery and EMA ok", flush=True)
     with torch.inference_mode():
+        result["contrast"] = contrast(model, corpus, tok)
+        print("contrastive pairs", len(result["contrast"]), flush=True)
         for layout in ("causal_ntp", "prefix_lm"):
             chosen = {}
             for i, w in corpus.slots.items():

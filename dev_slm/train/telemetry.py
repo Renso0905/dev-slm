@@ -39,6 +39,7 @@ GROUPS = {
     "accumulated_compute eligible_token eligible_span " + " ".join("targets_" + s for s in SOURCES),
     "Observation counts": "events_mixed events_book events_irrelevant events_local events_missing name_actions",
     "Charged positions": " ".join("positions_" + s for s in SOURCES),
+    "Phase 5C": "guided stretch contrast_batches actions_1 actions_2 actions_3",
     "Window counts": " ".join(SOURCES),
 }
 KEYS = set(" ".join(GROUPS.values()).split())

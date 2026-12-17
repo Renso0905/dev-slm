@@ -53,6 +53,20 @@ def freeze(root, proof):
     if json.loads((root / "audit/cross.json").read_bytes())["flags"]:
         raise ValueError("Review split collisions before freezing")
     coverage(checks, json.loads(Path("configs/phase5b.json").read_bytes())["thresholds"])
+    c = json.loads(Path("configs/phase5c.json").read_bytes())
+    t = checks["totals"]
+    n = t["memory_actions"]
+    if (
+        sum(t[f"links_{i}"] for i in range(1, 4)) != n
+        or t["links_1"] / n < c["action_one_min"]
+        or (t["links_2"] + t["links_3"]) / n < c["action_multi_min"]
+        or t["links_3"] / n < c["action_three_min"]
+        or t["manual_edits"] != 2 * (t["links_2"] + t["links_3"])
+        or t["bridge_edits"] != 2 * t["links_3"]
+        or t["two_operators"] < c["min_two_operator"]
+        or t["route_3"] < c["min_three_routes"]
+    ):
+        raise ValueError("Insufficient effective depth or intervention coverage")
     plan = root / "audit/confirmation-final.json"
     with plan.open("x") as f:
         json.dump(protocol(), f, indent=2, sort_keys=True)
@@ -68,6 +82,7 @@ def freeze(root, proof):
         generator=sha("dev_slm/data/workshop.py"),
         config_file=sha("configs/unified_2m_pilot.json"),
         criteria=sha("configs/phase5b.json"),
+        refinement=sha("configs/phase5c.json"),
         protocol=sha(plan),
         windows=97664,
         training=False,
@@ -77,7 +92,13 @@ def freeze(root, proof):
     proof.mkdir(exist_ok=True, parents=True)
     (proof / "pins.json").write_text(
         json.dumps(
-            dict(manifest=sha(root / "manifest.json"), protocol=sha(plan), criteria=release["criteria"]), indent=2
+            dict(
+                manifest=sha(root / "manifest.json"),
+                protocol=sha(plan),
+                criteria=release["criteria"],
+                refinement=release["refinement"],
+            ),
+            indent=2,
         )
     )
     accounting(root, proof)
