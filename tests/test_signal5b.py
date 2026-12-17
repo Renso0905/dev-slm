@@ -203,3 +203,9 @@ def test_partial_support_cannot_pass(tok):
     assert x["partial"] and not x["sufficient"]
     with pytest.raises(ValueError, match="Incomplete support"):
         collate([replace(row, events=(event,))], tok)
+
+
+def test_symbol_level_bands(tok):
+    from dev_slm.train.readiness import symbol_bands
+
+    assert symbol_bands(tok) == [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]]

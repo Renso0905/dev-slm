@@ -188,12 +188,20 @@ def source_checks(tok):
     return dict(rejected=13, validation_first=True, chains=53, spacing=1536)
 
 
+def symbol_bands(tok):
+    gen = WorldGenerator(1701, "development")
+    lengths = []
+    for level in range(3):
+        sizes = {len(tok.encode(next(cases(gen, 0, j, 0, level, tok)).expected)) for j in range(12)}
+        require(sizes == set(range(1 + level * 4, 5 + level * 4)), "Name coverage mismatch")
+        lengths.append(sorted(sizes))
+    return lengths
+
+
 @torch.inference_mode()
 def cpu(tok, model):
     totals = []
-    gen = WorldGenerator(1701, "development")
-    lengths = {len(tok.encode(next(cases(gen, 0, j, 0, 0, tok)).expected)) for j in range(12)}
-    require(lengths == set(range(1, 13)), "Name coverage mismatch")
+    symbol_bands(tok)
     for layout in ("causal_ntp", "prefix_lm"):
         for enabled in (False, True):
             windows = plan_update(initial())["windows"]
