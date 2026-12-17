@@ -102,6 +102,9 @@ def test_matched_review(skill, needle, tok):
 def test_competing_alias(tok):
     rows = [p for p in cases(WorldGenerator(45), 0, 0, 9, 1, tok) if p.family == "alias_cycle"]
     assert len({p.request.query for p in rows}) >= 2
+    for left, right in (rows[:2], rows[2:]):
+        assert left.request.query.replace("first", "second") == right.request.query
+        assert left.request.book == right.request.book and left.expected != right.expected
     for p in rows:
         facts = [r.text.strip(".").split() for r in p.request.book.records]
         assert sum(1 for x in facts if x[1] == "carries" and any(x[0] in t and "names" in t for t in facts)) == 2

@@ -239,11 +239,12 @@ def relations(g: WorldGenerator, domain: int, index: int):
             ("episodic", f"{f} carries {a}."),
             ("episodic", f"{h} carries {b}."),
         ]
-        for j, subject in enumerate((d, e)):
+        # Pin both lookup terms so ranking cannot choose the alias for the reader.
+        for j, subject in enumerate(("first", "second")):
             carrier = int((first, second)[j] == h)
             req = Request(
                 _records(w, [rows[k] for k in order]),
-                f"What does {subject} carry?",
+                f"What does the {subject} of these aliases carry? {d} and {e}.",
                 "Names in these notes are interchangeable aliases.",
             )
             paths = tuple(

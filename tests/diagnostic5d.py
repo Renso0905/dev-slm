@@ -156,6 +156,8 @@ class Control:
             return next((r[0] for r in people if r[-1] in keys), "unknown")
         if " carry" in q:
             target = q.split(" carry")[0].split()[-1]
+            if "aliases carry?" in q:
+                target = q.split("carry? ")[1].rstrip(".").split(" and ")[int("second" in q.split())]
             for _ in range(4):
                 row = next((r for r in facts if r[0] == target), None)
                 if not row:
@@ -304,7 +306,7 @@ def cell(tok, n, i, d):
                 row, _ = trial(reader, p, calls=4, rank=False)
                 assert reader.view not in views, (i, d, j, p.family, "duplicate")
                 views.add(reader.view)
-                if i == 1 and p.family.startswith("binding_"):
+                if (i == 1 and p.family.startswith("binding_")) or p.family == "alias_cycle":
                     swap = p.variant.split("_")[0]
                     ranking = reader.view[1]
                     assert ranking == rankings.setdefault(swap, ranking)
