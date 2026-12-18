@@ -25,12 +25,22 @@ The original pilot directory stays intact. The new journal under `runs/readout-t
 
 For runs that began on the initial continuation driver, keep the original contract, the checkpoint at update 100 and `contract-v2.json` together. The corrected driver verifies the exact earlier contract and replays its journal through the pinned update-100 checkpoint. It records the revised driver identity separately for subsequent updates. Each request stores the trajectory origin as `trajectory_first` and its actual next update as `first`. A request spanning a phase boundary uses the new saved checkpoint for the next segment.
 
-Checkpoints are saved at most ten updates apart, before and after assessments, and on normal stops. The first review uses the existing development evaluator with the revised reader. It records complete families for symbols and discrimination under two wordings, plus counts of individual correct and invalid responses. The extra counts do not drive promotion. Only aggregate measures are saved. Later assessments follow the established rotation, retention and phase protocols. Validation loss is available at scheduled saves. Public and external benchmark results never enter the curriculum.
+Checkpoints are saved at most ten updates apart, before and after assessments, and on normal stops. The original run recorded held-out language scores at 31, 100, 200, 300 and 305 and a generalization report at 305. Those records remain intact. Only developmental checks influence lesson selection. Training loss and gradient monitoring continue at every update.
 
-## Faster reviews after update 305
+## Review schedule after update 305
 
 For the existing run, finish the old assessment and verify its checkpoint before switching revisions. Keep the 100 and 305 checkpoints, the receipt, the journals and prior contracts. The first explicit training request after the upgrade records the verified checkpoint hash in `contract-v3.json`. Replay uses the original implementation identity through 100, the second through 305 and the new one from 306. Read-only verification never creates this file. Merging leaves the run paused.
 
-The schedule, 64 fresh families, two wordings, prerequisite checks, pass thresholds and retention tests stay unchanged. The evaluator still scores every family. One wrong answer settles a complete-set failure, but other questions can still affect narrower scores. A question is redundant only when every group it contributes to has already failed in that same family and wording. Each new family starts fresh. A perfect performance requires every question. The first review at 100 always uses exhaustive evaluation for individual response statistics.
+| When | Developmental review | Language validation and generalization |
+|---|---|---|
+| Every 100 updates through 3,000 | Rotating skills, 5 minutes total | Neither |
+| 763, 1,526 and 2,289 | All 13 skills, 15 minutes total | Neither |
+| 3,052 | Full review without a timer | Both |
 
-Logs report evaluated and skipped response counts separately. The phase-end generalization test still generates every answer and scores all eligible alternatives. When ranking follows a free answer with the same prompt and evidence, the reader can reuse the initial prompt computation. It discards that temporary state at the end of each trial. This optimization does not use choices to produce the free answer.
+Stopping a request at 763 or reaching a time limit does not trigger final evaluation. Each timed review uses one monotonic deadline including retention checks, expansions and baseline collection. Tasks take turns one response at a time. An in-flight response can finish after the deadline. Checkpoint writing and verification take additional time.
+
+The intermediate checks only decide whether the existing criteria can be met. One wrong answer settles its family for that wording. To pass, a skill still needs at least 52 of 64 complete original sets and 45 of 64 reworded sets. Stop after 13 original misses or 20 reworded misses. These are conclusive failures even if every remaining set would pass. Only actually tested counts are recorded. Partial results do not estimate full accuracy or provide the final review's diagnostic breakdown.
+
+An unfinished skill keeps its streak, difficulty and miss count. Missing retention evidence makes the review provisional. A promotion still requires two qualifying reviews, prerequisites, retention within five percentage points and a complete baseline when required. Longer tests may run out of time before a promotion can be established. Logs show elapsed time, response count and unfinished tasks. Look at these counts before interpreting a lack of promotions.
+
+The final developmental review keeps exact subgroup scores. The final generalization test generates every answer and scores all eligible alternatives. When ranking follows a free answer with the same prompt and evidence, the reader can reuse the initial prompt computation. It discards that temporary state at the end of each trial. This optimization does not use choices to produce the free answer.
