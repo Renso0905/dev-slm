@@ -1,0 +1,338 @@
+{
+  "access": {
+    "counts": {
+      "equal_row_count_topic_vs_neutral": 11,
+      "fresh_resets": 16,
+      "identical_actual_scope_after_masking": 16,
+      "neutral_order_changes": 7,
+      "neutral_set_changes": 0,
+      "neutral_support_losses": 0,
+      "partitioned_identical": 32,
+      "physical_deletions": 40,
+      "reverse_catalog_order_changes": 6,
+      "reverse_catalog_support_losses": 0,
+      "topic_order_changes": 7,
+      "topic_set_changes": 0,
+      "topic_support_losses": 0,
+      "unpaired_decoy_and_scope": 8
+    },
+    "topic_order_affected_public_indices": [
+      4,
+      5,
+      6,
+      7,
+      9,
+      10,
+      11
+    ]
+  },
+  "code": {
+    "cross.py": "03a544428e34b4c30504ada48ecbdc7e8619bd8561a4b0412c384ce8428e8c87",
+    "exposure.py": "31b9386cd6b92dbda2e313378b4685f625980b074b595ba0ad5c04fd81f9a961",
+    "failure.py": "6fd41a5b0fc39cdc483a9e649257ba4a459b9d0c425e046033348577d671feee",
+    "isolation.py": "15d81fef1c5186beffe279ad3259e437d471d8c30664803e4caeff645545fc1c",
+    "probes.py": "ff74b8d2edfc802c050f9972afb384cf3249ba58787d5311bf6b03592b827df6",
+    "reader.py": "56887c0c5375e52daf6e6788418f19fcbee8cbba9beedc6373f41c5a747aaf43",
+    "report.py": "8313f0eb47b63677070b37e37a3047055978a2b919b9635f0fd96fb3025b9586",
+    "reproduce.py": "13ee68b9d121ff10d52ddfda6ab0cb19930a81056c657e0a7cfde76115c3f6ed",
+    "structure.py": "4da03ef348889be3369e7712a97045cf015300a71f8486cf370cd8c6827f5d23"
+  },
+  "crossed_wording": {
+    "analogy": {
+      "opposed_voice_groups": 32,
+      "opposed_voice_position_pass": 32,
+      "same_voice_groups": 32,
+      "same_voice_position_pass": 0
+    },
+    "public_mutations": 960,
+    "six_turn_groups": {
+      "Camp/composition": 8,
+      "Camp/functional_transfer": 8,
+      "Camp/perspective": 8,
+      "Camp/role_analogy": 16,
+      "Fair/composition": 8,
+      "Fair/functional_transfer": 8,
+      "Fair/perspective": 8,
+      "Fair/role_analogy": 16,
+      "Museum/composition": 8,
+      "Museum/functional_transfer": 8,
+      "Museum/perspective": 8,
+      "Museum/role_analogy": 16,
+      "Theatre/composition": 8,
+      "Theatre/functional_transfer": 8,
+      "Theatre/perspective": 8,
+      "Theatre/role_analogy": 16
+    }
+  },
+  "disposition": "revise_before_expansion",
+  "evidence": {
+    "flags.json": "4cbc14ee35e8346e00d7fad3bd1efc637c48a9a2dcd60d352ede43c4857e577d",
+    "repeat/initial/complete.json": "e58c19f776b80414206afef7925cd39d49747a57bd76b258f49ae57ebac2064e",
+    "repeat/noop.log": "48ed4c6fcb02e495fcbcd6ac266226141b2514f3fae110e83b26f7cbbc8f6639",
+    "repeat/reference/complete.json": "ffd0feb57eae6dce2e80c513f07d6c635519a61983b9b7ed12922e1b80778130",
+    "repeat/review.md": "4150b3334c786bd2221004f2dc906c6be5f382242a8c52c182c36c97a11be753",
+    "repeat/seconds.json": "90a790a49befab512e0a3170b47514231f9cb52feb33b626a36fb9291b8fb4f4",
+    "screen.json": "60cd17ef2ecd2cccf1a340b52c1139ffe9b510f25e655311b68ccf5a24103977",
+    "structure.json": "7ba5691806b62b6cc6670e7173938e2a0c0f33440a9fffc8fd15d0b1273486fd"
+  },
+  "exposure": {
+    "counts": {
+      "5j_books_train": {
+        "ids": 888412,
+        "units": 85377
+      },
+      "5j_books_validation": {
+        "ids": 45683,
+        "units": 1318
+      },
+      "5j_forward_train": {
+        "ids": 14707,
+        "units": 234
+      },
+      "5j_forward_validation": {
+        "ids": 684,
+        "units": 9
+      },
+      "5j_index_train": {
+        "ids": 30339987,
+        "shares_trigram": 398,
+        "units": 103982
+      },
+      "5j_index_validation": {
+        "ids": 765611,
+        "shares_trigram": 11,
+        "units": 2882
+      },
+      "5j_worlds_train": {
+        "five_word": 5,
+        "ids": 64015535,
+        "shares_trigram": 129,
+        "units": 64459
+      },
+      "5j_worlds_validation": {
+        "ids": 1302782,
+        "units": 1318
+      },
+      "5l_books": {
+        "ids": 680382,
+        "units": 59996
+      },
+      "5l_train": {
+        "ids": 12944707,
+        "shares_trigram": 707,
+        "units": 40000
+      },
+      "5l_validation": {
+        "ids": 205695,
+        "units": 1000
+      }
+    },
+    "flags": 5,
+    "linked_predicate_patterns": 9,
+    "manifests": [
+      "8755b6fe285c77917a301de6cae01bf32c7064b7542263f1dad43ed69da4eec5",
+      "b2011f11be5ca50a8ca86a006882850e71957b42dee8199b3c649870fa6f09bd"
+    ],
+    "token_spans": 7017,
+    "unique_units": 173
+  },
+  "filters": {
+    "filters": [
+      "time",
+      "session",
+      "grant",
+      "world",
+      "edition"
+    ],
+    "foreign_pack_rejected": true,
+    "stale_rejected": true
+  },
+  "independent_reviewer": false,
+  "mutations": {
+    "ambiguous": {
+      "correct": 304,
+      "primary": 0,
+      "repair": 16
+    },
+    "conflict": {
+      "correct": 304,
+      "primary": 16,
+      "repair": 16
+    },
+    "missing": {
+      "correct": 304,
+      "primary": 16,
+      "repair": 0
+    },
+    "restored": {
+      "correct": 304,
+      "primary": 16,
+      "repair": 0
+    },
+    "timeout": {
+      "correct": 304,
+      "primary": 0,
+      "repair": 16
+    },
+    "unsupported": {
+      "correct": 320,
+      "primary": 0,
+      "repair": 16
+    }
+  },
+  "optimizer_steps": 0,
+  "original_sha256": "3729dcd016eb0370ffeefe2f9a846bf5263aee2a7ad2b5c40b5a22ba6adb8980",
+  "phase6": "hold",
+  "precision": {
+    "available_per_cell": 1,
+    "projected_512_by_cluster_correlation": {
+      "0": {
+        "effective_families": 512.0,
+        "halfwidth_pp": 4.33
+      },
+      "0.1": {
+        "effective_families": 301.18,
+        "halfwidth_pp": 5.65
+      },
+      "0.25": {
+        "effective_families": 186.18,
+        "halfwidth_pp": 7.18
+      },
+      "0.5": {
+        "effective_families": 113.78,
+        "halfwidth_pp": 9.19
+      },
+      "1": {
+        "effective_families": 64.0,
+        "halfwidth_pp": 12.25
+      }
+    },
+    "within_cell_bootstrap_identifiable": false,
+    "worst_case_halfwidth_pp": {
+      "128": 8.66,
+      "16": 24.5,
+      "32": 17.32,
+      "512": 4.33
+    }
+  },
+  "private_generation": false,
+  "public_text": {
+    "by_access": {
+      "fixed_library": {
+        "book_plus_query_length_ceiling": 80,
+        "position_shortcut_all_six": 12,
+        "question_only_ceiling": 64,
+        "unlabeled_path_composition": 4,
+        "unlabeled_path_functional_transfer": 0,
+        "unlabeled_path_perspective": 4,
+        "unlabeled_path_role_analogy": 4
+      },
+      "supplied": {
+        "book_plus_query_length_ceiling": 80,
+        "position_shortcut_all_six": 12,
+        "question_only_ceiling": 64,
+        "unlabeled_path_composition": 4,
+        "unlabeled_path_functional_transfer": 0,
+        "unlabeled_path_perspective": 4,
+        "unlabeled_path_role_analogy": 4
+      }
+    },
+    "interventions": {
+      "all_orientations": 1152,
+      "false_conflict_on_agreement": 16,
+      "headers_only_correct": 80,
+      "omissions_with_opposite_witnesses": 480,
+      "one_voice_edits": 96,
+      "paired_edits": 160,
+      "position_shortcut_fails": 96,
+      "reverse_display": 192
+    },
+    "text_only_agreement": 320
+  },
+  "recording": {
+    "checkpoint": "218f60fc70de2ba850da14e090f336efa98aa95334e23f739021c1241d595883",
+    "cost": {
+      "calls": 692,
+      "distinct_source_positions_within_turn": 21266,
+      "mean_route_weights": [
+        0.7869859933853149,
+        0.10650696605443954,
+        0.10650696605443954
+      ],
+      "measured_hours": 0.09904839633314017,
+      "median_seconds": 1.046914599952288,
+      "p95_seconds": 1.1775520000373945,
+      "prompt_ids": 28653,
+      "ranking_stage_seconds": 27.59287149948068,
+      "repeated_positions_within_turn": 0,
+      "response_seconds": 328.9813552998239,
+      "route_observations": 4352
+    },
+    "device": {
+      "count": 320,
+      "hardware": "NVIDIA GeForce RTX 3080",
+      "log": "624fcb02f45e46325a1ad754dc4dbe95a51b15a9cb58c40279519522e01499e0",
+      "peak_mib": 24.81201171875,
+      "resumed": false,
+      "steps": 0,
+      "unchanged": true
+    },
+    "elapsed_seconds": {
+      "aggregate": 7.8914,
+      "initial": 362.3856,
+      "noop": 7.8441,
+      "old_replay": 8.3423,
+      "preflight": 4.9774,
+      "reference": 6.5476
+    },
+    "identical_rows_except_time_per_engine": 320,
+    "initial_correct": 0,
+    "log_sha256": {
+      "initial": "624fcb02f45e46325a1ad754dc4dbe95a51b15a9cb58c40279519522e01499e0",
+      "reference": "e2e161d5ead7d0726deac0111922ccc4cc4c9e654597794332a69c84099d6d8a"
+    },
+    "ranking": {
+      "attempted": 192,
+      "correct": 96,
+      "fixed_library_correct": 48,
+      "supplied_correct": 48,
+      "ties": 0
+    },
+    "reference_correct": 320
+  },
+  "release_authority": false,
+  "repeat_sha256": "00f31cccab1cd35eb04e8467ba969679639af8034957cbc1b583d695f1f42a27",
+  "resume": {
+    "matched": 320,
+    "prefix": 222,
+    "rejected": [
+      "unpinned",
+      "different_device",
+      "edited_text",
+      "duplicate",
+      "noncontiguous",
+      "already_complete"
+    ]
+  },
+  "roles": {
+    "counts": {
+      "5j_train": {
+        "consistent_loan_roles": 129,
+        "flagged_texts_with_loan_structure": 5,
+        "opposite_voices": 64,
+        "role_statements": 129,
+        "texts_with_phrase": 129,
+        "verified_phrase_flags": 5
+      },
+      "5j_validation": {},
+      "5l_train": {},
+      "5l_validation": {}
+    },
+    "remaining_flags": 0,
+    "verified_unique_texts": 5
+  },
+  "schema": "public-5n.1",
+  "scope": "5M rehearsal only",
+  "submission": "c4298ee105449b490979f009aeba4e4ec90fe1dc",
+  "training_authorized": false
+}

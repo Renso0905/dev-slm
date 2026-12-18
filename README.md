@@ -5,6 +5,7 @@ See the [unified 2M research roadmap](docs/ROADMAP.md) for curriculum preparatio
 From-scratch developmental Small Language Model family (**2M → 5M → 10M** parameters) built for pure next-word prediction, recursive latent depth (`Prelude → Looped Core × R → Coda`), and token-ID episodic memory on a single native Windows **RTX 3080 (10 GB)**, evaluated on the external unmodified `entailment-lab` benchmark suite.
 
 ## Key Docs
+- [Phase 5N challenge audit](docs/PHASE5N.md) reproduces Benchmark V2 and identifies needed changes to role, clarification and search isolation tests. [Audit scorecard](reports/unified_2m_phase5n.json). Phase 6 remains on hold.
 - [Benchmark V2 public rehearsal](docs/PHASE5M.md) covers 16 situations, 320 scored responses and the frozen zero-step baseline. [Scorecard](reports/unified_2m_phase5m.json). Phase 6 remains on hold.
 - [Benchmark V2 blueprint](docs/PHASE5M_BLUEPRINT.md) and [interactive walkthrough](docs/PHASE5M_OVERVIEW.html) explain the proposed independent assessment of reasoning with newly available evidence.
 - [Phase 5L experience generator](docs/PHASE5L.md) covers the independent workshop catalog, memory checks, and training budget analysis. Phase 6 remains on hold.
