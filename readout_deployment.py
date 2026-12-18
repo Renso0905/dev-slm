@@ -1,3 +1,3 @@
 """One reviewed continuation stack. No run is scheduled by merging this file."""
 
-APPROVED_STACK = "01458d65f4a08858aded41f2f4c25aebe61646d5723c50d8e7f0972ac1503706"
+APPROVED_STACK = "d237b59cb4e7d97249b48d25bfb120e5256d8080154cd3d59399a22328fdff01"
