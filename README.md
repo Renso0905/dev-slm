@@ -5,6 +5,7 @@ See the [unified 2M research roadmap](docs/ROADMAP.md) for curriculum preparatio
 From-scratch developmental Small Language Model family (**2M → 5M → 10M** parameters) built for pure next-word prediction, recursive latent depth (`Prelude → Looped Core × R → Coda`), and token-ID episodic memory on a single native Windows **RTX 3080 (10 GB)**, evaluated on the external unmodified `entailment-lab` benchmark suite.
 
 ## Key Docs
+- [Phase 5L experience generator](docs/PHASE5L.md) covers the independent workshop catalog, memory checks, and training budget analysis. Phase 6 remains on hold.
 - [Phase 5K capability design](docs/PHASE5K.md) defines what Unified 2M should learn and how to test reasoning with unfamiliar information. [Skill and evidence map](docs/PHASE5K_MAP.md).
 - [Phase 5J review-only candidate](docs/PHASE5J.md) records the forward replay rebuild, readiness results and unresolved decisions. Phase 6 remains on hold.
 - [Phase 5H](docs/PHASE5H.md) records the earlier candidate, evidence and incident disclosure.

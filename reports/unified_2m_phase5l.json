@@ -1,0 +1,392 @@
+{
+  "audit_files": {
+    "budget5l.py": "f7f05681593936a02f8c290e9d583dbeaa30347b427680f681319cdc2a75a40f",
+    "check5l.py": "db7342705fc23fb2532fc3670fb77ed0ce75cdc2e27323fc004d5b3dcb0b2333",
+    "cross5l.py": "b15a7a2734503274e903d83827649eb36df034dc4ba5e298f523f8926d521e5b",
+    "report5l.py": "619764c04032e0d6c19be5ea5cea759a11cbcddbb6985068951ce610f8ee0afc"
+  },
+  "budget": {
+    "cells": {
+      "acquisition/0": 417,
+      "acquisition/1": 397,
+      "acquisition/2": 207,
+      "analogy/0": 167,
+      "analogy/1": 165,
+      "analogy/2": 165,
+      "arbitrary/0": 208,
+      "arbitrary/1": 80,
+      "arbitrary/2": 123,
+      "composition/0": 318,
+      "composition/1": 146,
+      "composition/2": 171,
+      "context/0": 167,
+      "context/1": 143,
+      "context/2": 61,
+      "discrimination/0": 204,
+      "discrimination/1": 113,
+      "discrimination/2": 91,
+      "function/0": 105,
+      "function/1": 69,
+      "function/2": 111,
+      "inverse/0": 273,
+      "inverse/1": 288,
+      "inverse/2": 262,
+      "naming/0": 185,
+      "naming/1": 103,
+      "naming/2": 135,
+      "network/0": 259,
+      "network/1": 186,
+      "network/2": 238,
+      "observable/0": 402,
+      "observable/1": 192,
+      "observable/2": 287,
+      "perspective/0": 166,
+      "perspective/1": 133,
+      "perspective/2": 117,
+      "symbols/0": 137,
+      "symbols/1": 70,
+      "symbols/2": 100
+    },
+    "content": 1944977,
+    "estimated_heads": {
+      "1": 1895102,
+      "2": 1886513,
+      "3": 1877924,
+      "4": 1869335
+    },
+    "families": 7161,
+    "length_range": [
+      885,
+      1020
+    ],
+    "local_families_available": 10001,
+    "manifest": "b2011f11be5ca50a8ca86a006882850e71957b42dee8199b3c649870fa6f09bd",
+    "over_15pct_padding": 0,
+    "padding_fraction": 0.023543006752432157,
+    "prefixes": 525,
+    "prior_replay_head1": 1939570,
+    "scenario": "hypothetical independent local segments",
+    "schedule_emitted": false,
+    "segments_per_window": {
+      "3": 651,
+      "4": 1302
+    },
+    "standalone_padding_fraction": 0.6800608642578125,
+    "windows": 1953
+  },
+  "catalog": {
+    "assignment_pairs": {
+      "follow": 1680,
+      "lookup": 1679,
+      "revision": 1680
+    },
+    "cross_split_flags": 0,
+    "reserved_spans": 115210,
+    "scenes": {
+      "clarify": 6670,
+      "conflict": 6668,
+      "field_report": 1000,
+      "follow": 6664,
+      "local": 6664,
+      "lookup": 6666,
+      "revision": 6668
+    },
+    "skill_windows": {
+      "acquisition/0": {
+        "train": 1668,
+        "validation": 42
+      },
+      "acquisition/1": {
+        "train": 1666,
+        "validation": 42
+      },
+      "acquisition/2": {
+        "train": 1666,
+        "validation": 40
+      },
+      "analogy/0": {
+        "train": 668,
+        "validation": 18
+      },
+      "analogy/1": {
+        "train": 666,
+        "validation": 16
+      },
+      "analogy/2": {
+        "train": 666,
+        "validation": 16
+      },
+      "arbitrary/0": {
+        "train": 834,
+        "validation": 22
+      },
+      "arbitrary/1": {
+        "train": 834,
+        "validation": 20
+      },
+      "arbitrary/2": {
+        "train": 832,
+        "validation": 20
+      },
+      "composition/0": {
+        "train": 1334,
+        "validation": 34
+      },
+      "composition/1": {
+        "train": 1334,
+        "validation": 34
+      },
+      "composition/2": {
+        "train": 1332,
+        "validation": 32
+      },
+      "context/0": {
+        "train": 668,
+        "validation": 18
+      },
+      "context/1": {
+        "train": 666,
+        "validation": 16
+      },
+      "context/2": {
+        "train": 666,
+        "validation": 16
+      },
+      "discrimination/0": {
+        "train": 834,
+        "validation": 22
+      },
+      "discrimination/1": {
+        "train": 834,
+        "validation": 20
+      },
+      "discrimination/2": {
+        "train": 832,
+        "validation": 20
+      },
+      "function/0": {
+        "train": 668,
+        "validation": 18
+      },
+      "function/1": {
+        "train": 666,
+        "validation": 16
+      },
+      "function/2": {
+        "train": 666,
+        "validation": 16
+      },
+      "inverse/0": {
+        "train": 1334,
+        "validation": 34
+      },
+      "inverse/1": {
+        "train": 1334,
+        "validation": 34
+      },
+      "inverse/2": {
+        "train": 1332,
+        "validation": 32
+      },
+      "naming/0": {
+        "train": 1000,
+        "validation": 26
+      },
+      "naming/1": {
+        "train": 1000,
+        "validation": 26
+      },
+      "naming/2": {
+        "train": 1000,
+        "validation": 24
+      },
+      "network/0": {
+        "train": 1334,
+        "validation": 34
+      },
+      "network/1": {
+        "train": 1334,
+        "validation": 34
+      },
+      "network/2": {
+        "train": 1332,
+        "validation": 32
+      },
+      "observable/0": {
+        "train": 1668,
+        "validation": 42
+      },
+      "observable/1": {
+        "train": 1666,
+        "validation": 42
+      },
+      "observable/2": {
+        "train": 1666,
+        "validation": 42
+      },
+      "perspective/0": {
+        "train": 668,
+        "validation": 18
+      },
+      "perspective/1": {
+        "train": 666,
+        "validation": 16
+      },
+      "perspective/2": {
+        "train": 666,
+        "validation": 16
+      },
+      "symbols/0": {
+        "train": 668,
+        "validation": 18
+      },
+      "symbols/1": {
+        "train": 666,
+        "validation": 16
+      },
+      "symbols/2": {
+        "train": 666,
+        "validation": 16
+      }
+    },
+    "splits": {
+      "train": {
+        "book_ids": 680382,
+        "books": 19998,
+        "content": 12944707,
+        "head1": 12010287,
+        "head2": 11940123,
+        "head3": 11869959,
+        "head4": 11799795,
+        "padding": 27855293,
+        "records": 59996,
+        "rows": 40000
+      },
+      "validation": {
+        "book_ids": 0,
+        "books": 0,
+        "content": 205695,
+        "head1": 181375,
+        "head2": 179631,
+        "head3": 177887,
+        "head4": 176143,
+        "padding": 814305,
+        "records": 0,
+        "rows": 1000
+      }
+    },
+    "train_length_range": [
+      199,
+      527
+    ],
+    "unique_book_texts": 40074,
+    "unique_texts": 41000,
+    "unique_token_streams": 41000,
+    "within_family_similar_pairs": {
+      "train": 20000,
+      "validation": 500
+    }
+  },
+  "cpu_tests": "217 passed, 5 deselected",
+  "cross": {
+    "cross_flags": 0,
+    "manifest": "b2011f11be5ca50a8ca86a006882850e71957b42dee8199b3c649870fa6f09bd",
+    "prior": "8755b6fe285c77917a301de6cae01bf32c7064b7542263f1dad43ed69da4eec5",
+    "vs_current_and_prior": {
+      "reserved_book": 1318,
+      "reserved_generated": 1318,
+      "reserved_lesson": 1000,
+      "reserved_replay": 9,
+      "reserved_simple": 825,
+      "reserved_soda": 561,
+      "reserved_task": 160,
+      "reserved_tiny": 551,
+      "reserved_wiki": 785,
+      "train_book": 40074,
+      "train_lesson": 40000
+    },
+    "vs_new": {
+      "reserved_lesson": 1000,
+      "train_book": 19460,
+      "train_generated": 64459,
+      "train_replay": 234,
+      "train_simple": 25422,
+      "train_soda": 19295,
+      "train_task": 3881,
+      "train_tiny": 17329,
+      "train_wiki": 38055
+    }
+  },
+  "evidence": {
+    "budget.json": "d21f291ca483bac9ba4b3055fc92fe5f2fc85cdc3f90174478f16d7da0b76f5b",
+    "cross.json": "9349074257b0718deb41d8d6f0d1e6844427b2f52f70d5fbb85e71ab64565438",
+    "physical.json": "20e0aa879241ad2a6c866fa0a44903a41f3319d0efb31b1cbffbd9fdc61e805c",
+    "regression.log": "a7f08072fd9d3e6dfa5db7645f0cdf035cad4b3292cda03d8fac28f27f798f59",
+    "verify.log": "7c2c5e3e632a499743b271cfa004c4e9a709bb477ad7d4ebe237666de99b11fb"
+  },
+  "families_by_source": {
+    "train": {
+      "abstraction": 2000,
+      "actions": 985,
+      "conventions": 1676,
+      "evidence": 4949,
+      "naming": 2413,
+      "relations": 7977
+    },
+    "validation": {
+      "abstraction": 50,
+      "actions": 28,
+      "conventions": 42,
+      "evidence": 126,
+      "naming": 60,
+      "relations": 194
+    }
+  },
+  "generator_files": {
+    "tools/experience5l/catalog.py": "19c6673ae46c06df5b26579be03553891b33491d6da809406bfd35e169a83a8d",
+    "tools/experience5l/generator.py": "df2e8146357e8082ea79ca3c6395b057582192dab90f6e9616a3cab9590183c5",
+    "tools/experience5l/lessons.py": "127417a32f579822d4e074d4ca48ce71fac3f3a7c65f2953662f768ac8158f33",
+    "tools/experience5l/visits.py": "5468efa28b527c221ae9cd52b7e7a86b0bfb7adfb115c38387a4d9182be6a000"
+  },
+  "issue": 46,
+  "manifest": "b2011f11be5ca50a8ca86a006882850e71957b42dee8199b3c649870fa6f09bd",
+  "mode": "offline generator audit",
+  "optimizer_steps": 0,
+  "phase6": "hold",
+  "physical": {
+    "controller": {
+      "cells": 39,
+      "distinct_delivered_shapes": 252,
+      "feedback": "synthetic pass",
+      "opportunities": 61528
+    },
+    "manifest": "b2011f11be5ca50a8ca86a006882850e71957b42dee8199b3c649870fa6f09bd",
+    "phase6": "hold",
+    "physical": {
+      "follow": 6664,
+      "follow_first": 3252,
+      "head1": 12010287,
+      "head2": 11940123,
+      "head3": 11869959,
+      "head4": 11799795,
+      "location_targets": 71057,
+      "locations": 19998,
+      "lookup": 6666,
+      "lookup_first": 3302,
+      "revision": 6668,
+      "revision_first": 3400,
+      "rows": 40000,
+      "visible_decoys": 19998
+    },
+    "updates": 0
+  },
+  "repeated_build": true,
+  "specification": "6217ba1f75b88982257d5fa8a93ca9bf2f36bde9779d4d2a7d8e27f376b74083",
+  "train_layouts": {
+    "causal_ntp": 30164,
+    "prefix_lm": 9836
+  },
+  "training_authorized": false,
+  "training_template_ids": 39,
+  "version": "workshop-5l.3"
+}
