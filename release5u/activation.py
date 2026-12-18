@@ -1,3 +1,3 @@
-"""Change only with an independently reviewed deployment decision. This pin holds Phase 6."""
+"""Owner-reviewed readout pilot only. A matching merged revision and bounded grant are still required."""
 
-PIN = "0d01c00692d3ff8a1d534b70996395acb89987cb3d4e37aa16cd8a3d324f7973"
+PIN = "544266654c791803e83651450add719578fb97bd2b624237ee8ffede65502d42"
