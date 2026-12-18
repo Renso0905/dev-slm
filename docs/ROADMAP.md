@@ -8,7 +8,9 @@ Imagine giving the model a manual for a machine it has never seen. It reads a ru
 
 ## Where to begin
 
-[Phase 5T readiness review](PHASE5T.md) covers the current integrated candidate. The frozen rehearsal passed. The production pilot still needs a reviewed ten-source release and separate owner authorization. Phase 6 remains on hold.
+[Phase 5U owner review](PHASE5U.md) covers the new ten-source production path and the remaining release decisions. The model is frozen. Phase 6 remains on hold.
+
+[Phase 5T readiness review](PHASE5T.md) records the earlier frozen rehearsal and its integration findings.
 
 [Issue #42](https://github.com/Renso0905/dev-slm/issues/42) covers Phases 1–4, the adaptive curriculum controller, training integration, monitoring dashboard and readiness audit. That work has its own implementation and review. Take its audit as input here. Record unresolved blockers and the revision reviewed. A passing audit never launches a run.
 

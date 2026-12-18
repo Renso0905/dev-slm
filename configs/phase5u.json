@@ -1,0 +1,33 @@
+{
+  "schema": "unified-10-policy.1",
+  "issue": 46,
+  "parent": "7e3481d3b188438492ad63f7003a1185a963e7c1",
+  "image": "368897bce83e9b3a51a604641b624c9aacded2b7d826454a54ebd5d9668cc3f8",
+  "phase6": "hold",
+  "training_authorized": false,
+  "release_sha256": null,
+  "review_sha256": null,
+  "assessment": "development_only",
+  "benchmark_feedback": false,
+  "private_generation": false,
+  "reservation": false,
+  "width": 8,
+  "retention": {
+    "baseline": 1024,
+    "screen": 64,
+    "drop_pp": 5
+  },
+  "owner_decisions": [
+    "replay_977_workshop_976",
+    "retention",
+    "budget"
+  ],
+  "review_scope": [
+    "origin_and_splits",
+    "rights_and_attribution",
+    "incident_5h",
+    "privacy_and_overlap",
+    "evaluation_plan",
+    "ten_source_recovery"
+  ]
+}
