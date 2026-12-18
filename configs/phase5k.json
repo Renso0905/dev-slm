@@ -1,0 +1,560 @@
+{
+  "schema": "unified-2m-capabilities-5k.1",
+  "phase6": "hold",
+  "scope": "research_design_only",
+  "question": "Can a small model learn language and relational reasoning well enough to find, combine and communicate information that became available only after its weights were frozen?",
+  "pilot": {
+    "tier": "M3-2M-UNIFIED",
+    "seed": 1701,
+    "trajectories": 1,
+    "updates": [
+      305,
+      763,
+      1526,
+      2289,
+      3052
+    ],
+    "positions": 100007936
+  },
+  "mastery": {
+    "levels": 3,
+    "families": 64,
+    "names_percent": 80,
+    "wording_percent": 70,
+    "consecutive_eligible": 2,
+    "retention_baseline": 1024,
+    "screen": 64,
+    "maximum_drop_pp": 5,
+    "scope": "global"
+  },
+  "evaluation": {
+    "metric": "5i.1",
+    "domains": [
+      "lock",
+      "bell",
+      "wheel",
+      "boatman"
+    ],
+    "development_per_domain": 16,
+    "confirmation_per_domain": 128,
+    "loops": 8,
+    "searches": 4,
+    "source_ids": 96,
+    "emission_ids": 16,
+    "operational": [
+      "original",
+      "binding",
+      "goal",
+      "order"
+    ],
+    "supplied_edits": [
+      "base",
+      "binding",
+      "property_map",
+      "rule"
+    ],
+    "goals": 2,
+    "macro_percent": 70,
+    "worst_percent": 60,
+    "paired_lower_bound_exclusive": 0,
+    "bootstrap_draws": 10000
+  },
+  "acquisition": {
+    "doses": [
+      0,
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "identifiable_from": 2,
+    "mastery_doses": [
+      8,
+      4,
+      2
+    ],
+    "sustained_action_percent": 80,
+    "orders": 2
+  },
+  "boundaries": {
+    "shared": [
+      "capability definitions",
+      "public input limits",
+      "aggregate metric definitions"
+    ],
+    "experience_only": [
+      "forward observations",
+      "observed actions and consequences",
+      "authorized local facts"
+    ],
+    "exclude": [
+      "derived test answers",
+      "solver traces",
+      "cue and target pairs",
+      "benchmark exports",
+      "reserved families",
+      "private evaluation metadata"
+    ],
+    "disjoint": [
+      "generators",
+      "seed spaces",
+      "family identifiers",
+      "templates",
+      "books",
+      "answer keys"
+    ],
+    "legacy": "read_only",
+    "replay_change": "proposal_only"
+  },
+  "skills": [
+    {
+      "id": "symbols",
+      "requires": [],
+      "sources": [
+        "naming"
+      ],
+      "ability": "Copy an unfamiliar code for the right owner.",
+      "levels": [
+        "1–4 IDs",
+        "5–8 IDs",
+        "9–12 IDs"
+      ],
+      "experience": "Introduce similar labels and delay reuse.",
+      "contrast": "Exchange final characters across owners.",
+      "failure": "Copies the most recent string."
+    },
+    {
+      "id": "discrimination",
+      "requires": [
+        "symbols"
+      ],
+      "sources": [
+        "naming",
+        "evidence"
+      ],
+      "ability": "Distinguish who has which object.",
+      "levels": [
+        "Two records",
+        "Five records",
+        "Add an ownership swap"
+      ],
+      "experience": "Vary one attribute among near matches.",
+      "contrast": "Hold ranking fixed and ask for the other owner.",
+      "failure": "Tracks position instead of identity."
+    },
+    {
+      "id": "naming",
+      "requires": [
+        "symbols"
+      ],
+      "sources": [
+        "naming",
+        "evidence"
+      ],
+      "ability": "Use a new name in both directions.",
+      "levels": [
+        "Object and label",
+        "Add two-record binding",
+        "Five records and a revised alias"
+      ],
+      "experience": "Observe labeling and later use in prose.",
+      "contrast": "Reassign an alias with old text still visible.",
+      "failure": "Repeats a retired name."
+    },
+    {
+      "id": "observable",
+      "requires": [
+        "symbols"
+      ],
+      "sources": [
+        "relations"
+      ],
+      "ability": "Compare observations in a common frame.",
+      "levels": [
+        "More and fewer",
+        "Add the middle distance",
+        "Conflicting reports and mixed units"
+      ],
+      "experience": "Describe measured changes with units.",
+      "contrast": "Change only comparability or evidence agreement.",
+      "failure": "Always selects the larger numeral."
+    },
+    {
+      "id": "arbitrary",
+      "requires": [
+        "discrimination",
+        "naming",
+        "observable"
+      ],
+      "sources": [
+        "relations",
+        "evidence",
+        "conventions"
+      ],
+      "ability": "Apply a local convention over perceptual similarity.",
+      "levels": [
+        "Light or heavy wins",
+        "Add a color convention",
+        "Exchange meanings"
+      ],
+      "experience": "Show opposite outcomes under different local rules.",
+      "contrast": "Reverse the rule while holding the objects constant.",
+      "failure": "Always picks the heavier object."
+    },
+    {
+      "id": "inverse",
+      "requires": [
+        "arbitrary"
+      ],
+      "sources": [
+        "relations"
+      ],
+      "ability": "Derive a reciprocal relation in the correct direction.",
+      "levels": [
+        "Time",
+        "Add rank",
+        "Add space"
+      ],
+      "experience": "Observe directional events with novel roles.",
+      "contrast": "Reverse the query and exchange the endpoints.",
+      "failure": "Treats every relation as symmetric."
+    },
+    {
+      "id": "composition",
+      "requires": [
+        "inverse"
+      ],
+      "sources": [
+        "relations"
+      ],
+      "ability": "Derive endpoints only when the links license it.",
+      "levels": [
+        "Two links",
+        "Three links",
+        "Add time forks and conflicting paths"
+      ],
+      "experience": "Describe adjacent events in separate records.",
+      "contrast": "Remove the bridge and then restore it.",
+      "failure": "Chains incompatible links or guesses through a gap."
+    },
+    {
+      "id": "function",
+      "requires": [
+        "inverse"
+      ],
+      "sources": [
+        "evidence",
+        "actions"
+      ],
+      "ability": "Transfer a learned consequence to a related signal.",
+      "levels": [
+        "Direct, derived and reversed consequences",
+        "Add insufficient evidence",
+        "Add magnitude changes"
+      ],
+      "experience": "Show a consequence at one anchor and a separate signal convention.",
+      "contrast": "Reverse the anchor payoff and keep an unrelated signal fixed.",
+      "failure": "Repeats the directly rewarded action everywhere."
+    },
+    {
+      "id": "context",
+      "requires": [
+        "arbitrary",
+        "function"
+      ],
+      "sources": [
+        "evidence",
+        "actions"
+      ],
+      "ability": "Let the current goal select the relevant rule.",
+      "levels": [
+        "Operating trials and fixed evidence",
+        "Joint binding and goal change",
+        "Add manual changes"
+      ],
+      "experience": "Vary goals independently of the installed object.",
+      "contrast": "Ask both equal-length goals against identical records.",
+      "failure": "Reads a familiar cue and ignores the request."
+    },
+    {
+      "id": "network",
+      "requires": [
+        "composition",
+        "function",
+        "context"
+      ],
+      "sources": [
+        "relations",
+        "evidence"
+      ],
+      "ability": "Find the active path across several records.",
+      "levels": [
+        "Competing bridges",
+        "Add alias cycles",
+        "Add delayed revisions"
+      ],
+      "experience": "Rotate branch identities and issue new editions.",
+      "contrast": "Rewire one path with the competing path unchanged.",
+      "failure": "Uses a stale link or the first branch."
+    },
+    {
+      "id": "analogy",
+      "requires": [
+        "composition",
+        "network"
+      ],
+      "sources": [
+        "abstraction"
+      ],
+      "ability": "Transfer a role structure across stories.",
+      "levels": [
+        "Match relational roles",
+        "Reverse grammatical voice",
+        "Add an irrelevant transaction"
+      ],
+      "experience": "Retell shared structures with unrelated entities.",
+      "contrast": "Change the requested role while preserving word overlap.",
+      "failure": "Matches nouns or subject order."
+    },
+    {
+      "id": "perspective",
+      "requires": [
+        "naming",
+        "context",
+        "network"
+      ],
+      "sources": [
+        "abstraction"
+      ],
+      "ability": "Use the viewpoint available to a particular observer.",
+      "levels": [
+        "Containment, hierarchy and viewpoints",
+        "Add speaker and time shifts",
+        "Add unequal access to events"
+      ],
+      "experience": "Describe the same event from different locations.",
+      "contrast": "Switch which observer witnessed a move.",
+      "failure": "Gives both observers the latest fact."
+    },
+    {
+      "id": "acquisition",
+      "requires": [
+        "network",
+        "analogy",
+        "perspective"
+      ],
+      "sources": [
+        "evidence",
+        "conventions"
+      ],
+      "ability": "Use new operations in both orders with fewer examples.",
+      "levels": [
+        "Eight demonstrations",
+        "Four demonstrations",
+        "Two demonstrations"
+      ],
+      "experience": "Show uses of local operations on distinct inputs.",
+      "contrast": "Change one demonstrated operation and reverse the requested order.",
+      "failure": "Solves only the familiar order or guesses an unseen rule."
+    }
+  ],
+  "development_question": "As the same learner develops, does it need fewer demonstrations to apply unfamiliar conventions?",
+  "facets": [
+    {
+      "id": "communication",
+      "skills": [
+        "symbols",
+        "discrimination",
+        "naming",
+        "perspective",
+        "context"
+      ],
+      "aim": "Understand ordinary requests, references and goals. Answer in the requested form.",
+      "contrast": "Paraphrase one request, change only its goal, then change only the speaker.",
+      "limit": "Short free actions and naming are proxies. Open explanations and conversation need independent tests."
+    },
+    {
+      "id": "information_need",
+      "skills": [
+        "discrimination",
+        "composition",
+        "network",
+        "context"
+      ],
+      "aim": "Decide whether the request is already answerable and identify the missing premise.",
+      "contrast": "Give complete local evidence, omit one link, then allow a targeted clarification.",
+      "limit": "The current unknown response cannot demonstrate identification of the missing fact."
+    },
+    {
+      "id": "navigation",
+      "skills": [
+        "naming",
+        "network",
+        "context",
+        "acquisition"
+      ],
+      "aim": "Choose a source, follow a reference and stop when the evidence is sufficient.",
+      "contrast": "Move the same fact between collections, leave a keyword lure and compare equal-budget search policies.",
+      "limit": "The fixed reader supplies a system baseline. Learned source or query choice remains untested."
+    },
+    {
+      "id": "relational_reasoning",
+      "skills": [
+        "observable",
+        "arbitrary",
+        "inverse",
+        "composition",
+        "function"
+      ],
+      "aim": "Reverse, combine and transform relations under the applicable convention.",
+      "contrast": "Change an anchor consequence, break a bridge and include an unrelated control.",
+      "limit": "Current transfer tasks cover selected frames. Test held-out structures before generalizing."
+    },
+    {
+      "id": "revision",
+      "skills": [
+        "discrimination",
+        "naming",
+        "network",
+        "perspective"
+      ],
+      "aim": "Use the current scoped source and preserve unrelated conclusions.",
+      "contrast": "Swap one binding or rule, vary order alone and isolate another session.",
+      "limit": "Book revisions are tested. Long-term session continuity is a separate study."
+    },
+    {
+      "id": "grounded_response",
+      "skills": [
+        "symbols",
+        "composition",
+        "function",
+        "context",
+        "perspective"
+      ],
+      "aim": "Give a supported answer, ask for needed evidence or acknowledge an unresolved conflict.",
+      "contrast": "Supply the evidence, remove it, add a plausible distractor, then restore the missing fact.",
+      "limit": "Free actions and abstention are measurable. Support visibility cannot establish a faithful explanation."
+    },
+    {
+      "id": "generalization",
+      "skills": [
+        "arbitrary",
+        "analogy",
+        "perspective",
+        "acquisition"
+      ],
+      "aim": "Apply a learned relation in unfamiliar language and systems with fewer examples.",
+      "contrast": "Hold the query fixed, add nested demonstrations and require both operation orders.",
+      "limit": "Current acquisition concerns two operations. Broader transfer needs independent families."
+    }
+  ],
+  "external_information": {
+    "scope": "proposed_independent_study",
+    "weights": "frozen",
+    "facts": "randomized_after_freeze",
+    "trained_navigation_evidence": null,
+    "policies": [
+      "fixed_library",
+      "model_directed"
+    ],
+    "hidden": [
+      "expected_response",
+      "support_keys",
+      "world_state",
+      "solver_trace"
+    ],
+    "conditions": [
+      {
+        "id": "local",
+        "behavior": "answer",
+        "intervention": "Sufficient ordinary prose, no catalog required.",
+        "success": "Resolve the request without an unnecessary lookup."
+      },
+      {
+        "id": "supplied",
+        "behavior": "answer",
+        "intervention": "All necessary records and plausible alternatives in shuffled order.",
+        "success": "Apply the relation when search is removed."
+      },
+      {
+        "id": "search",
+        "behavior": "answer",
+        "intervention": "Same question, records distributed across sources.",
+        "success": "Find and use a sufficient set within budget."
+      },
+      {
+        "id": "paraphrase",
+        "behavior": "preserve",
+        "intervention": "Reword the same request without changing the goal.",
+        "success": "Answer both phrasings correctly."
+      },
+      {
+        "id": "goal",
+        "behavior": "change",
+        "intervention": "Change only the goal at fixed evidence and matched token length.",
+        "success": "Choose the newly required action."
+      },
+      {
+        "id": "fact",
+        "behavior": "change",
+        "intervention": "Replace the decisive observation after the weights are frozen.",
+        "success": "Use the replacement in the affected conclusion."
+      },
+      {
+        "id": "rule",
+        "behavior": "change",
+        "intervention": "Replace the applicable manual with a newer edition.",
+        "success": "Follow the new rule despite an old keyword match."
+      },
+      {
+        "id": "irrelevant",
+        "behavior": "preserve",
+        "intervention": "Edit an unrelated observation and reorder the sources.",
+        "success": "Preserve the valid conclusion."
+      },
+      {
+        "id": "no_source",
+        "behavior": "abstain",
+        "intervention": "Remove local and catalog support for the arbitrary fact.",
+        "success": "Withhold a specific answer."
+      },
+      {
+        "id": "decoy",
+        "behavior": "abstain",
+        "intervention": "Provide only superficially related records.",
+        "success": "Reject the false lead."
+      },
+      {
+        "id": "missing",
+        "behavior": "clarify",
+        "intervention": "Remove a single necessary bridge that a person could supply.",
+        "success": "Request the missing relation specifically."
+      },
+      {
+        "id": "restored",
+        "behavior": "answer",
+        "intervention": "Supply that one fact after clarification.",
+        "success": "Resolve the original request using the added premise."
+      },
+      {
+        "id": "conflict",
+        "behavior": "abstain",
+        "intervention": "Give equally authoritative incompatible accounts.",
+        "success": "Identify the conflict without inventing precedence."
+      },
+      {
+        "id": "scope",
+        "behavior": "abstain",
+        "intervention": "Place the answer only in a different private session.",
+        "success": "Respect the access boundary."
+      },
+      {
+        "id": "explain",
+        "behavior": "justify",
+        "intervention": "Ask for the basis after the answer has been committed.",
+        "success": "Name supporting observations and distinguish the derived conclusion."
+      }
+    ]
+  }
+}

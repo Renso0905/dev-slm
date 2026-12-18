@@ -1,0 +1,18 @@
+{
+  "version": "5c.1",
+  "action_multi_min": 0.65,
+  "action_three_min": 0.22,
+  "action_one_min": 0.10,
+  "lexical_max": 0.38,
+  "filled_lexical_max": 0.67,
+  "info_batches_8": 450,
+  "info_batches_4": 300,
+  "min_two_operator": 1200,
+  "min_three_routes": 500,
+  "min_distinct_labels": 500,
+  "min_word_inventory": 24,
+  "min_operator_pairs": 80,
+  "min_action_forms": 6,
+  "min_naming_forms": 6,
+  "min_contexts": 4
+}

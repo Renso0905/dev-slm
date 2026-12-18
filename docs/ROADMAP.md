@@ -23,6 +23,8 @@ The handoff reports a generator audit across 512 development worlds. Required ev
 
 ## Phase 5 · Prepare the curriculum and the books
 
+The [5Q review candidate](PHASE5Q.md) keeps the original budget below and divides the proposed 2% replay allocation into 977 forward replay windows and 976 new workshop windows. All other source totals are unchanged. The architecture remains frozen and Phase 6 stays on hold.
+
 **Deliverable** — a versioned content manifest, representative examples, a split audit and a locked evaluation plan. Keep corpora, stores, private answers and checkpoints local.
 
 Teach natural language alongside increasingly varied experiences. Begin with descriptions, naming, requests, imitation and corrections. Vary objects, word order, speakers, goals, distractors and conventions independently. Include many examples where familiar wording leads to a different action. Keep some examples simple throughout so earlier skills remain measurable.

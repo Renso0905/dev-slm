@@ -1,0 +1,42 @@
+{
+  "schema": "integrated-curriculum-5q.1",
+  "phase6": "hold",
+  "training_authorized": false,
+  "review_only": true,
+  "issue": 46,
+  "parent": "17bde7fdd5258585f578379468e16a236e9aa840",
+  "pilot": "98d83e88b23435a82436e6a896e8d4507b810bc000a7ca48a430fe6b50245a27",
+  "model": "M3-2M-UNIFIED",
+  "initial_sha256": "218f60fc70de2ba850da14e090f336efa98aa95334e23f739021c1241d595883",
+  "corpus_sha256": "8755b6fe285c77917a301de6cae01bf32c7064b7542263f1dad43ed69da4eec5",
+  "workshop_sha256": "b2011f11be5ca50a8ca86a006882850e71957b42dee8199b3c649870fa6f09bd",
+  "physical_positions": 100007936,
+  "windows": 97664,
+  "first_prefix_ids": 96,
+  "controller_slots": 61528,
+  "delivered_windows": {
+    "english": 24416,
+    "dialogue": 9767,
+    "naming": 9766,
+    "relations": 14650,
+    "evidence": 14650,
+    "actions": 9766,
+    "conventions": 7813,
+    "abstraction": 4883,
+    "replay": 977,
+    "workshop": 976
+  },
+  "policy": {
+    "keep_replay_cursor": "even_zero_based",
+    "replay_limit_percent": 2,
+    "review_target_percent": 1,
+    "adaptive_selection": "delivered_skill_and_level_in_same_update",
+    "max_observations": 4,
+    "max_source_books": 1,
+    "max_uses_per_workshop_family": 1,
+    "max_content": 1020,
+    "tail_layout": "causal_ntp",
+    "reserved_workshop_texts": 1000,
+    "include_in_monitor": false
+  }
+}

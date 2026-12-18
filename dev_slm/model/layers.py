@@ -843,5 +843,6 @@ def checkpointed_mtp_ce_loss(
 
     return total_loss, {
         "ntp_valid_tokens": float(ntp_valid),
+        "vocab_ntp": float((acc_sums[0].detach() / acc_weights[0].clamp_min(1)).item()),
         "loss": float(total_loss.detach().item()),
     }

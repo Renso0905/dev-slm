@@ -1,17 +1,12 @@
-"""Training utilities: Muon + AdamW hybrid optimizer, WSD schedule, cooldown EMA, and trainer."""
+"""Training API. Metadata planning must not import Torch or an optimizer."""
 
-from __future__ import annotations
+from importlib import import_module
 
-from dev_slm.train.optim import CautiousAdamW, CooldownEMA, HybridMuonAdamW, NorMuon, WSDSchedule
-from dev_slm.train.trainer import TrainConfig, build_model_from_tier, train_loop
+_OPT = ("CautiousAdamW", "CooldownEMA", "HybridMuonAdamW", "NorMuon", "WSDSchedule")
+__all__ = [*_OPT, "TrainConfig", "build_model_from_tier", "train_loop"]
 
-__all__ = [
-    "CautiousAdamW",
-    "CooldownEMA",
-    "HybridMuonAdamW",
-    "NorMuon",
-    "TrainConfig",
-    "WSDSchedule",
-    "build_model_from_tier",
-    "train_loop",
-]
+
+def __getattr__(name):
+    if name not in __all__:
+        raise AttributeError(name)
+    return getattr(import_module(".optim" if name in _OPT else ".trainer", __name__), name)

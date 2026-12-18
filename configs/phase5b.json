@@ -1,0 +1,97 @@
+{
+  "version": "5b.1",
+  "promotion_dose": [
+    8,
+    4,
+    2
+  ],
+  "levels": [
+    [
+      "echo",
+      "delayed echo",
+      "interference"
+    ],
+    [
+      "two owners",
+      "five owners",
+      "correction"
+    ],
+    [
+      "single label",
+      "competing labels",
+      "alias or revised label"
+    ],
+    [
+      "two measurements",
+      "ordered triple",
+      "fork and incompatible scales"
+    ],
+    [
+      "single cue",
+      "two arbitrary cues",
+      "conditional reversal"
+    ],
+    [
+      "time",
+      "time and order",
+      "perspective reversal"
+    ],
+    [
+      "two links",
+      "three links",
+      "exceptions and missing links"
+    ],
+    [
+      "paired",
+      "opposed",
+      "revaluation"
+    ],
+    [
+      "one goal",
+      "goal switch",
+      "new mapping and goal"
+    ],
+    [
+      "ownership",
+      "alias",
+      "revision with interference"
+    ],
+    [
+      "shared role",
+      "role swap",
+      "competing analogy"
+    ],
+    [
+      "speaker",
+      "location shift",
+      "hidden movement"
+    ],
+    [
+      "eight",
+      "four",
+      "two"
+    ]
+  ],
+  "min_families": 64,
+  "thresholds": {
+    "names": 0.8,
+    "wording": 0.7,
+    "loss_pp": 5,
+    "dependent": 1,
+    "timely": 0.9,
+    "naming": 0.5,
+    "max_shortcut": 0.55,
+    "remap": 0.5,
+    "min_actions": 6267,
+    "min_names": 1019,
+    "development_alarm": 0.2
+  },
+  "review_stops": [
+    31,
+    305,
+    763,
+    1526,
+    2289,
+    3052
+  ]
+}

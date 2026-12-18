@@ -1,0 +1,867 @@
+{
+  "schema": "phase5i-preparation-v1",
+  "issue": 46,
+  "implementation": "c2e263286b763f8f6b84c0be2d7bcc2c3e0be365",
+  "hold_phase_6": true,
+  "ancestor_5h": "e5063cfcf811c284c6c11fa0ec1eff78849c4e13f33e59a0b982be65c2d61c52",
+  "new_release": null,
+  "real_optimizer_steps": 0,
+  "verdict": {
+    "software": "pass",
+    "real_data": "blocked",
+    "hardware": "pass",
+    "optimizer": "unverified",
+    "authorization": "blocked"
+  },
+  "remaining": [
+    "independent unit export and digest",
+    "source and incident review",
+    "owner policy and exposure decision",
+    "integration and full release rebuild",
+    "both loader widths and release-specific readiness",
+    "independent approval",
+    "separate authorization"
+  ],
+  "tests": {
+    "cpu_final": {
+      "passed": 166,
+      "deselected": 5
+    },
+    "gpu": {
+      "passed": 2,
+      "deselected": 35
+    }
+  },
+  "scripted": {
+    "cells": 39,
+    "paths": 55,
+    "scenarios": 7,
+    "goals": {
+      "release": null,
+      "reference": {
+        "supported": 6144,
+        "primary_actions": 2048,
+        "goal_use_actions": 4096,
+        "normal": 512,
+        "fixed": 512,
+        "joint": 512,
+        "domains": {
+          "bell": 1.0,
+          "boatman": 1.0,
+          "lock": 1.0,
+          "wheel": 1.0
+        },
+        "ci": [
+          1.0,
+          1.0
+        ],
+        "shortcuts": {
+          "first": 0.0,
+          "frequent": 0.0,
+          "lexical": 0.0,
+          "nearest": 0.0,
+          "group": 0.0
+        },
+        "metric": "5i.1"
+      },
+      "omitted": {
+        "supported": 6144,
+        "primary_actions": 2048,
+        "goal_use_actions": 2048,
+        "normal": 512,
+        "fixed": 0,
+        "joint": 0,
+        "domains": {
+          "bell": 0.0,
+          "boatman": 0.0,
+          "lock": 0.0,
+          "wheel": 0.0
+        },
+        "ci": [
+          0.0,
+          0.0
+        ],
+        "shortcuts": {
+          "first": 0.0,
+          "frequent": 0.0,
+          "lexical": 0.0,
+          "nearest": 0.0,
+          "group": 0.0
+        },
+        "metric": "5i.1"
+      },
+      "length_only": {
+        "supported": 6144,
+        "primary_actions": 1064,
+        "goal_use_actions": 2048,
+        "normal": 0,
+        "fixed": 0,
+        "joint": 0,
+        "domains": {
+          "bell": 0.0,
+          "boatman": 0.0,
+          "lock": 0.0,
+          "wheel": 0.0
+        },
+        "ci": [
+          0.0,
+          0.0
+        ],
+        "shortcuts": {
+          "first": 0.0,
+          "frequent": 0.0,
+          "lexical": 0.0,
+          "nearest": 0.0,
+          "group": 0.0
+        },
+        "metric": "5i.1"
+      }
+    },
+    "lengths": {
+      "worlds": 512,
+      "decisions": 2048,
+      "split": "development",
+      "seed": 1701,
+      "original_sides": {
+        "lock": [
+          64,
+          64
+        ],
+        "bell": [
+          64,
+          64
+        ],
+        "wheel": [
+          64,
+          64
+        ],
+        "boatman": [
+          64,
+          64
+        ]
+      },
+      "support_present": 2048,
+      "fixed_goal_pairs": 2048,
+      "length_matched_pairs": 2048,
+      "largest_book_ids": 62,
+      "shortcut_complete": {
+        "first": 0,
+        "frequent": 0,
+        "lexical": 0,
+        "nearest": 0,
+        "group": 0
+      },
+      "shortcut_alarm": false,
+      "style_level_pairs": 12288
+    }
+  },
+  "synthetic_recovery_5h_lengths": {
+    "release": "e5063cfcf811c284c6c11fa0ec1eff78849c4e13f33e59a0b982be65c2d61c52",
+    "monitor": {
+      "recipe": "ordinary-v1",
+      "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c",
+      "documents": 1845,
+      "targets": 555242,
+      "ordered": "e98d6e15705c26060b5eca7aee12b03490fc676c96becac5feb021c5e9be7cb1",
+      "tensors": "87e7f8186bad320bc433f6e01bf008fbd9db4119e2b7f5376261aeb9e9e14eaa"
+    },
+    "synthetic": true,
+    "updates": 0,
+    "restarts": [
+      1,
+      27,
+      31,
+      33,
+      99,
+      100,
+      200,
+      300,
+      305,
+      306,
+      400,
+      500,
+      600,
+      700,
+      763,
+      800,
+      900,
+      1000,
+      1100,
+      1200,
+      1300,
+      1400,
+      1500,
+      1526,
+      1600,
+      1700,
+      1800,
+      1900,
+      2000,
+      2100,
+      2200,
+      2289,
+      2300,
+      2400,
+      2442,
+      2443,
+      2500,
+      2600,
+      2700,
+      2800,
+      2900,
+      3000,
+      3051,
+      3052
+    ],
+    "off_schedule": [
+      1,
+      27,
+      33,
+      99,
+      306,
+      2442,
+      2443,
+      3051
+    ],
+    "best": 7.0,
+    "validation_events": 36,
+    "heads": [
+      94025578,
+      93758695,
+      93491812,
+      93224929
+    ],
+    "by_source": {
+      "english": 22963756,
+      "dialogue": 9457551,
+      "naming": 9412580,
+      "relations": 14223881,
+      "evidence": 14201202,
+      "actions": 9516638,
+      "conventions": 7568789,
+      "abstraction": 4741480,
+      "replay": 1939701
+    },
+    "journal_bytes": 1190792
+  },
+  "validation": {
+    "reference": {
+      "recipe": "ordinary-v1",
+      "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c",
+      "documents": 1845,
+      "targets": 555242,
+      "ordered": "e98d6e15705c26060b5eca7aee12b03490fc676c96becac5feb021c5e9be7cb1",
+      "tensors": "87e7f8186bad320bc433f6e01bf008fbd9db4119e2b7f5376261aeb9e9e14eaa"
+    },
+    "rejected": [
+      "partial",
+      "duplicate",
+      "reordered"
+    ],
+    "sentinel": true
+  },
+  "packing_only": {
+    "eligible": 352,
+    "reserved": 10,
+    "unique_tokens": {
+      "vp": 2178,
+      "sort": 2372,
+      "lrffc": 11992,
+      "intraverbal": 9413,
+      "reading": 915,
+      "entailment": 1072
+    },
+    "tokens": {
+      "lrffc": 853791,
+      "intraverbal": 670184,
+      "vp": 155114,
+      "sort": 168966,
+      "reading": 65199,
+      "entailment": 76321
+    },
+    "range": [
+      71,
+      72
+    ],
+    "commit": "a7dd79e2bf09bd1ab5987b7a672fb8886d88b904",
+    "groups": "10ac4c5813c33a22b3fd1309430a55c4a0c4f66c69aa79d637eb6dd539083f89",
+    "schedule": "9aea8cbff607562171f401905654a5d266c96c2e07bc8eb501b85091eb08a435",
+    "windows": 1953,
+    "suites": {
+      "lrffc": {
+        "occurrences": 5693,
+        "content": 853791,
+        "head1": 816076,
+        "head2": 809285,
+        "head3": 802494,
+        "head4": 795703
+      },
+      "intraverbal": {
+        "occurrences": 6829,
+        "content": 670184,
+        "head1": 658024,
+        "head2": 650865,
+        "head3": 643706,
+        "head4": 636547
+      },
+      "vp": {
+        "occurrences": 1495,
+        "content": 155114,
+        "head1": 155114,
+        "head2": 153619,
+        "head3": 152124,
+        "head4": 150629
+      },
+      "sort": {
+        "occurrences": 1709,
+        "content": 168966,
+        "head1": 168966,
+        "head2": 167257,
+        "head3": 165548,
+        "head4": 163839
+      },
+      "reading": {
+        "occurrences": 855,
+        "content": 65199,
+        "head1": 65199,
+        "head2": 64344,
+        "head3": 63489,
+        "head4": 62634
+      },
+      "entailment": {
+        "occurrences": 8468,
+        "content": 76321,
+        "head1": 76321,
+        "head2": 67853,
+        "head3": 59385,
+        "head4": 50917
+      }
+    }
+  },
+  "sources": {
+    "ancestor": "e5063cfcf811c284c6c11fa0ec1eff78849c4e13f33e59a0b982be65c2d61c52",
+    "isolation": {
+      "parent": true,
+      "spawn": true
+    },
+    "documents": 106864,
+    "counts": {
+      "simple": {
+        "validation": 825,
+        "tokens": 9913802,
+        "train": 25422
+      },
+      "soda": {
+        "validation": 561,
+        "tokens": 5027996,
+        "train": 19295
+      },
+      "task": {
+        "validation": 160,
+        "tokens": 1949658,
+        "train": 3881
+      },
+      "tiny": {
+        "validation": 551,
+        "tokens": 5028911,
+        "train": 17329
+      },
+      "wiki": {
+        "validation": 785,
+        "tokens": 9185231,
+        "train": 38055
+      }
+    },
+    "register": "7f2919754b528dd1860ceea65dca1fcce658c87ff46b77cd04bc83ecec96e564",
+    "request": "43d7712f1d7615fd9b86c9e51d03441afe8f99c2163c45b6b969524305dc5c48",
+    "original_units": 1806,
+    "review": "pending",
+    "training": false
+  },
+  "simulation": {
+    "exploratory": true,
+    "conditions": 63,
+    "panels_per_condition": 1024,
+    "seed": 461905,
+    "more_retest_sampling": 24,
+    "higher_acquisition": 0,
+    "selected_scenarios": [
+      {
+        "shared": 0.5,
+        "decline_pp": 4,
+        "scope": "inverse",
+        "duration": "persistent",
+        "onset": {
+          "mean_levels": 24.996094,
+          "any_veto": 0.15918,
+          "mean_blocked_skills": {
+            "global_rule": 2.069336,
+            "dependency": 1.273438,
+            "delta_ci95": [
+              -0.907993,
+              -0.683804
+            ]
+          }
+        },
+        "reached": {
+          "global_rule": 0.985352,
+          "dependency": 0.985352,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "first_median": [
+          2500.0,
+          2500.0
+        ],
+        "unrelated_blocks": {
+          "global_rule": 2.350586,
+          "dependency": 0.0,
+          "delta_ci95": [
+            -2.52299,
+            -2.178181
+          ]
+        },
+        "affected_advances": {
+          "global_rule": 4.353516,
+          "dependency": 4.353516,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "unrelated_advances": {
+          "global_rule": 20.996094,
+          "dependency": 20.996094,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "resets": {
+          "global_rule": 2.125977,
+          "dependency": 1.054688,
+          "delta_ci95": [
+            -1.150242,
+            -0.992336
+          ]
+        },
+        "retest_families": {
+          "global_rule": 50070.875,
+          "dependency": 50091.0,
+          "delta_ci95": [
+            14.14495,
+            26.10505
+          ]
+        },
+        "baseline_families": {
+          "global_rule": 32848.0,
+          "dependency": 32848.0,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "expansions": {
+          "global_rule": 25.075195,
+          "dependency": 25.083984,
+          "delta_ci95": [
+            0.003069,
+            0.014509
+          ]
+        },
+        "missed_flags": {
+          "global_rule": 0.0,
+          "dependency": 0.0,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "flagged": {
+          "global_rule": 1.503906,
+          "dependency": 1.503906,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "after_dip_clear": {
+          "global_rule": 0.0,
+          "dependency": 0.0,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      {
+        "shared": 0.5,
+        "decline_pp": 6,
+        "scope": "inverse",
+        "duration": "persistent",
+        "onset": {
+          "mean_levels": 24.996094,
+          "any_veto": 0.662109,
+          "mean_blocked_skills": {
+            "global_rule": 8.607422,
+            "dependency": 5.296875,
+            "delta_ci95": [
+              -3.455471,
+              -3.165623
+            ]
+          }
+        },
+        "reached": {
+          "global_rule": 0.55957,
+          "dependency": 0.55957,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "first_median": [
+          2500.0,
+          2500.0
+        ],
+        "unrelated_blocks": {
+          "global_rule": 9.464844,
+          "dependency": 0.009766,
+          "delta_ci95": [
+            -9.656125,
+            -9.254031
+          ]
+        },
+        "affected_advances": {
+          "global_rule": 1.44043,
+          "dependency": 1.44043,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "unrelated_advances": {
+          "global_rule": 20.996094,
+          "dependency": 20.996094,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "resets": {
+          "global_rule": 6.061523,
+          "dependency": 2.886719,
+          "delta_ci95": [
+            -3.24931,
+            -3.100299
+          ]
+        },
+        "retest_families": {
+          "global_rule": 51706.4375,
+          "dependency": 51774.8125,
+          "delta_ci95": [
+            58.751737,
+            77.998263
+          ]
+        },
+        "baseline_families": {
+          "global_rule": 31078.0,
+          "dependency": 31078.0,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "expansions": {
+          "global_rule": 28.030273,
+          "dependency": 28.055664,
+          "delta_ci95": [
+            0.015751,
+            0.03503
+          ]
+        },
+        "missed_flags": {
+          "global_rule": 9.240234,
+          "dependency": 9.240234,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "flagged": {
+          "global_rule": 6.056641,
+          "dependency": 6.056641,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "after_dip_clear": {
+          "global_rule": 0.0,
+          "dependency": 0.0,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      {
+        "shared": 0.5,
+        "decline_pp": 4,
+        "scope": "all",
+        "duration": "persistent",
+        "onset": {
+          "mean_levels": 24.996094,
+          "any_veto": 0.641602,
+          "mean_blocked_skills": {
+            "global_rule": 8.34082,
+            "dependency": 6.963867,
+            "delta_ci95": [
+              -1.536812,
+              -1.217094
+            ]
+          }
+        },
+        "reached": {
+          "global_rule": 0.581055,
+          "dependency": 0.581055,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "first_median": [
+          2500.0,
+          2500.0
+        ],
+        "unrelated_blocks": {
+          "global_rule": 0.0,
+          "dependency": 0.0,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "affected_advances": {
+          "global_rule": 1.536133,
+          "dependency": 1.574219,
+          "delta_ci95": [
+            0.025454,
+            0.050718
+          ]
+        },
+        "unrelated_advances": {
+          "global_rule": 20.996094,
+          "dependency": 20.996094,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "resets": {
+          "global_rule": 6.007812,
+          "dependency": 5.305664,
+          "delta_ci95": [
+            -0.78514,
+            -0.619157
+          ]
+        },
+        "retest_families": {
+          "global_rule": 113443.0625,
+          "dependency": 113563.1875,
+          "delta_ci95": [
+            88.37218,
+            151.87782
+          ]
+        },
+        "baseline_families": {
+          "global_rule": 31177.0,
+          "dependency": 31194.0,
+          "delta_ci95": [
+            8.516104,
+            25.483896
+          ]
+        },
+        "expansions": {
+          "global_rule": 92.321289,
+          "dependency": 92.423828,
+          "delta_ci95": [
+            0.073991,
+            0.131087
+          ]
+        },
+        "missed_flags": {
+          "global_rule": 0.0,
+          "dependency": 0.0,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "flagged": {
+          "global_rule": 5.917969,
+          "dependency": 5.918945,
+          "delta_ci95": [
+            -0.000938,
+            0.002891
+          ]
+        },
+        "after_dip_clear": {
+          "global_rule": 0.0,
+          "dependency": 0.0,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      {
+        "shared": 0.5,
+        "decline_pp": 6,
+        "scope": "all",
+        "duration": "persistent",
+        "onset": {
+          "mean_levels": 24.996094,
+          "any_veto": 0.987305,
+          "mean_blocked_skills": {
+            "global_rule": 12.834961,
+            "dependency": 12.538086,
+            "delta_ci95": [
+              -0.37508,
+              -0.21867
+            ]
+          }
+        },
+        "reached": {
+          "global_rule": 0.011719,
+          "dependency": 0.011719,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "first_median": [
+          2500.0,
+          2500.0
+        ],
+        "unrelated_blocks": {
+          "global_rule": 0.0,
+          "dependency": 0.0,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "affected_advances": {
+          "global_rule": 0.024414,
+          "dependency": 0.024414,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "unrelated_advances": {
+          "global_rule": 20.996094,
+          "dependency": 20.996094,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "resets": {
+          "global_rule": 5.149414,
+          "dependency": 5.280273,
+          "delta_ci95": [
+            0.093116,
+            0.168603
+          ]
+        },
+        "retest_families": {
+          "global_rule": 155748.625,
+          "dependency": 155754.125,
+          "delta_ci95": [
+            1.114416,
+            9.885584
+          ]
+        },
+        "baseline_families": {
+          "global_rule": 28789.0,
+          "dependency": 28794.0,
+          "delta_ci95": [
+            0.625883,
+            9.374117
+          ]
+        },
+        "expansions": {
+          "global_rule": 136.895508,
+          "dependency": 136.900391,
+          "delta_ci95": [
+            0.000611,
+            0.009154
+          ]
+        },
+        "missed_flags": {
+          "global_rule": 115.263672,
+          "dependency": 115.272461,
+          "delta_ci95": [
+            0.003069,
+            0.014509
+          ]
+        },
+        "flagged": {
+          "global_rule": 8.886719,
+          "dependency": 8.886719,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "after_dip_clear": {
+          "global_rule": 0.0,
+          "dependency": 0.0,
+          "delta_ci95": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    ]
+  },
+  "artifacts": {
+    "accounting.json": "0981278e0032030cb373449fd8defea821410040869d2f118cc2bcb0edbd8213",
+    "aggregate.py": "886143ff35bb0a0dc5d2c654dbd54ab607ca5c7d0672fc08ba595b08dbe4f98e",
+    "before.log": "5feea2c417d4b7bb2ebc4123e0d655e1b6dabe51c6986e84d8a69eb15edb5924",
+    "calibration.json": "ba7fc2c0b6e3773034318cfc096c01d81cf97b5195f6c69dc3193b20a5bfe743",
+    "cpu_final.log": "d13d672e16984baa88bf7db14a164ec571589e86a3895c14823b667dddfa8bfe",
+    "denominator.log": "e35c5bc8aa11ba78cc6a6bbe893bff1fdbba3a125c43bcfe3091bda98ed4ac6d",
+    "feedback/alternating.json": "7485c68b53b24f7469326d7c53abbbe6c3c2fe372ccd318755e42f4078867f78",
+    "feedback/miss.json": "5d6828b821f9402497a92244d06e1df309f5b93da0211ac8aac186d19aad9022",
+    "feedback/none.json": "7485c68b53b24f7469326d7c53abbbe6c3c2fe372ccd318755e42f4078867f78",
+    "feedback/pass.json": "e756e4c89da3f44b015a7caeb7b0647f3193442ce9f3d83a86e812cc67b450fd",
+    "feedback/provisional.json": "7485c68b53b24f7469326d7c53abbbe6c3c2fe372ccd318755e42f4078867f78",
+    "feedback/regression.json": "3cf7889ca05e01cd2269435fea7327500d12d4bc57923ebcc38c0a3bc67800ca",
+    "feedback/stalled.json": "711423d29ebb10f9fd532d7ceea4ee9dd1aaff442b5348b0966573c8f8b5a5ad",
+    "goal_use.json": "1b207b5fc19b47d79016bd2a1df5be857a43261faec52599763408a3543d4dd4",
+    "gpu.log": "3be35d0538a7a980e92454d6ab234b33731edcb83aae169f71e2047250452e5d",
+    "lengths.json": "46efdb2bec758f5592ab4d76c9a054e7a246aa80a4680108fec4de9eb8fd9c20",
+    "monitor.json": "a247bd9b076d0e7dee62871fb88083690b4916c3aa15ad42d671b661eecebfec",
+    "packing.json": "5086398e159f567e5a5bcddaeca6e8a9634d159e7d87bd69c28c1705ddb1d86e",
+    "policy.json": "b27e7177e7ee881912a1c23139309144addc10576cccc082cee41936b2900f09",
+    "readiness/controller.json": "54d0fb7e0bdd3fe39f0e704c9f327260cab8d9bf94ca056218a7dc9b64f48b15",
+    "readiness/frozen.json": "7d1cdf0ab71c3e19b61af3dd92f4021d8fd1363b9b25776b624c0407ed95ec04",
+    "readiness/plan.json": "778f370d42e3ffc52d7f1c7bddc06346f69adcbfbe75fe382d2449e67ada55c9",
+    "readiness/readiness.json": "08651691c3abc07ad97b462e2c2593116f6f2f9a61bcb88711abc09bc1e19861",
+    "readiness/run_manifest.json": "9a680b894aab429547b5125189ae6f32de5e837c2e4411dd799d0a59d3aaab98",
+    "rehearsal.json": "38ab6d53c6ab42d37de2313b4b201e566968f1443f4b5ffe59233ecbcaae3d5f",
+    "scheduled_controls.json": "e60424116b4582478df148b58c6891c6c7b5416cca932813aaac2b7e7aa66aa0",
+    "source-simple.json": "ef4ad51fc57b59a90f6cf449c7601a914b39b60b5e40f68f9e3e1b5669db184b",
+    "source-soda.json": "36ab42e5c2a207865cf4b86fa28fd34bacb1ce945e2b137cb91dbf05ef3433a2",
+    "source-task.json": "ec34d5ac016466940c67ed5b31e1f3086c5a1f476309460566ddf9b3623b43f2",
+    "source-tiny.json": "b31b629e46f0710d4cae9dd505b8e5c86a8a8f6ef935a7f243c2ab52c15adacd",
+    "source-wiki.json": "a49bbe0a5d8d740c00da37cad6640dfef29ed03562e0ecc1858ba81d88dff993",
+    "source_summary.json": "469070cb9a46408cf810d6c5cf6a63830490c12c94192a31e62312d4d544b252",
+    "sources.py": "6ebdec83491c4f9b6235ffd16fb562ef03fb05e7800bcdf9b89ab073156b9aa2",
+    "unit_request.json": "43d7712f1d7615fd9b86c9e51d03441afe8f99c2163c45b6b969524305dc5c48"
+  }
+}

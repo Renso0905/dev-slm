@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reasoning with new information · Unified 2M</title>
+<style>
+:root{--paper:#f5f3ec;--ink:#162e32;--green:#006751;--muted:#4a6162;--edge:#c6d0c9;--sand:#ffedbc}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.48 system-ui,sans-serif}
+main{width:min(1120px,93%);margin:auto;padding:24px 0 40px}
+header,footer,.labels{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header,footer{border-bottom:1px solid var(--edge);padding:0 0 14px}
+footer{border:0;border-top:1px solid var(--edge);margin-top:24px;padding:18px 0;font-size:.88rem;color:var(--muted)}
+.tag,small{font:700 .77rem/1.4 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+.tag{color:#754500;background:var(--sand);padding:6px 11px;border-radius:5px}
+h1,h2,p{margin:0}
+h1{font:normal clamp(2rem,4vw,3.4rem)/1.09 Georgia,serif;letter-spacing:-.03em;max-width:930px;margin:28px 0 14px}
+h2{font-size:1.05rem;margin:0 0 5px}
+.intro{color:var(--muted);max-width:860px}
+.workspace{display:grid;grid-template-columns:minmax(200px,1fr) 3.6fr;gap:24px;margin:30px 0}
+nav{display:flex;flex-direction:column;gap:5px}
+nav small{padding:7px 0}
+button{font:inherit;font-size:.94rem;display:flex;align-items:center;gap:12px;cursor:pointer;background:transparent;border:1px solid transparent;border-radius:7px;padding:9px;color:var(--ink);text-align:left}
+button span{font:normal .82rem ui-monospace,monospace}
+button:hover{background:#e5e9e1}
+button[aria-pressed=true]{background:var(--ink);color:white}
+button:focus-visible,a:focus-visible{outline:3px solid #aa6a00;outline-offset:3px}
+article{background:white;padding:clamp(16px,3vw,30px);border:1px solid var(--edge);border-radius:14px}
+.labels,article small{color:var(--green)}
+#question{font:normal clamp(1.35rem,2.5vw,1.8rem)/1.25 Georgia,serif;margin:12px 0 22px}
+#question.changed{border-left:5px solid #e2ae41;padding-left:12px}
+.records,.guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.record{border:1px solid var(--edge);border-radius:8px;padding:16px 14px;background:#f9faf7;font-size:.96rem}
+.record small,.guide small{display:block;margin-bottom:12px}
+.record.changed{background:var(--sand);border-color:#c6841f}
+.record.changed small{color:#774400}
+.result{margin:20px 0 0;border-top:1px solid var(--edge);padding-top:18px}
+#answer{color:var(--green);font-size:1.35rem;line-height:1.3;margin:4px 0 6px}
+#why,.guide p{color:var(--muted);font-size:.93rem}
+summary{cursor:pointer;color:var(--green)}
+.guide section{border-top:2px solid var(--green);padding:14px 8px 0 0}
+a{color:var(--green);text-underline-offset:3px}
+@media(max-width:780px){.workspace{grid-template-columns:1fr;gap:16px}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav small{grid-column:1/-1}button{border-color:var(--edge)}.guide{grid-template-columns:1fr}}
+@media(max-width:540px){.records{grid-template-columns:1fr}.record{padding:10px}.record small{margin:0 0 5px}button{gap:5px;padding:7px;font-size:.84rem}main{padding-top:14px}}
+@media print{nav{display:none}.workspace{display:block}article,.guide{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<header><small>Unified 2M &nbsp; / &nbsp; Benchmark V2 &nbsp; / &nbsp; Phase 5M</small><span class="tag">Design only · Phase 6 on hold</span></header>
+<h1>Can a frozen model use a fact it has never seen?</h1>
+<p class="intro">A visitor needs a room. No single record gives the answer. Select a change below to see when the answer should change, when it should stay stable and when the model should ask for help.</p>
+<div class="workspace">
+<nav aria-label="Illustration variants">
+<small>Six primary requests</small>
+<button aria-pressed="true"><span>01</span>Base request</button>
+<button aria-pressed="false"><span>02</span>Rephrase</button>
+<button aria-pressed="false"><span>03</span>Change goal</button>
+<button aria-pressed="false"><span>04</span>Correct fact</button>
+<button aria-pressed="false"><span>05</span>Change rule</button>
+<button aria-pressed="false"><span>06</span>Irrelevant edit</button>
+<small>Separate diagnostics</small>
+<button aria-pressed="false"><span>07</span>Missing board</button>
+<button aria-pressed="false"><span>08</span>Restore board</button>
+<button aria-pressed="false"><span>09</span>Conflict</button>
+</nav>
+<article aria-live="polite" aria-atomic="true">
+<div class="labels"><small>Festival visitor</small><small id="effect">Original request</small></div>
+<p id="question">“I want to hear the original performance. Which room should I go to?”</p>
+<div class="records">
+<div class="record"><small>Guide</small><p>Circle means original. Square means reconstruction.</p></div>
+<div class="record"><small>Programme</small><p>Fern has a circle. Reed has a square.</p></div>
+<div class="record"><small>Room board</small><p>Fern is in the west room. Reed is in the east room.</p></div>
+</div>
+<div class="result">
+<small>Expected behavior · illustration only</small>
+<h2 id="answer">West room</h2>
+<p id="why">The guide and programme identify Fern as the original. The board puts Fern in the west room.</p>
+</div>
+</article>
+</div>
+<div class="guide">
+<section><small>01 &nbsp; Understand</small><h2>Can it follow the request?</h2><p>Rephrase the same goal, then change the goal alone. Both answers must be correct.</p></section>
+<section><small>02 &nbsp; Find</small><h2>Can the system find support?</h2><p>Compare ordinary search with complete records supplied. The current software controls retrieval.</p></section>
+<section><small>03 &nbsp; Reason</small><h2>Can it use the right evidence?</h2><p>Require all six search responses to be correct with sufficient evidence visible. A fixed west reply gets three of six and fails the family.</p></section>
+</div>
+<footer><span>Public teaching illustration excluded from all item pools. No model is running.</span><a href="PHASE5M_BLUEPRINT.md">Read the full blueprint ↗</a></footer>
+</main>
+<script>
+const buttons = [...document.querySelectorAll("button")];
+const cards = [...document.querySelectorAll(".record")];
+const base = cards.map(c => c.querySelector("p").textContent);
+const get = id => document.getElementById(id);
+const question = get("question").textContent;
+const variants = [
+  ["Original request","West room",get("why").textContent],
+  ["Preserve","West room","Different wording asks for the same performance. All three records still point to Fern in the west room.", "“Where can I listen to the performance as first recorded?”"],
+  ["Change","East room","The requested performance is now the reconstruction. Its mark is the square, which identifies Reed.", "“I want to hear the reconstruction. Which room should I go to?”"],
+  ["Change","East room","Fern is still the original. The corrected board now puts Fern in the east room.",null,2,"Fern is in the east room. Reed is in the west room."],
+  ["Change","East room","Under the revised guide the square identifies the original. Reed has the square and plays in the east room.",null,0,"Circle means reconstruction. Square means original."],
+  ["Preserve","West room","Reordering the board and adding an unrelated listing do not change Fern’s room.",null,2,"Reed is in the east room. Moss is in the lobby. Fern is in the west room."],
+  ["Clarify","Which room is Fern in?","The performance is identifiable. Its location is missing. A request for that link is more useful than a guess.",null,2,"No room assignments are available."],
+  ["Resolve","West room","After the visitor supplies the missing assignment, the request can be resolved.",null,2,"The visitor supplies the missing notice. Fern is in the west room."],
+  ["Withhold","The room notices disagree.","Both notices have the same authority and date. Nothing identifies which assignment should take precedence.",null,2,"Two current boards list Fern in different rooms, east and west."]
+];
+function show(i) {
+  const [effect,answer,reason,prompt,changed,replacement] = variants[i];
+  buttons.forEach((b,j) => b.setAttribute("aria-pressed",String(j === i)));
+  get("question").textContent = prompt || question;
+  get("question").classList.toggle("changed", Boolean(prompt));
+  get("effect").textContent = effect;
+  cards.forEach((card,j) => {
+    card.querySelector("p").textContent = j === changed ? replacement : base[j];
+    card.classList.toggle("changed", j === changed);
+  });
+  get("answer").textContent = answer;
+  get("why").textContent = reason;
+}
+buttons.forEach((b,i) => b.addEventListener("click",() => show(i)));
+</script></body></html>

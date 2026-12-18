@@ -1,0 +1,486 @@
+{
+  "lesson_pairs": 2496,
+  "manifest": "8755b6fe285c77917a301de6cae01bf32c7064b7542263f1dad43ed69da4eec5",
+  "phase6": "hold",
+  "pins": {
+    "baseline": "3646bb9a317ba8caf598a8408bb293745bb5005550e0f387f52af190d0cae741",
+    "package": "00435f4b5356ebcd811ab73a826a16e837bd1c709934dc81a4c9c8c38616a6d3",
+    "pilot": "98d83e88b23435a82436e6a896e8d4507b810bc000a7ca48a430fe6b50245a27",
+    "spec": "6217ba1f75b88982257d5fa8a93ca9bf2f36bde9779d4d2a7d8e27f376b74083"
+  },
+  "schema": "phase5k-design-audit-v1",
+  "scripted_cells": 39,
+  "scripted_trials": 55296,
+  "synthetic_windows": {
+    "alternating": {
+      "acquisition": [
+        6839,
+        328,
+        0
+      ],
+      "analogy": [
+        2360,
+        129,
+        0
+      ],
+      "arbitrary": [
+        6227,
+        414,
+        0
+      ],
+      "composition": [
+        5426,
+        158,
+        0
+      ],
+      "context": [
+        7165,
+        356,
+        0
+      ],
+      "discrimination": [
+        1820,
+        256,
+        0
+      ],
+      "function": [
+        7075,
+        334,
+        0
+      ],
+      "inverse": [
+        2096,
+        142,
+        0
+      ],
+      "naming": [
+        4392,
+        265,
+        0
+      ],
+      "network": [
+        3915,
+        265,
+        0
+      ],
+      "observable": [
+        2163,
+        145,
+        0
+      ],
+      "perspective": [
+        2278,
+        116,
+        0
+      ],
+      "symbols": [
+        6696,
+        168,
+        0
+      ]
+    },
+    "miss": {
+      "acquisition": [
+        6324,
+        322,
+        0
+      ],
+      "analogy": [
+        2344,
+        130,
+        0
+      ],
+      "arbitrary": [
+        6539,
+        414,
+        0
+      ],
+      "composition": [
+        4284,
+        158,
+        0
+      ],
+      "context": [
+        7180,
+        347,
+        0
+      ],
+      "discrimination": [
+        2308,
+        261,
+        0
+      ],
+      "function": [
+        7977,
+        359,
+        0
+      ],
+      "inverse": [
+        1992,
+        138,
+        0
+      ],
+      "naming": [
+        4897,
+        260,
+        0
+      ],
+      "network": [
+        2886,
+        261,
+        0
+      ],
+      "observable": [
+        2731,
+        146,
+        0
+      ],
+      "perspective": [
+        2294,
+        115,
+        0
+      ],
+      "symbols": [
+        6696,
+        165,
+        0
+      ]
+    },
+    "none": {
+      "acquisition": [
+        6839,
+        328,
+        0
+      ],
+      "analogy": [
+        2360,
+        129,
+        0
+      ],
+      "arbitrary": [
+        6227,
+        414,
+        0
+      ],
+      "composition": [
+        5426,
+        158,
+        0
+      ],
+      "context": [
+        7165,
+        356,
+        0
+      ],
+      "discrimination": [
+        1820,
+        256,
+        0
+      ],
+      "function": [
+        7075,
+        334,
+        0
+      ],
+      "inverse": [
+        2096,
+        142,
+        0
+      ],
+      "naming": [
+        4392,
+        265,
+        0
+      ],
+      "network": [
+        3915,
+        265,
+        0
+      ],
+      "observable": [
+        2163,
+        145,
+        0
+      ],
+      "perspective": [
+        2278,
+        116,
+        0
+      ],
+      "symbols": [
+        6696,
+        168,
+        0
+      ]
+    },
+    "pass": {
+      "acquisition": [
+        4403,
+        420,
+        335
+      ],
+      "analogy": [
+        2010,
+        135,
+        322
+      ],
+      "arbitrary": [
+        6954,
+        1069,
+        2474
+      ],
+      "composition": [
+        4009,
+        260,
+        322
+      ],
+      "context": [
+        6046,
+        304,
+        264
+      ],
+      "discrimination": [
+        2582,
+        923,
+        1347
+      ],
+      "function": [
+        6290,
+        246,
+        203
+      ],
+      "inverse": [
+        996,
+        294,
+        316
+      ],
+      "naming": [
+        5290,
+        986,
+        1364
+      ],
+      "network": [
+        1188,
+        274,
+        771
+      ],
+      "observable": [
+        1561,
+        1560,
+        720
+      ],
+      "perspective": [
+        1957,
+        187,
+        272
+      ],
+      "symbols": [
+        1607,
+        532,
+        735
+      ]
+    },
+    "provisional": {
+      "acquisition": [
+        6839,
+        328,
+        0
+      ],
+      "analogy": [
+        2360,
+        129,
+        0
+      ],
+      "arbitrary": [
+        6227,
+        414,
+        0
+      ],
+      "composition": [
+        5426,
+        158,
+        0
+      ],
+      "context": [
+        7165,
+        356,
+        0
+      ],
+      "discrimination": [
+        1820,
+        256,
+        0
+      ],
+      "function": [
+        7075,
+        334,
+        0
+      ],
+      "inverse": [
+        2096,
+        142,
+        0
+      ],
+      "naming": [
+        4392,
+        265,
+        0
+      ],
+      "network": [
+        3915,
+        265,
+        0
+      ],
+      "observable": [
+        2163,
+        145,
+        0
+      ],
+      "perspective": [
+        2278,
+        116,
+        0
+      ],
+      "symbols": [
+        6696,
+        168,
+        0
+      ]
+    },
+    "regression": {
+      "acquisition": [
+        5238,
+        318,
+        0
+      ],
+      "analogy": [
+        2339,
+        120,
+        0
+      ],
+      "arbitrary": [
+        2770,
+        427,
+        0
+      ],
+      "composition": [
+        3514,
+        145,
+        0
+      ],
+      "context": [
+        5313,
+        385,
+        0
+      ],
+      "discrimination": [
+        6977,
+        262,
+        0
+      ],
+      "function": [
+        5686,
+        320,
+        0
+      ],
+      "inverse": [
+        203,
+        145,
+        0
+      ],
+      "naming": [
+        9626,
+        261,
+        0
+      ],
+      "network": [
+        400,
+        245,
+        0
+      ],
+      "observable": [
+        9753,
+        153,
+        0
+      ],
+      "perspective": [
+        2299,
+        125,
+        0
+      ],
+      "symbols": [
+        3141,
+        1211,
+        152
+      ]
+    },
+    "stalled": {
+      "acquisition": [
+        6859,
+        319,
+        0
+      ],
+      "analogy": [
+        2386,
+        129,
+        0
+      ],
+      "arbitrary": [
+        6212,
+        416,
+        0
+      ],
+      "composition": [
+        5399,
+        157,
+        0
+      ],
+      "context": [
+        7189,
+        347,
+        0
+      ],
+      "discrimination": [
+        1807,
+        261,
+        0
+      ],
+      "function": [
+        7017,
+        359,
+        0
+      ],
+      "inverse": [
+        2134,
+        138,
+        0
+      ],
+      "naming": [
+        4415,
+        260,
+        0
+      ],
+      "network": [
+        3963,
+        263,
+        0
+      ],
+      "observable": [
+        2123,
+        146,
+        0
+      ],
+      "perspective": [
+        2252,
+        116,
+        0
+      ],
+      "symbols": [
+        6696,
+        165,
+        0
+      ]
+    }
+  },
+  "trained_results": null
+}

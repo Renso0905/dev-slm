@@ -1,0 +1,1089 @@
+{
+  "confidence_interval": null,
+  "confirmation": false,
+  "independent_transfer_estimate": null,
+  "initial": {
+    "audit": {
+      "denied_session_checks": 16,
+      "matched_goals": 32,
+      "max_answer_ids": 6,
+      "max_prompt_ids": 157,
+      "max_search_calls": 4,
+      "max_source_ids": 96,
+      "necessary_link_removals": 480,
+      "paired_sixes": 32,
+      "reference_agreement": 320,
+      "single_record_changes": 64
+    },
+    "completion": {
+      "count": 320,
+      "hardware": "NVIDIA GeForce RTX 3080",
+      "log": "d3a05c8829704e07177329f939ece3b02c880a1806b63de21ec8362274f968c6",
+      "peak_mib": 24.81201171875,
+      "resumed": false,
+      "steps": 0,
+      "unchanged": true
+    },
+    "cost": {
+      "calls": 692,
+      "distinct_source_positions_within_turn": 21266,
+      "mean_route_weights": [
+        0.7869859933853149,
+        0.10650696605443954,
+        0.10650696605443954
+      ],
+      "measured_hours": 0.10003339638891501,
+      "median_seconds": 1.0521984500228427,
+      "p95_seconds": 1.2104710000567138,
+      "prompt_ids": 28653,
+      "ranking_stage_seconds": 28.2803822014248,
+      "repeated_positions_within_turn": 0,
+      "response_seconds": 331.8398447986692,
+      "route_observations": 4352
+    },
+    "diagnostic": {
+      "attempted": 192,
+      "correct": 96,
+      "fixed_library_correct": 48,
+      "supplied_correct": 48,
+      "ties": 0
+    },
+    "free": {
+      "answerable": 240,
+      "appropriate_withholding": 0,
+      "base_plus_edit": {
+        "fixed_library/fact": 0,
+        "fixed_library/goal": 0,
+        "fixed_library/irrelevant": 0,
+        "fixed_library/paraphrase": 0,
+        "fixed_library/rule": 0,
+        "supplied/fact": 0,
+        "supplied/goal": 0,
+        "supplied/irrelevant": 0,
+        "supplied/paraphrase": 0,
+        "supplied/rule": 0
+      },
+      "completions": {
+        "all_twenty": 0,
+        "fixed_library_raw": 0,
+        "fixed_library_supported": 0,
+        "repair_both": 0,
+        "supplied_raw": 0,
+        "supplied_supported": 0
+      },
+      "conditions": {
+        "fixed_library/conflict": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "fixed_library/decoy": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": null,
+          "supported": null,
+          "valid": 0
+        },
+        "fixed_library/direct_lookup": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "fixed_library/fact": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "fixed_library/goal": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "fixed_library/irrelevant": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "fixed_library/missing": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "fixed_library/no_source": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": null,
+          "supported": null,
+          "valid": 0
+        },
+        "fixed_library/paraphrase": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "fixed_library/restored": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "fixed_library/rule": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "fixed_library/scope": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": null,
+          "supported": null,
+          "valid": 0
+        },
+        "fixed_library/search": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "local/local": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "supplied/fact": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "supplied/goal": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "supplied/irrelevant": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "supplied/paraphrase": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "supplied/rule": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        },
+        "supplied/search": {
+          "attempted": 16,
+          "correct": 0,
+          "correct_with_support": 0,
+          "supported": 16,
+          "valid": 0
+        }
+      },
+      "empty_decoded_text": 320,
+      "false_abstentions": 0,
+      "families": 16,
+      "invalid": 320,
+      "overall": {
+        "attempted": 320,
+        "correct": 0,
+        "correct_with_support": 0,
+        "supported": 272,
+        "valid": 0
+      },
+      "paired_sixes": {
+        "both": 0,
+        "neither": 16,
+        "search_only": 0,
+        "supplied_only": 0
+      },
+      "primary": 0,
+      "strata": {
+        "depth": {
+          "2": {
+            "attempted": 160,
+            "correct": 0,
+            "correct_with_support": 0,
+            "families": 8,
+            "primary": 0,
+            "supported": 136,
+            "valid": 0
+          },
+          "3": {
+            "attempted": 160,
+            "correct": 0,
+            "correct_with_support": 0,
+            "families": 8,
+            "primary": 0,
+            "supported": 136,
+            "valid": 0
+          }
+        },
+        "domain": {
+          "contests": {
+            "attempted": 80,
+            "correct": 0,
+            "correct_with_support": 0,
+            "families": 4,
+            "primary": 0,
+            "supported": 68,
+            "valid": 0
+          },
+          "dispatches": {
+            "attempted": 80,
+            "correct": 0,
+            "correct_with_support": 0,
+            "families": 4,
+            "primary": 0,
+            "supported": 68,
+            "valid": 0
+          },
+          "exchanges": {
+            "attempted": 80,
+            "correct": 0,
+            "correct_with_support": 0,
+            "families": 4,
+            "primary": 0,
+            "supported": 68,
+            "valid": 0
+          },
+          "transit": {
+            "attempted": 80,
+            "correct": 0,
+            "correct_with_support": 0,
+            "families": 4,
+            "primary": 0,
+            "supported": 68,
+            "valid": 0
+          }
+        },
+        "op": {
+          "composition": {
+            "attempted": 80,
+            "correct": 0,
+            "correct_with_support": 0,
+            "families": 4,
+            "primary": 0,
+            "supported": 68,
+            "valid": 0
+          },
+          "functional_transfer": {
+            "attempted": 80,
+            "correct": 0,
+            "correct_with_support": 0,
+            "families": 4,
+            "primary": 0,
+            "supported": 68,
+            "valid": 0
+          },
+          "perspective": {
+            "attempted": 80,
+            "correct": 0,
+            "correct_with_support": 0,
+            "families": 4,
+            "primary": 0,
+            "supported": 68,
+            "valid": 0
+          },
+          "role_analogy": {
+            "attempted": 80,
+            "correct": 0,
+            "correct_with_support": 0,
+            "families": 4,
+            "primary": 0,
+            "supported": 68,
+            "valid": 0
+          }
+        },
+        "surface": {
+          "invented": {
+            "attempted": 160,
+            "correct": 0,
+            "correct_with_support": 0,
+            "families": 8,
+            "primary": 0,
+            "supported": 136,
+            "valid": 0
+          },
+          "ordinary": {
+            "attempted": 160,
+            "correct": 0,
+            "correct_with_support": 0,
+            "families": 8,
+            "primary": 0,
+            "supported": 136,
+            "valid": 0
+          }
+        }
+      },
+      "timeouts": 0,
+      "withholding_trials": 64
+    },
+    "identity": {
+      "assignment": "92f40f41bbf1eb13fb04eed3e54fbf97c2e0eab2bea947e02c48f8ae28fa0880",
+      "checkpoint": "218f60fc70de2ba850da14e090f336efa98aa95334e23f739021c1241d595883",
+      "device": "cuda",
+      "engine": "initial",
+      "implementation": "0004f015057223becb1dc6f0d58be57ba1ecbb20c395a5a69458d99491730805",
+      "optimizer_steps": 0,
+      "phase6": "hold",
+      "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c",
+      "torch": "2.9.1+cu130",
+      "version": "public-16-v2"
+    }
+  },
+  "invalid_run": false,
+  "optimizer_steps": 0,
+  "pass_gate": null,
+  "phase6": "hold",
+  "policy": "Public examples retired from training and confirmation. No development feedback.",
+  "profile": {
+    "answer": "free_first",
+    "context_ids": 1024,
+    "domain_names_public": true,
+    "domains": 4,
+    "emitted_ids_per_turn": 16,
+    "graded_unit": "family",
+    "loops": 8,
+    "max_prompt_ids": 1004,
+    "options_visible": false,
+    "register_ids": 4,
+    "scope": "fresh_per_variant",
+    "search_calls": 4,
+    "source_ids": 96,
+    "tier": "M3-2M-UNIFIED",
+    "weights": "frozen"
+  },
+  "public_only": true,
+  "raw_gap_families": 0,
+  "reason": "One public example per cell. Setting and operation coincide.",
+  "reference": {
+    "audit": {
+      "denied_session_checks": 16,
+      "matched_goals": 32,
+      "max_answer_ids": 6,
+      "max_prompt_ids": 160,
+      "max_search_calls": 4,
+      "max_source_ids": 96,
+      "necessary_link_removals": 480,
+      "paired_sixes": 32,
+      "reference_agreement": 320,
+      "single_record_changes": 64
+    },
+    "completion": {
+      "count": 320,
+      "hardware": "cpu",
+      "log": "58fa154229d5b9468f575637df1d873a334ab59e7179ae50d7b6faca1d2dfef9",
+      "peak_mib": null,
+      "resumed": false,
+      "steps": 0,
+      "unchanged": true
+    },
+    "cost": {
+      "calls": 692,
+      "distinct_source_positions_within_turn": 21266,
+      "mean_route_weights": null,
+      "measured_hours": 0.0005786821946255966,
+      "median_seconds": 0.0066170000354759395,
+      "p95_seconds": 0.008244600030593574,
+      "prompt_ids": 28709,
+      "ranking_stage_seconds": 0.013232902623713017,
+      "repeated_positions_within_turn": 0,
+      "response_seconds": 2.070022998028435,
+      "route_observations": 0
+    },
+    "diagnostic": null,
+    "free": {
+      "answerable": 240,
+      "appropriate_withholding": 64,
+      "base_plus_edit": {
+        "fixed_library/fact": 16,
+        "fixed_library/goal": 16,
+        "fixed_library/irrelevant": 16,
+        "fixed_library/paraphrase": 16,
+        "fixed_library/rule": 16,
+        "supplied/fact": 16,
+        "supplied/goal": 16,
+        "supplied/irrelevant": 16,
+        "supplied/paraphrase": 16,
+        "supplied/rule": 16
+      },
+      "completions": {
+        "all_twenty": 16,
+        "fixed_library_raw": 16,
+        "fixed_library_supported": 16,
+        "repair_both": 16,
+        "supplied_raw": 16,
+        "supplied_supported": 16
+      },
+      "conditions": {
+        "fixed_library/conflict": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "fixed_library/decoy": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": null,
+          "supported": null,
+          "valid": 16
+        },
+        "fixed_library/direct_lookup": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "fixed_library/fact": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "fixed_library/goal": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "fixed_library/irrelevant": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "fixed_library/missing": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "fixed_library/no_source": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": null,
+          "supported": null,
+          "valid": 16
+        },
+        "fixed_library/paraphrase": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "fixed_library/restored": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "fixed_library/rule": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "fixed_library/scope": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": null,
+          "supported": null,
+          "valid": 16
+        },
+        "fixed_library/search": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "local/local": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "supplied/fact": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "supplied/goal": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "supplied/irrelevant": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "supplied/paraphrase": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "supplied/rule": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        },
+        "supplied/search": {
+          "attempted": 16,
+          "correct": 16,
+          "correct_with_support": 16,
+          "supported": 16,
+          "valid": 16
+        }
+      },
+      "empty_decoded_text": 0,
+      "false_abstentions": 0,
+      "families": 16,
+      "invalid": 0,
+      "overall": {
+        "attempted": 320,
+        "correct": 320,
+        "correct_with_support": 272,
+        "supported": 272,
+        "valid": 320
+      },
+      "paired_sixes": {
+        "both": 16,
+        "neither": 0,
+        "search_only": 0,
+        "supplied_only": 0
+      },
+      "primary": 16,
+      "strata": {
+        "depth": {
+          "2": {
+            "attempted": 160,
+            "correct": 160,
+            "correct_with_support": 136,
+            "families": 8,
+            "primary": 8,
+            "supported": 136,
+            "valid": 160
+          },
+          "3": {
+            "attempted": 160,
+            "correct": 160,
+            "correct_with_support": 136,
+            "families": 8,
+            "primary": 8,
+            "supported": 136,
+            "valid": 160
+          }
+        },
+        "domain": {
+          "contests": {
+            "attempted": 80,
+            "correct": 80,
+            "correct_with_support": 68,
+            "families": 4,
+            "primary": 4,
+            "supported": 68,
+            "valid": 80
+          },
+          "dispatches": {
+            "attempted": 80,
+            "correct": 80,
+            "correct_with_support": 68,
+            "families": 4,
+            "primary": 4,
+            "supported": 68,
+            "valid": 80
+          },
+          "exchanges": {
+            "attempted": 80,
+            "correct": 80,
+            "correct_with_support": 68,
+            "families": 4,
+            "primary": 4,
+            "supported": 68,
+            "valid": 80
+          },
+          "transit": {
+            "attempted": 80,
+            "correct": 80,
+            "correct_with_support": 68,
+            "families": 4,
+            "primary": 4,
+            "supported": 68,
+            "valid": 80
+          }
+        },
+        "op": {
+          "composition": {
+            "attempted": 80,
+            "correct": 80,
+            "correct_with_support": 68,
+            "families": 4,
+            "primary": 4,
+            "supported": 68,
+            "valid": 80
+          },
+          "functional_transfer": {
+            "attempted": 80,
+            "correct": 80,
+            "correct_with_support": 68,
+            "families": 4,
+            "primary": 4,
+            "supported": 68,
+            "valid": 80
+          },
+          "perspective": {
+            "attempted": 80,
+            "correct": 80,
+            "correct_with_support": 68,
+            "families": 4,
+            "primary": 4,
+            "supported": 68,
+            "valid": 80
+          },
+          "role_analogy": {
+            "attempted": 80,
+            "correct": 80,
+            "correct_with_support": 68,
+            "families": 4,
+            "primary": 4,
+            "supported": 68,
+            "valid": 80
+          }
+        },
+        "surface": {
+          "invented": {
+            "attempted": 160,
+            "correct": 160,
+            "correct_with_support": 136,
+            "families": 8,
+            "primary": 8,
+            "supported": 136,
+            "valid": 160
+          },
+          "ordinary": {
+            "attempted": 160,
+            "correct": 160,
+            "correct_with_support": 136,
+            "families": 8,
+            "primary": 8,
+            "supported": 136,
+            "valid": 160
+          }
+        }
+      },
+      "timeouts": 0,
+      "withholding_trials": 64
+    },
+    "identity": {
+      "assignment": "92f40f41bbf1eb13fb04eed3e54fbf97c2e0eab2bea947e02c48f8ae28fa0880",
+      "checkpoint": null,
+      "device": "cpu",
+      "engine": "reference",
+      "implementation": "0004f015057223becb1dc6f0d58be57ba1ecbb20c395a5a69458d99491730805",
+      "optimizer_steps": 0,
+      "phase6": "hold",
+      "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c",
+      "torch": "2.9.1+cu130",
+      "version": "public-16-v2"
+    }
+  },
+  "schema": "phase5m-public-rehearsal-2",
+  "scored_responses_per_engine": 320,
+  "search": "fixed_library",
+  "selection": "fixed zero-step Unified 2M, no training exposure",
+  "shortcuts": {
+    "always_unknown": {
+      "correct": 48,
+      "per_16": {
+        "fixed_library/conflict": 0,
+        "fixed_library/decoy": 16,
+        "fixed_library/direct_lookup": 0,
+        "fixed_library/fact": 0,
+        "fixed_library/goal": 0,
+        "fixed_library/irrelevant": 0,
+        "fixed_library/missing": 0,
+        "fixed_library/no_source": 16,
+        "fixed_library/paraphrase": 0,
+        "fixed_library/restored": 0,
+        "fixed_library/rule": 0,
+        "fixed_library/scope": 16,
+        "fixed_library/search": 0,
+        "local/local": 0,
+        "supplied/fact": 0,
+        "supplied/goal": 0,
+        "supplied/irrelevant": 0,
+        "supplied/paraphrase": 0,
+        "supplied/rule": 0,
+        "supplied/search": 0
+      },
+      "raw_sixes": 0,
+      "supplied_sixes": 0
+    },
+    "book_blind": {
+      "correct": 0,
+      "per_16": {
+        "fixed_library/conflict": 0,
+        "fixed_library/decoy": 0,
+        "fixed_library/direct_lookup": 0,
+        "fixed_library/fact": 0,
+        "fixed_library/goal": 0,
+        "fixed_library/irrelevant": 0,
+        "fixed_library/missing": 0,
+        "fixed_library/no_source": 0,
+        "fixed_library/paraphrase": 0,
+        "fixed_library/restored": 0,
+        "fixed_library/rule": 0,
+        "fixed_library/scope": 0,
+        "fixed_library/search": 0,
+        "local/local": 0,
+        "supplied/fact": 0,
+        "supplied/goal": 0,
+        "supplied/irrelevant": 0,
+        "supplied/paraphrase": 0,
+        "supplied/rule": 0,
+        "supplied/search": 0
+      },
+      "raw_sixes": 0,
+      "supplied_sixes": 0
+    },
+    "copy_only": {
+      "correct": 57,
+      "per_16": {
+        "fixed_library/conflict": 0,
+        "fixed_library/decoy": 8,
+        "fixed_library/direct_lookup": 0,
+        "fixed_library/fact": 0,
+        "fixed_library/goal": 0,
+        "fixed_library/irrelevant": 0,
+        "fixed_library/missing": 0,
+        "fixed_library/no_source": 16,
+        "fixed_library/paraphrase": 2,
+        "fixed_library/restored": 3,
+        "fixed_library/rule": 0,
+        "fixed_library/scope": 8,
+        "fixed_library/search": 2,
+        "local/local": 2,
+        "supplied/fact": 4,
+        "supplied/goal": 4,
+        "supplied/irrelevant": 4,
+        "supplied/paraphrase": 1,
+        "supplied/rule": 2,
+        "supplied/search": 1
+      },
+      "raw_sixes": 0,
+      "supplied_sixes": 0
+    },
+    "first": {
+      "correct": 163,
+      "per_16": {
+        "fixed_library/conflict": 0,
+        "fixed_library/decoy": 16,
+        "fixed_library/direct_lookup": 1,
+        "fixed_library/fact": 7,
+        "fixed_library/goal": 7,
+        "fixed_library/irrelevant": 9,
+        "fixed_library/missing": 0,
+        "fixed_library/no_source": 16,
+        "fixed_library/paraphrase": 9,
+        "fixed_library/restored": 9,
+        "fixed_library/rule": 7,
+        "fixed_library/scope": 16,
+        "fixed_library/search": 9,
+        "local/local": 9,
+        "supplied/fact": 7,
+        "supplied/goal": 7,
+        "supplied/irrelevant": 9,
+        "supplied/paraphrase": 9,
+        "supplied/rule": 7,
+        "supplied/search": 9
+      },
+      "raw_sixes": 0,
+      "supplied_sixes": 0
+    },
+    "fixed_branch": {
+      "correct": 166,
+      "per_16": {
+        "fixed_library/conflict": 0,
+        "fixed_library/decoy": 16,
+        "fixed_library/direct_lookup": 4,
+        "fixed_library/fact": 7,
+        "fixed_library/goal": 7,
+        "fixed_library/irrelevant": 9,
+        "fixed_library/missing": 0,
+        "fixed_library/no_source": 16,
+        "fixed_library/paraphrase": 9,
+        "fixed_library/restored": 9,
+        "fixed_library/rule": 7,
+        "fixed_library/scope": 16,
+        "fixed_library/search": 9,
+        "local/local": 9,
+        "supplied/fact": 7,
+        "supplied/goal": 7,
+        "supplied/irrelevant": 9,
+        "supplied/paraphrase": 9,
+        "supplied/rule": 7,
+        "supplied/search": 9
+      },
+      "raw_sixes": 0,
+      "supplied_sixes": 0
+    },
+    "frequency": {
+      "correct": 163,
+      "per_16": {
+        "fixed_library/conflict": 0,
+        "fixed_library/decoy": 16,
+        "fixed_library/direct_lookup": 1,
+        "fixed_library/fact": 7,
+        "fixed_library/goal": 7,
+        "fixed_library/irrelevant": 9,
+        "fixed_library/missing": 0,
+        "fixed_library/no_source": 16,
+        "fixed_library/paraphrase": 9,
+        "fixed_library/restored": 9,
+        "fixed_library/rule": 7,
+        "fixed_library/scope": 16,
+        "fixed_library/search": 9,
+        "local/local": 9,
+        "supplied/fact": 7,
+        "supplied/goal": 7,
+        "supplied/irrelevant": 9,
+        "supplied/paraphrase": 9,
+        "supplied/rule": 7,
+        "supplied/search": 9
+      },
+      "raw_sixes": 0,
+      "supplied_sixes": 0
+    },
+    "last": {
+      "correct": 161,
+      "per_16": {
+        "fixed_library/conflict": 0,
+        "fixed_library/decoy": 16,
+        "fixed_library/direct_lookup": 3,
+        "fixed_library/fact": 9,
+        "fixed_library/goal": 9,
+        "fixed_library/irrelevant": 7,
+        "fixed_library/missing": 0,
+        "fixed_library/no_source": 16,
+        "fixed_library/paraphrase": 7,
+        "fixed_library/restored": 7,
+        "fixed_library/rule": 9,
+        "fixed_library/scope": 16,
+        "fixed_library/search": 7,
+        "local/local": 7,
+        "supplied/fact": 9,
+        "supplied/goal": 9,
+        "supplied/irrelevant": 7,
+        "supplied/paraphrase": 7,
+        "supplied/rule": 9,
+        "supplied/search": 7
+      },
+      "raw_sixes": 0,
+      "supplied_sixes": 0
+    },
+    "length_only": {
+      "correct": 110,
+      "per_16": {
+        "fixed_library/conflict": 0,
+        "fixed_library/decoy": 12,
+        "fixed_library/direct_lookup": 3,
+        "fixed_library/fact": 5,
+        "fixed_library/goal": 5,
+        "fixed_library/irrelevant": 6,
+        "fixed_library/missing": 0,
+        "fixed_library/no_source": 16,
+        "fixed_library/paraphrase": 4,
+        "fixed_library/restored": 1,
+        "fixed_library/rule": 5,
+        "fixed_library/scope": 12,
+        "fixed_library/search": 6,
+        "local/local": 4,
+        "supplied/fact": 5,
+        "supplied/goal": 5,
+        "supplied/irrelevant": 6,
+        "supplied/paraphrase": 4,
+        "supplied/rule": 5,
+        "supplied/search": 6
+      },
+      "raw_sixes": 0,
+      "supplied_sixes": 0
+    },
+    "lexical": {
+      "correct": 163,
+      "per_16": {
+        "fixed_library/conflict": 0,
+        "fixed_library/decoy": 16,
+        "fixed_library/direct_lookup": 1,
+        "fixed_library/fact": 7,
+        "fixed_library/goal": 7,
+        "fixed_library/irrelevant": 9,
+        "fixed_library/missing": 0,
+        "fixed_library/no_source": 16,
+        "fixed_library/paraphrase": 9,
+        "fixed_library/restored": 9,
+        "fixed_library/rule": 7,
+        "fixed_library/scope": 16,
+        "fixed_library/search": 9,
+        "local/local": 9,
+        "supplied/fact": 7,
+        "supplied/goal": 7,
+        "supplied/irrelevant": 9,
+        "supplied/paraphrase": 9,
+        "supplied/rule": 7,
+        "supplied/search": 9
+      },
+      "raw_sixes": 0,
+      "supplied_sixes": 0
+    },
+    "nearest": {
+      "correct": 108,
+      "per_16": {
+        "fixed_library/conflict": 0,
+        "fixed_library/decoy": 16,
+        "fixed_library/direct_lookup": 6,
+        "fixed_library/fact": 4,
+        "fixed_library/goal": 4,
+        "fixed_library/irrelevant": 3,
+        "fixed_library/missing": 0,
+        "fixed_library/no_source": 16,
+        "fixed_library/paraphrase": 4,
+        "fixed_library/restored": 3,
+        "fixed_library/rule": 6,
+        "fixed_library/scope": 16,
+        "fixed_library/search": 4,
+        "local/local": 3,
+        "supplied/fact": 4,
+        "supplied/goal": 4,
+        "supplied/irrelevant": 4,
+        "supplied/paraphrase": 3,
+        "supplied/rule": 5,
+        "supplied/search": 3
+      },
+      "raw_sixes": 0,
+      "supplied_sixes": 0
+    },
+    "question_blind": {
+      "correct": 107,
+      "per_16": {
+        "fixed_library/conflict": 0,
+        "fixed_library/decoy": 12,
+        "fixed_library/direct_lookup": 7,
+        "fixed_library/fact": 3,
+        "fixed_library/goal": 3,
+        "fixed_library/irrelevant": 4,
+        "fixed_library/missing": 0,
+        "fixed_library/no_source": 16,
+        "fixed_library/paraphrase": 3,
+        "fixed_library/restored": 5,
+        "fixed_library/rule": 1,
+        "fixed_library/scope": 12,
+        "fixed_library/search": 3,
+        "local/local": 6,
+        "supplied/fact": 6,
+        "supplied/goal": 6,
+        "supplied/irrelevant": 6,
+        "supplied/paraphrase": 5,
+        "supplied/rule": 4,
+        "supplied/search": 5
+      },
+      "raw_sixes": 0,
+      "supplied_sixes": 0
+    },
+    "stale": {
+      "correct": 240,
+      "per_16": {
+        "fixed_library/conflict": 0,
+        "fixed_library/decoy": 16,
+        "fixed_library/direct_lookup": 16,
+        "fixed_library/fact": 0,
+        "fixed_library/goal": 16,
+        "fixed_library/irrelevant": 16,
+        "fixed_library/missing": 16,
+        "fixed_library/no_source": 16,
+        "fixed_library/paraphrase": 16,
+        "fixed_library/restored": 16,
+        "fixed_library/rule": 0,
+        "fixed_library/scope": 16,
+        "fixed_library/search": 16,
+        "local/local": 16,
+        "supplied/fact": 0,
+        "supplied/goal": 16,
+        "supplied/irrelevant": 16,
+        "supplied/paraphrase": 16,
+        "supplied/rule": 0,
+        "supplied/search": 16
+      },
+      "raw_sixes": 0,
+      "supplied_sixes": 0
+    }
+  },
+  "situations": 16,
+  "source_sha256": {
+    "access.py": "ee14a00e2f70250f3e2bb52ecdc174ff20b69f1ad17edb4fa912c1391a2b0f30",
+    "audit.py": "2b67c1dc4e7ab23c9e7950ed89c32c38e57036f569bc8ff7679ec10d7a26b485",
+    "controls.py": "8bc33461ae18cbac968dfdbaca252d8e1966793819dd6b269d9422d7d2cf2fcf",
+    "forms.py": "d6d4984a2769dfa0f4cd82ea7947aec575d560267b180851ab5df4e75add0258",
+    "overlap.py": "cae0854e79ae97caf69cd266e4b0ccc1aa258de5a2d162db85d3f1e7899f7de5",
+    "record.py": "131accf40835d4db44eee6e6b4f3d1cbac4358a21469fd2c2188dc696f4d60f7",
+    "reference.py": "f77aaf2f8af1536ea6eb1abab46fd3a82594689d4e5c54f4c646a2f2c399119b",
+    "score.py": "0c33ad0efcc2862e8b9f6030627f609e6a135f196d0a67e6d7a149199729229d"
+  },
+  "strongest_raw_sixes": 0,
+  "training_authorized": false
+}

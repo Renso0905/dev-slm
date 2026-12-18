@@ -1112,5 +1112,70 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
+def development_loss(model, prepared, loops):
+    """Opt-in unified loss boundary shared by frozen checks and the future pilot."""
+    if not model.cfg.unified or not 2 <= loops <= 8:
+        raise ValueError("Expected unified tier at 2-8 loops")
+    if model.core._merged_entry_weights is not None:
+        raise ValueError("Unmerge inference adapters before optimization")
+    from dev_slm.train.telemetry import BranchMetrics
+
+    device = next(model.parameters()).device
+    b = prepared.batch
+    memory = prepared.memory.to(device) if prepared.memory is not None else None
+    mask = torch.from_numpy(b.attention_allow_mask).to(device) if b.attention_allow_mask is not None else None
+    inputs = [torch.from_numpy(a).to(device) for a in (b.input_ids, b.ntp_labels, b.mtp_labels)]
+    started = perf_counter()
+    with (
+        BranchMetrics(model, prepared) as health,
+        torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"),
+    ):
+        loss, metrics = model.compute_loss(
+            *inputs, num_loops=loops, attention_allow_mask=mask, checkpoint_loops=True, chunk_tokens=4096,
+            mem_batch=memory, prefix_len=b.prefix_len, mtp_weight=.2, deep_supervision=loops >= 4,
+            deep_sup_weight=.3, jepa_weight=.02 if b.prefix_len else 0,
+            infonce_weight=.1 if memory is not None and memory.target_pos_ep_idx is not None else 0,
+        )
+    if not torch.isfinite(loss):
+        raise FloatingPointError("Nonfinite developmental loss")
+    metrics.update(health)
+    if "sequence_loss" not in metrics:
+        metrics["sequence_loss"] = metrics["vocab_ntp"]
+    if "sequence_loss" in metrics:
+        main = loss.item() - .02 * metrics.get("jepa_loss", 0.) - .1 * metrics.get("infonce_loss", 0.)
+        if "deep_sup_loss" in metrics:
+            main = (main - .3 * metrics["deep_sup_loss"]) / .7
+        metrics["mtp"] = main - metrics["sequence_loss"]
+    # Independent forward calls reset all convolution histories, read state, copy and MTP boundaries.
+    # Weight each sub-batch by its own count of next-token decisions.
+    if prepared.segments:
+        count = int((b.ntp_labels != -100).sum())
+        combined = count * loss
+        sequence = count * metrics["sequence_loss"]
+        for part in prepared.segments:
+            tensors = [torch.from_numpy(a).to(device) for a in (part.input_ids, part.ntp_labels, part.mtp_labels)]
+            with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
+                term, segment_metrics = model.compute_loss(
+                    *tensors, num_loops=loops, checkpoint_loops=True, chunk_tokens=4096,
+                    mtp_weight=.2, deep_supervision=loops >= 4, deep_sup_weight=.3,
+                    mem_batch=None, prefix_len=None, jepa_weight=0., infonce_weight=0.,
+                )
+            n = int((part.ntp_labels != -100).sum())
+            sequence += n * segment_metrics["vocab_ntp"]
+            combined = combined + n * term
+            count += n
+        if count != prepared.stats["scored"][0] or not torch.isfinite(combined):
+            raise ValueError("Segment loss or accounting drift")
+        loss = combined / count
+        metrics["loss"] = loss.item()
+        metrics["sequence_loss"] = sequence / count
+        metrics["ntp_valid_tokens"] = float(count)
+    metrics["sequence_loss_n"] = prepared.stats["scored"][0]
+    elapsed = perf_counter() - started + prepared.stats["cpu_seconds"]
+    return loss, dict(metrics, **prepared.stats, seconds=elapsed, positions_s=b.input_ids.size/elapsed,
+                      targets_s=prepared.stats["scored"][0]/elapsed)
+
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

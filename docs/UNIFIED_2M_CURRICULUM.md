@@ -2,6 +2,9 @@
 
 **Proposed research protocol v1.0 | 17 December 2026 | Issue #38 | Model revision 1e3a201**
 
+See [Phase 5H](PHASE5H.md) for the current review candidate, matched evidence controls and proposed staged retention measurement.
+The [Phase 5C](PHASE5C.md) allocation and [Phase 5B](PHASE5B.md) dose and five-point limit remain in force. Training remains unauthorized.
+
 ## 01. What the pilot must demonstrate
 
 **Research question.** Can one small language model learn to use a new reference book, derive relationships that the book never states, and act correctly when one fact or the goal changes, with its weights frozen?

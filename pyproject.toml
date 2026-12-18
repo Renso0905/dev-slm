@@ -28,6 +28,7 @@ include = ["dev_slm*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-q -m 'not gpu'"
 markers = [
   "gpu: requires local CUDA RTX 3080 GPU (skipped on CPU-only CI)",

@@ -420,6 +420,8 @@ def create_workbench_server(
 ) -> ThreadingHTTPServer:
     """Create a configured ThreadingHTTPServer bound to host:port."""
 
+    from dev_slm.train.telemetry import contained, dashboard
+
     class _Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: object) -> None:
             return
@@ -445,6 +447,28 @@ def create_workbench_server(
             path = self.path.split("?", 1)[0]
             if path in ("/", "/index.html"):
                 self._send_html(_INDEX_HTML_PATH.read_bytes())
+                return
+            if path.startswith("/api/development"):
+                if (host not in ("127.0.0.1", "localhost") or self.client_address[0] != "127.0.0.1"
+                    or self.headers.get("Host", "").split(":")[0] not in ("127.0.0.1", "localhost")):
+                    self._send_json({"error":"Local only"}, HTTPStatus.FORBIDDEN)
+                    return
+                root = registry.runs_dir
+                if path == "/api/development":
+                    names = []
+                    for folder in root.iterdir() if root.exists() else ():
+                        try:
+                            run = contained(root, folder.name)
+                            if (run/"run_manifest.json").is_file():
+                                names.append(folder.name)
+                        except ValueError:
+                            continue
+                    self._send_json({"runs":sorted(names)})
+                    return
+                try:
+                    self._send_json(dashboard(root, path.removeprefix("/api/development/")))
+                except ValueError:
+                    self._send_json({"error":"Invalid run"},HTTPStatus.BAD_REQUEST)
                 return
             if path == "/api/health":
                 self._send_json({"ok": True, "cuda_available": torch.cuda.is_available()})
