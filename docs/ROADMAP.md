@@ -67,6 +67,8 @@ Keep the persistent session journal scoped to its owner and world. Rotate books 
 
 ## Phase 6 · Run one pilot after explicit approval
 
+[Phase 5S](PHASE5S.md) finalizes the public Benchmark V2 protocol. Its fixed retrieval policy and independent study design remain separate from curriculum feedback. No private cases have been assigned.
+
 The [Phase 5R integration rehearsal](PHASE5R.md) verified held delivery and short deterministic recovery on disposable synthetic inputs. The launch path still requires a reviewed ten-source release, independent approval and separate owner authorization. Phase 6 remains on hold.
 
 Review the Phase 4 audit and Phase 5 evidence together. Freeze the model revision, fresh initialization hash, tokenizer, optimizer settings, data manifest, thresholds and resume procedure. Use zero pretrained weights. Retain checkpoints along one trajectory. Defer architecture changes until the results identify a specific limitation.
