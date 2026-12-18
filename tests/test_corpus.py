@@ -52,10 +52,13 @@ def test_reject_mixed_sources_and_invalid_release(tok, tmp_path):
             validate_pack(lengths)
     with pytest.raises(ValueError):
         verify_files(tmp_path, dict(schema="wrong"))
-    candidate = PackedCorpus.__new__(PackedCorpus)
-    candidate.approval = None
-    with pytest.raises(PermissionError):
-        candidate.identity()
+    # Bypassing __init__ must still model both schema states introduced by 5J.
+    for review_only in (False, True):
+        candidate = PackedCorpus.__new__(PackedCorpus)
+        candidate.review_only = review_only
+        candidate.approval = None
+        with pytest.raises(PermissionError, match="Independent release review required"):
+            candidate.identity()
 
 
 def test_workshop_determinism_and_split(tok):
