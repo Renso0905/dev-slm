@@ -1,0 +1,353 @@
+{
+  "benchmark": {
+    "disposition": {
+      "absolute_pass": null,
+      "benchmark_feedback": false,
+      "independent_review": "pending",
+      "learner_navigation_claim": false,
+      "private_generation": false,
+      "public_protocol": "final",
+      "reserved": false,
+      "trained_performance": null
+    },
+    "initial": {
+      "attempted": 436,
+      "correct": 0,
+      "correct_with_support": 0,
+      "supported": 388,
+      "valid": 0
+    },
+    "ranked": {
+      "correct": 96,
+      "scheduled": 192,
+      "ties": 0
+    },
+    "reference": {
+      "attempted": 436,
+      "correct": 436,
+      "correct_with_support": 388,
+      "supported": 388,
+      "valid": 436
+    },
+    "role": "research_supplement"
+  },
+  "candidate_fingerprint": "e7e10d26ec81aae3640e2f93cbbfcac5288e26d722e7ca025d773574e7db31d5",
+  "census": {
+    "heads": [
+      93984049,
+      93723212,
+      93462375,
+      93201538
+    ],
+    "label_digest": "61edb8582c3d42e29c2e21efeadfdc77d0aad324a3db7e67395f28ce8b43a510",
+    "providers": {
+      "counts": {
+        "simple": {
+          "tokens": 9913802,
+          "train": 25422,
+          "validation": 825
+        },
+        "soda": {
+          "tokens": 5027996,
+          "train": 19295,
+          "validation": 561
+        },
+        "task": {
+          "tokens": 1949658,
+          "train": 3881,
+          "validation": 160
+        },
+        "tiny": {
+          "tokens": 5028911,
+          "train": 17329,
+          "validation": 551
+        },
+        "wiki": {
+          "tokens": 9185231,
+          "train": 38055,
+          "validation": 785
+        }
+      },
+      "documents": 106864,
+      "families": 99759,
+      "provider_files": 16,
+      "register": "7f2919754b528dd1860ceea65dca1fcce658c87ff46b77cd04bc83ecec96e564",
+      "review": "pending",
+      "tokens": 31105598
+    },
+    "replay_frequency": {
+      "67": 88,
+      "68": 146
+    },
+    "replay_groups": 234,
+    "targets": {
+      "abstraction": 4741480,
+      "actions": 9516638,
+      "conventions": 7568789,
+      "dialogue": 9457551,
+      "english": 22963756,
+      "evidence": 14201202,
+      "naming": 9412580,
+      "relations": 14223881,
+      "replay": 969871,
+      "workshop": 928301
+    },
+    "updates": 3052,
+    "windows": {
+      "abstraction": 4883,
+      "actions": 9766,
+      "conventions": 7813,
+      "dialogue": 9767,
+      "english": 24416,
+      "evidence": 14650,
+      "naming": 9766,
+      "relations": 14650,
+      "replay": 977,
+      "workshop": 976
+    },
+    "workshop_families": 3324
+  },
+  "contract": {
+    "allocation": "5980d6827cf314b0f2af24752b9f5a784211aec73af8d7e7e60844f505f0a203",
+    "benchmark": "258b1f366c9038618a20cf800e12c7199156ba7ecab2983d9f99bc90d424df6c",
+    "corpus": "8755b6fe285c77917a301de6cae01bf32c7064b7542263f1dad43ed69da4eec5",
+    "deterministic": {
+      "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+      "cudnn_benchmark": false,
+      "cudnn_deterministic": true,
+      "deterministic_algorithms": true,
+      "fallback_width": 4,
+      "minimum_headroom_mib": 512,
+      "preferred_width": 8
+    },
+    "evaluation_plan": "d127fdfa7bd007734fcf64f6b0c0749dbd93dbf35d43647ed65b86d12c1581eb",
+    "initial": "218f60fc70de2ba850da14e090f336efa98aa95334e23f739021c1241d595883",
+    "kind": "delivery_only",
+    "monitor": {
+      "documents": 1845,
+      "ordered": "e98d6e15705c26060b5eca7aee12b03490fc676c96becac5feb021c5e9be7cb1",
+      "recipe": "ordinary-v1",
+      "targets": 555242,
+      "tensors": "87e7f8186bad320bc433f6e01bf008fbd9db4119e2b7f5376261aeb9e9e14eaa",
+      "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c"
+    },
+    "package": "00435f4b5356ebcd811ab73a826a16e837bd1c709934dc81a4c9c8c38616a6d3",
+    "phase6": "hold",
+    "pilot": "98d83e88b23435a82436e6a896e8d4507b810bc000a7ca48a430fe6b50245a27",
+    "policy": "d5a6c71586fab9764a4d9b5ef88c878882aa5f8e72c601cc80bd17dd757efe7e",
+    "schedule": "3cc5126e805a6be8c07b5723f86c12e5aef547fdeb979acc36505f634a6cc4e1",
+    "tensors": "ee126b3fb3e63504194f5da51b38b2b08ff06ba70b23728b70e6acd28850619b",
+    "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c",
+    "trace": "251d0307f79add369d7ff7fb8b2f0bd2237cfbfddfb8c9e9a64830fc0f52f121",
+    "training_authorized": false,
+    "width": 8,
+    "windows": {
+      "abstraction": 4883,
+      "actions": 9766,
+      "conventions": 7813,
+      "dialogue": 9767,
+      "english": 24416,
+      "evidence": 14650,
+      "naming": 9766,
+      "relations": 14650,
+      "replay": 977,
+      "workshop": 976
+    },
+    "workshop": "b2011f11be5ca50a8ca86a006882850e71957b42dee8199b3c649870fa6f09bd"
+  },
+  "decisions": {
+    "evaluation_plan_lock": "review_pending",
+    "forward_provenance": "review_pending",
+    "pilot": "not_authorized",
+    "prior_incident": "review_pending",
+    "privacy_and_overlap": "review_pending",
+    "replay_quota": "owner_pending",
+    "retention": "owner_pending",
+    "source_access_and_rights": "review_pending",
+    "ten_source_release": "not_issued"
+  },
+  "evidence": {
+    "elapsed_gpu_seconds": 194.69060309999622,
+    "files": {
+      "boundary": "6f6b6925d2e2dee91211f349e55dcfc7b6feaf59cadb8ccb93cb34a541c2f2d6",
+      "census": "80621a522521f9bd1509285265091609267a2a93f5a01fe31904e0341913ad28",
+      "feedback": "0c8c1a3f701d83414c86bf13bb237051c512133bba9afa720437292ef2d13cbe",
+      "recovery": "789db09840e7dc74cad69b6e9c76b84a903bdfa250ea6c3b7372eaae2d79dca6",
+      "stream": "e8bbc35a4b2470e1b4736835e2e24aa214ebb7b0a68d6451ac1d3cbd61f27d76"
+    },
+    "fingerprint": "5a98f195ebb0e5625d8ea8ab5718c734a722b7c95fcf0eb3e18c2b8470fc0e75",
+    "peak_allocated_bytes": 584747008,
+    "temporary_checkpoint": "17d2509cd547c6dfe5ca0e9c8761d17f668791885c022118635e6ebf7ae982b4"
+  },
+  "frozen": {
+    "binding": "a48bd73907d45a3158005a9a4dbbab9a9b1d130f3f3385ddea9b1f9a1f3d12b5",
+    "committed": 31,
+    "controller": "95e00a0de62a16bce3b0c29a0beda08b2988a77aac7dfcaa4724a3d88ff363a8",
+    "cuda": "13.0",
+    "cursor": "c2e58793a0ac1387180ad9df316f464fbfbb1795179773e04f9b4607b962d421",
+    "denials": {
+      "allocation": true,
+      "allocator_identity": true,
+      "benchmark": true,
+      "corpus_identity": true,
+      "cursor": true,
+      "journal": true,
+      "partial_monitor": true,
+      "review_identity": true,
+      "swapped_monitor": true,
+      "target_transfer": true,
+      "training_authorized": true,
+      "width": true,
+      "wrong_pin": true
+    },
+    "device": "NVIDIA GeForce RTX 3080",
+    "journal_sha256": "09f0f1fade625ee9a554fa347bb74c4a36ea1588da05f62e767cc008e5e1d0fa",
+    "metrics": "d8bd6ff1ccaa1c45e57e82e1cb902eebb1f21090dfa3f83fa07da1b76bd34b62",
+    "monitor": {
+      "monitor": "9241b15026de121bfebe8fd52cf7a74dc5f7c07c69aeb29fb9a84b72a67cdddd",
+      "validation_targets": 555242,
+      "vocabulary_loss": 23.01066231048382
+    },
+    "next_identical": true,
+    "next_preview": 32,
+    "optimizer_steps": 0,
+    "phase6": "hold",
+    "positions": 1015808,
+    "previous_loss": 23.01066231048382,
+    "strict": true,
+    "torch": "2.9.1+cu130",
+    "training_authorized": false,
+    "weights": "ee126b3fb3e63504194f5da51b38b2b08ff06ba70b23728b70e6acd28850619b",
+    "width": 8
+  },
+  "implementation": {
+    "boundary.py": "77245c960c854480a80e2faff1d815563543232de85f5a24f2d3c915c0bc86e0",
+    "census.py": "74381def75d06bbe36eb55fc740dcc90206159837ee1fdec22c4e657a5923455",
+    "contract.py": "fd6b3282d5df4b4ef5d93847ab2d5798b311ba29c4d9f09d4f317f33bbb1cdd3",
+    "report.py": "33b2403f01ba7875c28e42339ac689336034c8fc1e5ace79eab4e705befe0d48"
+  },
+  "independent_approval": null,
+  "integration": {
+    "delivered_sources": 10,
+    "development_feedback_only": true,
+    "launch_adapter": false,
+    "merged_release_verified": false,
+    "planned_sources": 9,
+    "private_generation": false,
+    "reserved": false
+  },
+  "issue": 46,
+  "live_pilot": "blocked",
+  "optimizer_steps": 0,
+  "owner_authorization": null,
+  "parent": "09e96edbf556272b8aa0a17c1fa90640a8c70c5e",
+  "phase6": "hold",
+  "pins": {
+    "configs/phase5p_review.json": "344c767ed306ee2ce0fa7a2ad1612130eb6669118164d076a230283c2911d2b2",
+    "configs/phase5q_allocation.json": "8c6a880e78121c36efeaa096488c7dde290c9113aa9d5c909a60fd22e9eaee60",
+    "configs/phase5r_rehearsal.json": "f6f205ee8d9f609a9ef76187680f88e558c69ac143690d4a16071753dff26e36",
+    "configs/phase5s.json": "2d0d7111cdf9d755ad41f2e8a65ccd1a206822616f6496c464fbe936e1b24adf",
+    "configs/phase5s_final.json": "258b1f366c9038618a20cf800e12c7199156ba7ecab2983d9f99bc90d424df6c",
+    "configs/unified_2m_pilot.json": "db07d18012021771d4d98b9aa0f368ae81a13a462d8d3e6cffc80ff4167b6f5a",
+    "reports/unified_2m_phase5p.json": "55660adc5b2d63f17d8364b4970d1fea96435524a8527970abeb7085fe43ef26",
+    "reports/unified_2m_phase5q.json": "c2bd7964e6063d6c7f04e5feaf21bd4c5064d0103524ac710de46439157f5937",
+    "reports/unified_2m_phase5r.json": "f4a3adf60a8e7bd449a63d874c5e8b9001e077e9f29392404557d3062a1ef64f",
+    "reports/unified_2m_phase5s.json": "7a5ed7523732e1de04cebc7b927cb7b122a3868b8ac5563e492957be5067e05b"
+  },
+  "prior_synthetic_steps": 7,
+  "provenance": {
+    "incident": {
+      "changed": [
+        "audit/confirmation-final.json"
+      ],
+      "disposition": "independent decision pending",
+      "evidence": "comparison of manifest digests",
+      "identical_5j_entries": 52,
+      "identical_manifest_entries": 56,
+      "preliminary": "dc309b33214f403de692f8aca727f380bbf451b11e70d02690aae9ba3ea39e51",
+      "rebuilt": "e5063cfcf811c284c6c11fa0ec1eff78849c4e13f33e59a0b982be65c2d61c52"
+    },
+    "review_pins": {
+      "criteria": "e8df66677b5973761ad1fffe2a7efcf9b80b0f1665f19faf674bc8b4c99f31d7",
+      "manifest": "8755b6fe285c77917a301de6cae01bf32c7064b7542263f1dad43ed69da4eec5",
+      "protocol": "d127fdfa7bd007734fcf64f6b0c0749dbd93dbf35d43647ed65b86d12c1581eb",
+      "refinement": "e165b3eb924f18e658bebc0675d30208ca83cb1a6ad1b987c579eb3151a60ca5"
+    },
+    "unit_request": "269f6f2a40fa96d0887f2f9ad75f4b1e6048b77c927135982a0e53872937bb34"
+  },
+  "recovery": {
+    "interrupted": 9,
+    "journal": "7c3165ddc3c7fd3577a08e8cefc521ee33f032671ce155e2128d58e9f2af8607",
+    "restarts": 45,
+    "synthetic_observations": 36,
+    "synthetic_paths": [
+      "alternating",
+      "miss",
+      "none",
+      "pass",
+      "provisional",
+      "regression",
+      "stalled"
+    ],
+    "totals": {
+      "best": 7.0,
+      "heads": [
+        93984049,
+        93723212,
+        93462375,
+        93201538
+      ],
+      "observations": 36,
+      "stats": {
+        "attempts": 312398,
+        "calls": 561399,
+        "compute_positions": 119539495,
+        "contrast_batches": 740,
+        "dependent": 27780,
+        "enabled": 52251,
+        "events_book": 11326,
+        "events_irrelevant": 10836,
+        "events_local": 45389,
+        "events_missing": 1453,
+        "events_mixed": 16454,
+        "hits": 250513,
+        "memory_rows": 82649,
+        "padding": 3313711,
+        "physical": 100007936,
+        "positives": 740,
+        "segment_calls": 35052,
+        "supported": 27780,
+        "workshop_segments": 3324
+      },
+      "targets": {
+        "abstraction": 4741480,
+        "actions": 9516638,
+        "conventions": 7568789,
+        "dialogue": 9457551,
+        "english": 22963756,
+        "evidence": 14201202,
+        "naming": 9412580,
+        "relations": 14223881,
+        "replay": 969871,
+        "workshop": 928301
+      },
+      "update": 3052,
+      "windows": {
+        "abstraction": 4883,
+        "actions": 9766,
+        "conventions": 7813,
+        "dialogue": 9767,
+        "english": 24416,
+        "evidence": 14650,
+        "naming": 9766,
+        "relations": 14650,
+        "replay": 977,
+        "workshop": 976
+      }
+    }
+  },
+  "release_identity": null,
+  "schema": "unified-2m-readiness-5t.1",
+  "technical_review": "pass",
+  "training_authorized": false
+}

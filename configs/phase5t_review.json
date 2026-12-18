@@ -1,0 +1,47 @@
+{
+  "schema": "unified-2m-readiness-5t.1",
+  "issue": 46,
+  "phase6": "hold",
+  "review_only": true,
+  "training_authorized": false,
+  "release_identity": null,
+  "independent_approval": null,
+  "owner_authorization": null,
+  "private_generation": false,
+  "reservation": false,
+  "optimizer_steps": 0,
+  "controller_feedback": "development_only",
+  "benchmark_role": "research_supplement",
+  "parent": "09e96edbf556272b8aa0a17c1fa90640a8c70c5e",
+  "pins": {
+    "reports/unified_2m_phase5p.json": "55660adc5b2d63f17d8364b4970d1fea96435524a8527970abeb7085fe43ef26",
+    "reports/unified_2m_phase5q.json": "c2bd7964e6063d6c7f04e5feaf21bd4c5064d0103524ac710de46439157f5937",
+    "reports/unified_2m_phase5r.json": "f4a3adf60a8e7bd449a63d874c5e8b9001e077e9f29392404557d3062a1ef64f",
+    "reports/unified_2m_phase5s.json": "7a5ed7523732e1de04cebc7b927cb7b122a3868b8ac5563e492957be5067e05b",
+    "configs/unified_2m_pilot.json": "db07d18012021771d4d98b9aa0f368ae81a13a462d8d3e6cffc80ff4167b6f5a",
+    "configs/phase5p_review.json": "344c767ed306ee2ce0fa7a2ad1612130eb6669118164d076a230283c2911d2b2",
+    "configs/phase5q_allocation.json": "8c6a880e78121c36efeaa096488c7dde290c9113aa9d5c909a60fd22e9eaee60",
+    "configs/phase5r_rehearsal.json": "f6f205ee8d9f609a9ef76187680f88e558c69ac143690d4a16071753dff26e36",
+    "configs/phase5s.json": "2d0d7111cdf9d755ad41f2e8a65ccd1a206822616f6496c464fbe936e1b24adf",
+    "configs/phase5s_final.json": "258b1f366c9038618a20cf800e12c7199156ba7ecab2983d9f99bc90d424df6c"
+  },
+  "runtime": {
+    "width": 8,
+    "accumulation": 4,
+    "freeze": true,
+    "first_boundary": 31,
+    "discarded_next": 32,
+    "strict": true
+  },
+  "decisions": {
+    "replay_quota": "owner_pending",
+    "retention": "owner_pending",
+    "source_access_and_rights": "review_pending",
+    "forward_provenance": "review_pending",
+    "prior_incident": "review_pending",
+    "privacy_and_overlap": "review_pending",
+    "evaluation_plan_lock": "review_pending",
+    "ten_source_release": "not_issued",
+    "pilot": "not_authorized"
+  }
+}
