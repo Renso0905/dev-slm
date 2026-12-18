@@ -1,0 +1,47 @@
+{
+  "by_case": {
+    "named_sections": {
+      "dated_complete": 96,
+      "fixed_complete": 24,
+      "fixed_links_never_candidates": 0,
+      "fixed_missing_links": 102,
+      "fixed_packing_only": 72
+    },
+    "original": {
+      "dated_complete": 96,
+      "fixed_complete": 96
+    },
+    "same_month": {
+      "dated_complete": 24,
+      "dated_links_never_candidates": 54,
+      "dated_missing_links": 102,
+      "dated_mixed": 24,
+      "dated_never_candidates": 24,
+      "dated_packing_only": 24,
+      "fixed_complete": 24,
+      "fixed_links_never_candidates": 30,
+      "fixed_missing_links": 102,
+      "fixed_mixed": 18,
+      "fixed_never_candidates": 6,
+      "fixed_packing_only": 48
+    },
+    "topic_first": {
+      "dated_complete": 96,
+      "fixed_complete": 36,
+      "fixed_links_never_candidates": 12,
+      "fixed_missing_links": 84,
+      "fixed_never_candidates": 12,
+      "fixed_packing_only": 48
+    },
+    "topic_last": {
+      "dated_complete": 96,
+      "fixed_complete": 36,
+      "fixed_links_never_candidates": 12,
+      "fixed_missing_links": 84,
+      "fixed_never_candidates": 12,
+      "fixed_packing_only": 48
+    }
+  },
+  "comparison": "6e70595395e9481a372a7502ba8f5cc0f8213d87e7f217e589747809510a451e",
+  "source": "e6173e0c56241ff3216255774735667731fcec409b397148a1b2aaed37105c47"
+}
