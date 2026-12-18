@@ -14,6 +14,8 @@ import numpy as np
 import torch
 
 import pilot_readout
+import readout_budget
+import readout_journal
 import readout_review
 from curriculum5q.allocation import ROOT, check
 from dev_slm.data.development_sources import sha
@@ -33,7 +35,7 @@ from release5u import policy
 from release5u.delivery import prepare
 from release5u.driver import exclusive
 from release5u.image import Image
-from release5u.journal import append, encode, transition
+from release5u.journal import encode, transition
 from release5u.report import REPORT
 from release5u.storage import resume, save, verify
 
@@ -102,7 +104,14 @@ def specification(previous):
         source_contract=PARENT,
         first=32,
         stop=LAST,
-        continuation=digest(dict(driver=sha(__file__), review=sha(readout_review.__file__))),
+        continuation=digest(
+            dict(
+                driver=sha(__file__),
+                review=sha(readout_review.__file__),
+                budget=sha(readout_budget.__file__),
+                journal=sha(readout_journal.__file__),
+            )
+        ),
         review_families=64,
         review_loops=8,
     )
@@ -263,7 +272,8 @@ def diagnostics(tok, address, i, replies, official):
 
 
 @torch.inference_mode()
-def review(model, tok, state, guard, *, n=64):
+def review(model, tok, state, guard, *, n=64, bounded=False):
+    start = readout_budget.monotonic()
     snapshot = rt._fingerprint(model)
     t = ticket(state, snapshot)
     was_training = model.training
@@ -272,6 +282,8 @@ def review(model, tok, state, guard, *, n=64):
     try:
         reader = ReviewReader(model.eval(), tok, loops=8)
         reader.guard, reader.count, reader.replies, reader.skill = guard, 0, None, "retention"
+        if bounded:
+            return readout_budget.collect(reader, state, t, start)
         results, retention, detail = {}, {}, {}
         for i, k in enumerate(state["skills"]):
 
@@ -440,7 +452,8 @@ def load_tail(runtime, corpus, contract, parent, latest):
             event = json.loads(raw)
             check(raw == encode(event), "Journal bytes changed")
             end, scope, boundary = next(segment for segment in segments if update_id <= segment[0])
-            pos = transition(pos, event, corpus.allocation, scope)
+            replay = readout_journal.transition if scope == contract else transition
+            pos = replay(pos, event, corpus.allocation, scope)
             if update_id == end and boundary is not None and end < u:
                 anchor = DEST / (boundary + ".pt")
                 check(not anchor.is_symlink() and sha(anchor) == boundary, "Changed migration checkpoint")
@@ -497,14 +510,13 @@ def step(runtime, corpus, pos, contract, guard, trace):
     feedback = validation = panel = None
     if u in REVIEWS:
         print("review", u, flush=True)
-        feedback, detail = review(model, corpus.tok, state, guard)
+        feedback, detail = review(model, corpus.tok, state, guard, bounded=u != LAST)
         if detail:
             health["diagnostics"] = detail
-    if plan["save"]:
+    if u == LAST:
         print("validation", u, flush=True)
         loss, n = rt.ordinary(model, corpus.tok, corpus)
         validation = dict(vocabulary_loss=loss, validation_targets=n, monitor=digest(corpus.monitor))
-    if u in ENDS:
         panel = battery(model, corpus.tok, plan["review_seed"], guard)
     check(rt._fingerprint(model) == weights, "Evaluation changed weights")
     guard()
@@ -518,7 +530,7 @@ def step(runtime, corpus, pos, contract, guard, trace):
         weights=weights,
         validation=validation,
     )
-    pos = append(DEST, pos, event, corpus.allocation, contract)
+    pos = readout_journal.append(DEST, pos, event, corpus.allocation, contract)
     print("update", u, "loss", round(health["loss"], 5), "gradient", round(health["gradient_norm"], 5), flush=True)
     return pos
 
