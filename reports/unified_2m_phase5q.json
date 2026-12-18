@@ -1,0 +1,528 @@
+{
+  "accounting": {
+    "prior": {
+      "content": 96344967,
+      "head1": 94025447,
+      "head2": 93752112,
+      "head3": 93478777,
+      "head4": 93205442,
+      "memory": 52251,
+      "over_15pct_padding": 1676,
+      "padding": 3272313,
+      "prefix": 24416,
+      "registers": 390656,
+      "segments": 200087,
+      "windows": 97664
+    },
+    "prior_replay": {
+      "content": 1989445,
+      "head1": 1939570,
+      "head2": 1906496,
+      "head3": 1873422,
+      "head4": 1840348,
+      "memory": 1022,
+      "over_15pct_padding": 0,
+      "padding": 2615,
+      "prefix": 525,
+      "registers": 7812,
+      "segments": 31646,
+      "windows": 1953
+    },
+    "replay": {
+      "content": 995236,
+      "head1": 969871,
+      "head2": 953337,
+      "head3": 936803,
+      "head4": 920269,
+      "memory": 512,
+      "over_15pct_padding": 0,
+      "padding": 1304,
+      "prefix": 267,
+      "registers": 3908,
+      "segments": 15824,
+      "windows": 977
+    },
+    "replay_content_fraction": 0.010334362582138571,
+    "replay_head1_fraction": 0.010319527731774995,
+    "total": {
+      "content": 96303569,
+      "head1": 93984049,
+      "head2": 93723212,
+      "head3": 93462375,
+      "head4": 93201538,
+      "memory": 52251,
+      "over_15pct_padding": 1698,
+      "padding": 3313711,
+      "prefix": 24416,
+      "registers": 390656,
+      "segments": 187589,
+      "windows": 97664
+    },
+    "workshop": {
+      "content": 952811,
+      "head1": 928301,
+      "head2": 924259,
+      "head3": 920217,
+      "head4": 916175,
+      "memory": 510,
+      "over_15pct_padding": 22,
+      "padding": 42709,
+      "prefix": 258,
+      "registers": 3904,
+      "segments": 3324,
+      "windows": 976
+    }
+  },
+  "baseline": "3646bb9a317ba8caf598a8408bb293745bb5005550e0f387f52af190d0cae741",
+  "evidence": {
+    "live.json": "91f9fe0208d9b71471ed0274e6dc98b419a239ab998950ee512e4138a04b1d9c",
+    "rehearsal.json": "bbff69ac471654c40bf29420db6a7f2dc8eb7e8ae43edffa560d5dfb6de0b227"
+  },
+  "implementation": {
+    "allocation.py": "1bd0e91ebf5b00e4fbdd81a0578905b604db730a10b1c9441122be11bc879cde",
+    "build.py": "db9b9801a668159d7cf83dd6f70eed7c4d2b7a1d3bdcc60f1e28d8b126edddb5",
+    "delivery.py": "9d9edeffd2aee21925fae4151b33bead2971b59e54e9f0352c3dbc201622c461",
+    "live.py": "071743a4a956b339856927ca1b61d873714c278b8dc7e0bf1ffe0504f689000e",
+    "rehearse.py": "d203c1335824b0dae6f74e0d16f8f03809035f183ed100cf89bbe6afb692e26a",
+    "report.py": "9fd75844998ee57028c650d6fc14f8cf311747be24cadefa00dd6fea9a408c36"
+  },
+  "initial": "218f60fc70de2ba850da14e090f336efa98aa95334e23f739021c1241d595883",
+  "loader": {
+    "allocation": "5980d6827cf314b0f2af24752b9f5a784211aec73af8d7e7e60844f505f0a203",
+    "books": {
+      "follow": 48,
+      "follow_first": 18,
+      "head1": 295128,
+      "head2": 293434,
+      "head3": 291740,
+      "head4": 290046,
+      "location_targets": 1852,
+      "locations": 510,
+      "lookup": 189,
+      "lookup_first": 96,
+      "revision": 273,
+      "revision_first": 137,
+      "rows": 976,
+      "visible_decoys": 510
+    },
+    "counts": {
+      "attempts": 312398,
+      "batches4": 24416,
+      "batches8": 12208,
+      "calls": 561399,
+      "compute_positions": 119539495,
+      "compute_positions4": 118813234,
+      "dependent": 27780,
+      "enabled": 52251,
+      "head1": 93984049,
+      "head2": 93723212,
+      "head3": 93462375,
+      "head4": 93201538,
+      "hits": 250513,
+      "name_actions": 2253,
+      "negatives4": 2781,
+      "negatives8": 5480,
+      "over_budget_batches": 0,
+      "padding": 3313711,
+      "phase_1_batches_4": 8,
+      "phase_1_batches_8": 19,
+      "phase_2_batches_4": 32,
+      "phase_2_batches_8": 56,
+      "phase_3_batches_4": 126,
+      "phase_3_batches_8": 166,
+      "phase_4_batches_4": 198,
+      "phase_4_batches_8": 232,
+      "phase_5_batches_4": 231,
+      "phase_5_batches_8": 267,
+      "physical": 100007936,
+      "positives": 740,
+      "prefix": 24416,
+      "supported": 27780,
+      "targets_4_abstraction": 4741480,
+      "targets_4_actions": 9516638,
+      "targets_4_conventions": 7568789,
+      "targets_4_dialogue": 9457551,
+      "targets_4_english": 22963756,
+      "targets_4_evidence": 14201202,
+      "targets_4_naming": 9412580,
+      "targets_4_relations": 14223881,
+      "targets_4_replay": 969871,
+      "targets_4_workshop": 928301,
+      "targets_8_abstraction": 4741480,
+      "targets_8_actions": 9516638,
+      "targets_8_conventions": 7568789,
+      "targets_8_dialogue": 9457551,
+      "targets_8_english": 22963756,
+      "targets_8_evidence": 14201202,
+      "targets_8_naming": 9412580,
+      "targets_8_relations": 14223881,
+      "targets_8_replay": 969871,
+      "targets_8_workshop": 928301,
+      "with_positive4": 595,
+      "with_positive8": 740,
+      "workshop_segments": 3324
+    },
+    "optimizer_steps": 0,
+    "selection": "5f6aeaff92e36cb8df2696329b0783ae10744a79c281ba8ef4e99117ce0474a3",
+    "sources": {
+      "abstraction": 4883,
+      "actions": 9766,
+      "conventions": 7813,
+      "dialogue": 9767,
+      "english": 24416,
+      "evidence": 14650,
+      "naming": 9766,
+      "relations": 14650,
+      "replay": 977,
+      "workshop": 976
+    }
+  },
+  "manifest": {
+    "allocation": "5980d6827cf314b0f2af24752b9f5a784211aec73af8d7e7e60844f505f0a203",
+    "corpus": "8755b6fe285c77917a301de6cae01bf32c7064b7542263f1dad43ed69da4eec5",
+    "files": {
+      "accounting.json": "5264a0765278aa0ecda209772b791d1346313ff68d090119286c69a98958d19c",
+      "scenarios.json": "1c1d822673457d61092251817183ead5e0596d366971775ab4852bcb7a6c976f",
+      "schedule.jsonl": "18e79b81a6c099b9ff83e40df3d7c688ed65b96697d988d0145492b4c39a8fd0"
+    },
+    "optimizer_steps": 0,
+    "phase6": "hold",
+    "pilot": "98d83e88b23435a82436e6a896e8d4507b810bc000a7ca48a430fe6b50245a27",
+    "plan_pin": "8c6a880e78121c36efeaa096488c7dde290c9113aa9d5c909a60fd22e9eaee60",
+    "review_only": true,
+    "schedule": "synthetic_none",
+    "schema": "integrated-curriculum-5q.1",
+    "training_authorized": false,
+    "workshop": "b2011f11be5ca50a8ca86a006882850e71957b42dee8199b3c649870fa6f09bd"
+  },
+  "manifest_sha256": "3cc5126e805a6be8c07b5723f86c12e5aef547fdeb979acc36505f634a6cc4e1",
+  "model": "M3-2M-UNIFIED",
+  "optimizer_steps": 0,
+  "package": "00435f4b5356ebcd811ab73a826a16e837bd1c709934dc81a4c9c8c38616a6d3",
+  "package_files": 98,
+  "parent": "17bde7fdd5258585f578379468e16a236e9aa840",
+  "paths": {
+    "alternating": {
+      "delivered": {
+        "emerging": 2820,
+        "guided": 20123,
+        "prerequisite": 34102,
+        "stretch": 3076,
+        "transfer": 1407
+      },
+      "head1": 928301,
+      "modes": {
+        "clarify": 934,
+        "conflict": 954,
+        "follow": 48,
+        "local": 926,
+        "lookup": 189,
+        "revision": 273
+      },
+      "observations": 3324,
+      "selection": "5f6aeaff92e36cb8df2696329b0783ae10744a79c281ba8ef4e99117ce0474a3",
+      "skills_and_levels": 26
+    },
+    "miss": {
+      "delivered": {
+        "emerging": 305,
+        "guided": 20180,
+        "prerequisite": 35831,
+        "recovery": 1991,
+        "stretch": 3076,
+        "transfer": 145
+      },
+      "head1": 928334,
+      "modes": {
+        "clarify": 933,
+        "conflict": 930,
+        "follow": 43,
+        "local": 953,
+        "lookup": 187,
+        "revision": 280
+      },
+      "observations": 3326,
+      "selection": "6e13938c881b0f7471c1e767b3e9dfd19a6045b260cfc42a6dc5815828687483",
+      "skills_and_levels": 26
+    },
+    "none": {
+      "delivered": {
+        "emerging": 2820,
+        "guided": 20123,
+        "prerequisite": 34102,
+        "stretch": 3076,
+        "transfer": 1407
+      },
+      "head1": 928301,
+      "modes": {
+        "clarify": 934,
+        "conflict": 954,
+        "follow": 48,
+        "local": 926,
+        "lookup": 189,
+        "revision": 273
+      },
+      "observations": 3324,
+      "selection": "5f6aeaff92e36cb8df2696329b0783ae10744a79c281ba8ef4e99117ce0474a3",
+      "skills_and_levels": 26
+    },
+    "pass": {
+      "delivered": {
+        "difficult": 2266,
+        "emerging": 6106,
+        "guided": 18956,
+        "maintenance": 7213,
+        "prerequisite": 17246,
+        "stretch": 3076,
+        "transfer": 6665
+      },
+      "head1": 936816,
+      "modes": {
+        "clarify": 898,
+        "conflict": 867,
+        "follow": 39,
+        "local": 1056,
+        "lookup": 190,
+        "revision": 281
+      },
+      "observations": 3331,
+      "selection": "6ba956ca57a1221342138ab71e3bcf4ff08fc6288b1b278e17639640e168b2b4",
+      "skills_and_levels": 39
+    },
+    "provisional": {
+      "delivered": {
+        "emerging": 2820,
+        "guided": 20123,
+        "prerequisite": 34102,
+        "stretch": 3076,
+        "transfer": 1407
+      },
+      "head1": 928301,
+      "modes": {
+        "clarify": 934,
+        "conflict": 954,
+        "follow": 48,
+        "local": 926,
+        "lookup": 189,
+        "revision": 273
+      },
+      "observations": 3324,
+      "selection": "5f6aeaff92e36cb8df2696329b0783ae10744a79c281ba8ef4e99117ce0474a3",
+      "skills_and_levels": 26
+    },
+    "regression": {
+      "delivered": {
+        "emerging": 4020,
+        "guided": 17518,
+        "maintenance": 584,
+        "prerequisite": 28291,
+        "recovery": 6021,
+        "stretch": 3076,
+        "transfer": 2018
+      },
+      "head1": 926611,
+      "modes": {
+        "clarify": 894,
+        "conflict": 928,
+        "follow": 43,
+        "local": 976,
+        "lookup": 191,
+        "revision": 276
+      },
+      "observations": 3308,
+      "selection": "7326af6eb58d47a48cf949a64f752ca3b3f3d5984b16c54cc2a1e1de5be04755",
+      "skills_and_levels": 27
+    },
+    "stalled": {
+      "delivered": {
+        "emerging": 305,
+        "guided": 20076,
+        "prerequisite": 35935,
+        "recovery": 1991,
+        "stretch": 3076,
+        "transfer": 145
+      },
+      "head1": 930810,
+      "modes": {
+        "clarify": 932,
+        "conflict": 942,
+        "follow": 46,
+        "local": 952,
+        "lookup": 186,
+        "revision": 278
+      },
+      "observations": 3336,
+      "selection": "626de7301e29c3078b40f5c6460eb404a54dac6da95e96a4288e12d500c020a9",
+      "skills_and_levels": 26
+    }
+  },
+  "phase6": "hold",
+  "readiness": {
+    "allocation": "review_only",
+    "capacity": "unverified",
+    "independent_review": "pending",
+    "training": "blocked",
+    "training_authorized": false
+  },
+  "rehearsal": {
+    "allocation": "5980d6827cf314b0f2af24752b9f5a784211aec73af8d7e7e60844f505f0a203",
+    "books": {
+      "follow": 39,
+      "follow_first": 13,
+      "head1": 297923,
+      "head2": 296229,
+      "head3": 294535,
+      "head4": 292841,
+      "location_targets": 1833,
+      "locations": 510,
+      "lookup": 190,
+      "lookup_first": 94,
+      "revision": 281,
+      "revision_first": 148,
+      "rows": 976,
+      "visible_decoys": 510
+    },
+    "case": "pass",
+    "controller": "96e13a666745783e9c7ae5d7bc613d15d7a37fcf2ae0632ffa0e903d8dbe52c8",
+    "monitor": {
+      "documents": 1845,
+      "ordered": "e98d6e15705c26060b5eca7aee12b03490fc676c96becac5feb021c5e9be7cb1",
+      "recipe": "ordinary-v1",
+      "targets": 555242,
+      "tensors": "87e7f8186bad320bc433f6e01bf008fbd9db4119e2b7f5376261aeb9e9e14eaa",
+      "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c"
+    },
+    "optimizer_steps": 0,
+    "sampled_updates": [
+      2,
+      4,
+      7,
+      47,
+      99,
+      304,
+      305,
+      307,
+      308,
+      316,
+      765,
+      766,
+      775,
+      1527,
+      1529,
+      1532,
+      2290,
+      2291,
+      2297,
+      2442,
+      2443,
+      3051
+    ],
+    "selection": "6ba956ca57a1221342138ab71e3bcf4ff08fc6288b1b278e17639640e168b2b4",
+    "widths": [
+      4,
+      8
+    ],
+    "workshop": {
+      "head1": 936816,
+      "head2": 932767,
+      "head3": 928718,
+      "head4": 924669
+    }
+  },
+  "replay_groups": 234,
+  "replay_suites": {
+    "entailment": {
+      "appearances": 8045,
+      "content": 72533,
+      "head1": 72533,
+      "lead": 0
+    },
+    "intraverbal": {
+      "appearances": 68,
+      "content": 4420,
+      "head1": 4420,
+      "lead": 0
+    },
+    "lrffc": {
+      "appearances": 3855,
+      "content": 548414,
+      "head1": 523049,
+      "lead": 977
+    },
+    "reading": {
+      "appearances": 812,
+      "content": 61923,
+      "head1": 61923,
+      "lead": 0
+    },
+    "sort": {
+      "appearances": 1623,
+      "content": 160490,
+      "head1": 160490,
+      "lead": 0
+    },
+    "vp": {
+      "appearances": 1421,
+      "content": 147456,
+      "head1": 147456,
+      "lead": 0
+    }
+  },
+  "uses": [
+    67,
+    68
+  ],
+  "verified_inputs": 58,
+  "windows_by_phase": {
+    "1/abstraction": 488,
+    "1/actions": 976,
+    "1/conventions": 781,
+    "1/dialogue": 976,
+    "1/english": 2440,
+    "1/evidence": 1464,
+    "1/naming": 976,
+    "1/relations": 1464,
+    "1/replay": 98,
+    "1/workshop": 97,
+    "2/abstraction": 733,
+    "2/actions": 1465,
+    "2/conventions": 1172,
+    "2/dialogue": 1466,
+    "2/english": 3664,
+    "2/evidence": 2198,
+    "2/naming": 1466,
+    "2/relations": 2199,
+    "2/replay": 146,
+    "2/workshop": 147,
+    "3/abstraction": 1221,
+    "3/actions": 2442,
+    "3/conventions": 1953,
+    "3/dialogue": 2442,
+    "3/english": 6104,
+    "3/evidence": 3663,
+    "3/naming": 2441,
+    "3/relations": 3662,
+    "3/replay": 244,
+    "3/workshop": 244,
+    "4/abstraction": 1220,
+    "4/actions": 2442,
+    "4/conventions": 1954,
+    "4/dialogue": 2441,
+    "4/english": 6104,
+    "4/evidence": 3662,
+    "4/naming": 2442,
+    "4/relations": 3663,
+    "4/replay": 244,
+    "4/workshop": 244,
+    "5/abstraction": 1221,
+    "5/actions": 2441,
+    "5/conventions": 1953,
+    "5/dialogue": 2442,
+    "5/english": 6104,
+    "5/evidence": 3663,
+    "5/naming": 2441,
+    "5/relations": 3662,
+    "5/replay": 245,
+    "5/workshop": 244
+  }
+}
