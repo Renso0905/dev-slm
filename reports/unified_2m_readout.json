@@ -1,0 +1,137 @@
+{
+  "architecture": {
+    "blocks_and_final_norm": 1184896,
+    "canon_bd": 4096,
+    "entry_lora": 28160,
+    "episodic": 65922,
+    "gates": 513,
+    "inference_total": 1985320,
+    "jepa_train_only": 65536,
+    "loop_identity": 5888,
+    "mtp_train_only": 49152,
+    "output_projection": 16384,
+    "pointer": 17155,
+    "read_params": 25600,
+    "scn_params": 17504,
+    "tied_emb": 540929,
+    "train_total": 2100008,
+    "wm_params": 78273
+  },
+  "configuration": {
+    "allocation": "5980d6827cf314b0f2af24752b9f5a784211aec73af8d7e7e60844f505f0a203",
+    "benchmark": "258b1f366c9038618a20cf800e12c7199156ba7ecab2983d9f99bc90d424df6c",
+    "deterministic": {
+      "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+      "cudnn_benchmark": false,
+      "cudnn_deterministic": true,
+      "deterministic_algorithms": true,
+      "fallback_width": 4,
+      "minimum_headroom_mib": 512,
+      "preferred_width": 8
+    },
+    "image": "368897bce83e9b3a51a604641b624c9aacded2b7d826454a54ebd5d9668cc3f8",
+    "implementation": {
+      "readiness5t": "2938c6e8f8286fc14c911040757ef3f477afe0f5b4d27f8feac17ce65f702ec9",
+      "release5u": "1f33447e9b03759e3b01273b52b4501df82304faf4337c92899377872a3ba2f9",
+      "tools/experience5l": "7c383eea12fc2e8333cfd8c13ea07cac4f9d5d90c269ed79d9ce968699d26185"
+    },
+    "initial": "0048552585cc9a006f020990b121e004d26c543baa8b9606eabff0048dc25d86",
+    "monitor": {
+      "documents": 1845,
+      "ordered": "e98d6e15705c26060b5eca7aee12b03490fc676c96becac5feb021c5e9be7cb1",
+      "recipe": "ordinary-v1",
+      "targets": 555242,
+      "tensors": "87e7f8186bad320bc433f6e01bf008fbd9db4119e2b7f5376261aeb9e9e14eaa",
+      "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c"
+    },
+    "package": "00435f4b5356ebcd811ab73a826a16e837bd1c709934dc81a4c9c8c38616a6d3",
+    "parent": "5e7c6c9dd662b403b97525103e2de78586d1fafdf4b59d482dfafe650378cc3e",
+    "pilot": "98d83e88b23435a82436e6a896e8d4507b810bc000a7ca48a430fe6b50245a27",
+    "pilot_driver": "ece0d9ff1e795a04948db1d386f131d03655673d7503c7758506eb3cb511abfb",
+    "plan": "d127fdfa7bd007734fcf64f6b0c0749dbd93dbf35d43647ed65b86d12c1581eb",
+    "readout": {
+      "__init__.py": "87e42e35f4c6e1b1614910f30e2424013270b515ad57444c212e412360aea03a",
+      "metrics.py": "99d86bdec81f4ba21f263ab50663fd6560593bdf4ff6427f5e5368c0998ace3d",
+      "model.py": "60e2cc136c4d7e14fa1f4e76714987b99a63ea413f6acc936425063de94472d2",
+      "reader.py": "ef8ed738eaf61d6305b9d7a05c8bb3e3718cb8d028b697cad48d3f407f4af6d8",
+      "rehearse.py": "c8ae7cf613bc2ed4c8db50854101c18daa2ee7ac8a0ed2b7308f5e395c02e62d"
+    },
+    "retention": {
+      "baseline": 1024,
+      "drop_pp": 5,
+      "screen": 64
+    },
+    "schema": "unified-readout.1",
+    "stop": 31,
+    "tensors": "8895eb68e0be33eae366f975006ccca956613b08bdb2009a14bfd8ef0fdc27cf",
+    "tier": "M3-2M-UNIFIED-READOUT",
+    "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c",
+    "width": 8,
+    "windows": {
+      "abstraction": 4883,
+      "actions": 9766,
+      "conventions": 7813,
+      "dialogue": 9767,
+      "english": 24416,
+      "evidence": 14650,
+      "naming": 9766,
+      "relations": 14650,
+      "replay": 977,
+      "workshop": 976
+    }
+  },
+  "optimizer_steps": 0,
+  "phase6": "hold",
+  "rehearsal": {
+    "chain": "7cd25fc58e36f0a040fe662fe343eb7707e41556c82cad1fb42e3809019fa073",
+    "deliveries": 31,
+    "peak": 584812544,
+    "targets": 955597
+  },
+  "review_candidate": "e5b51177f98bf5fde450c87368159e351259c21f74f85823fc973e4ace3574f2",
+  "synthetic_backward": {
+    "deep_sup_loss": 9.118517872165231,
+    "eligible": {
+      "deep_sup_loss": 31880,
+      "infonce_loss": 7400,
+      "jepa_loss": 7400,
+      "mtp": 31880,
+      "router_generate": 30540,
+      "router_span": 27388,
+      "router_token": 27388,
+      "sequence_loss": 31880
+    },
+    "infonce_loss": 0.535915195941925,
+    "jepa_loss": 0.24408233165740967,
+    "loops": 8,
+    "loss": 7.770821252447876,
+    "mtp": 1.9268145707057642,
+    "norm": 2.966679334640503,
+    "peak": 1313676288,
+    "physical": 32768,
+    "router_generate": 0.8089709551254752,
+    "router_span": 0.1065069773113778,
+    "router_token": 0.1065069773113778,
+    "sequence_loss": 5.1828892783207055,
+    "steps": 0,
+    "synthetic": true,
+    "targets": 31880,
+    "width": 8
+  },
+  "training_authorized": false,
+  "validation": {
+    "checkpoint": "0048552585cc9a006f020990b121e004d26c543baa8b9606eabff0048dc25d86",
+    "elapsed": 85.18228435516357,
+    "monitor": {
+      "documents": 1845,
+      "ordered": "e98d6e15705c26060b5eca7aee12b03490fc676c96becac5feb021c5e9be7cb1",
+      "recipe": "ordinary-v1",
+      "targets": 555242,
+      "tensors": "87e7f8186bad320bc433f6e01bf008fbd9db4119e2b7f5376261aeb9e9e14eaa",
+      "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c"
+    },
+    "state": "8895eb68e0be33eae366f975006ccca956613b08bdb2009a14bfd8ef0fdc27cf",
+    "targets": 555242,
+    "validation_loss": 9.167706673739431
+  }
+}
