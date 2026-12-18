@@ -1,0 +1,42 @@
+{
+  "schema": "unified-2m-5r.1",
+  "issue": 46,
+  "phase6": "hold",
+  "training_authorized": false,
+  "release_identity": null,
+  "parent": "3aab7e0cf335c29e16260bb6a641cee741136479",
+  "architecture": "M3-2M-UNIFIED",
+  "allocation_report_sha256": "c2bd7964e6063d6c7f04e5feaf21bd4c5064d0103524ac710de46439157f5937",
+  "pilot": "98d83e88b23435a82436e6a896e8d4507b810bc000a7ca48a430fe6b50245a27",
+  "initial_sha256": "218f60fc70de2ba850da14e090f336efa98aa95334e23f739021c1241d595883",
+  "device": "NVIDIA GeForce RTX 3080",
+  "optimizer": "HybridMuonAdamW",
+  "runtime": {
+    "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+    "deterministic_algorithms": true,
+    "cudnn_deterministic": true,
+    "cudnn_benchmark": false,
+    "preferred_width": 8,
+    "fallback_width": 4,
+    "minimum_headroom_mib": 512
+  },
+  "review": {
+    "source": "development_only",
+    "sealed": false,
+    "benchmark_feedback": false,
+    "retention_pp": 5,
+    "baseline": 1024,
+    "screen": 64
+  },
+  "acceptance": {
+    "strict_loss_error": 0,
+    "strict_weights_error": 0,
+    "strict_optimizer_error": 0,
+    "real_optimizer_steps": 0,
+    "synthetic_steps_observed": [
+      4,
+      3
+    ],
+    "new_steps_authorized": 0
+  }
+}
