@@ -1,0 +1,2 @@
+# Preserve the exact public-16-v2 generator bytes hashed in the two response logs.
+forms.py text eol=crlf
