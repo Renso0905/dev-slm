@@ -51,6 +51,40 @@ def test_limits(monkeypatch):
     assert not tr.can_advance(3052, 3052, 2000)
 
 
+@pytest.mark.parametrize("cursor,last", [(31, 100), (100, 305), (187, 204), (305, 763), (763, 800), (3051, 3052)])
+def test_real_request_roundtrip(tmp_path, cursor, last):
+    contract = dict(first=32, stop=3052, mode="production", continuation_release=APPROVED_STACK)
+    pin = "9" * 64
+    grant = dict(tr.request_scope(contract, cursor), decision="authorize", last=last, resume_sha256=pin)
+    path = tmp_path / "request.json"
+    tr.atomic(path, grant)
+    request_hash = tr.sha(path)
+    assert grant["first"] == cursor + 1 and grant["trajectory_first"] == contract["first"] == 32
+    tr.check_request(path, request_hash, contract, cursor, pin, grant)
+    with pytest.raises((PermissionError, ValueError)):
+        tr.check_request(path, request_hash, contract, cursor + 1, pin, grant)
+    with pytest.raises(ValueError):
+        tr.check_request(path, request_hash, contract, cursor, "8" * 64, grant)
+    tr.atomic(path, dict(grant, trajectory_first=31))
+    with pytest.raises(PermissionError):
+        tr.check_request(path, tr.sha(path), contract, cursor, pin, grant)
+
+
+def test_bridge_is_exact_and_preserves_the_model():
+    current = dict(continuation="now", continuation_release=APPROVED_STACK, tensors="same")
+    old = dict(current, continuation=tr.LEGACY_DRIVER, continuation_release=tr.LEGACY_STACK)
+    assert tr.journal_origin(current, old, 100, tr.STEP100) == old
+    assert tr.journal_origin(current, old, 305, "later") == old
+    assert tr.journal_origin(current, current, 31, tr.PIN) == current
+    for recorded, u, pin in (
+        (old, 99, "wrong"),
+        (old, 100, "wrong"),
+        (dict(old, tensors="different"), 100, tr.STEP100),
+    ):
+        with pytest.raises(ValueError):
+            tr.journal_origin(current, recorded, u, pin)
+
+
 def test_checkpoint_pin_and_history(tmp_path, monkeypatch):
     monkeypatch.setattr(tr, "ROOT", tmp_path)
     dest = tmp_path / "runs/test-run"

@@ -45,6 +45,9 @@ PARENT = "06424312541e11e97421969f7a676adea95eee57e5c30a2d40ed00f5bccf2f0c"
 
 PILOT_FILES = ROOT / "runs/review-readout"
 LAST = Pilot().updates
+LEGACY_DRIVER = "f3067b63acfea5409d2f9a480c167c1f841324faeeb519a9dc8fbb1be3c85959"
+LEGACY_STACK = "fee0d8d25f0475461563b149d295729beef3b7c026203c9b262db9ea0ce665d0"
+STEP100 = "bf7fa65fcd33e439d18baafc75aa07978b160e2426881bda0d6105b6b3b978cb"
 
 
 def limits(start, *, to=None, updates=None, minutes=None, hours=None):
@@ -61,6 +64,30 @@ def limits(start, *, to=None, updates=None, minutes=None, hours=None):
 
 def can_advance(current, target, deadline):
     return current < target and (deadline is None or monotonic() < deadline)
+
+
+def request_scope(contract, cursor):
+    """Keep the trajectory origin distinct from the first update in this request."""
+    check(contract["first"] == 32 and 31 <= cursor < contract["stop"], "Outside continuation")
+    return dict(contract, trajectory_first=contract["first"], first=cursor + 1)
+
+
+def check_request(path, request_hash, contract, cursor, pin, grant):
+    request = pilot.read_owner(path, request_hash, request_scope(contract, cursor))
+    policy.bounds(request, cursor, "resume", pin)
+    check(request == grant, "Changed training request")
+
+
+def journal_origin(contract, recorded, cursor, pin):
+    """An upgrade may change only the driver and release identity after verified update 100."""
+    if recorded == contract:
+        return contract
+    expected = dict(contract, continuation=LEGACY_DRIVER, continuation_release=LEGACY_STACK)
+    check(
+        recorded == expected and cursor >= 100 and (cursor != 100 or pin == STEP100),
+        "Wrong pilot history or migration checkpoint",
+    )
+    return expected
 
 
 def specification(previous):
@@ -352,24 +379,32 @@ def load_tail(runtime, corpus, contract, parent, latest):
     path = DEST / (pin + ".pt")
     log = DEST / "journal.jsonl"
     check(
-        not path.is_symlink()
-        and not log.is_symlink()
-        and sha(path) == pin
-        and read(DEST / "contract.json") == contract,
+        not path.is_symlink() and not log.is_symlink() and sha(path) == pin,
         "Wrong checkpoint or contract",
     )
+    origin = journal_origin(contract, read(DEST / "contract.json"), u, pin)
+    if origin != contract and u > 100:
+        check(read(DEST / "contract-v2.json") == contract, "Changed continuation contract")
     if u == 31:
         check(pin == PIN and log.stat().st_size == 0, "Uncommitted start")
         return parent
     disk = torch.load(path, map_location="cpu", weights_only=True)
-    check(verify(disk, runtime, contract) == u, "Checkpoint cursor mismatch")
+    check(verify(disk, runtime, origin if u <= 100 else contract) == u, "Checkpoint cursor mismatch")
     pos = parent
     with log.open("rb") as stream:
-        for _ in range(31, u):
+        for update_id in range(32, u + 1):
             raw = stream.readline()
             event = json.loads(raw)
             check(raw == encode(event), "Journal bytes changed")
-            pos = transition(pos, event, corpus.allocation, contract)
+            pos = transition(pos, event, corpus.allocation, origin if update_id <= 100 else contract)
+            if update_id == 100 and origin != contract:
+                anchor = DEST / (STEP100 + ".pt")
+                check(sha(anchor) == STEP100, "Changed migration checkpoint")
+                snapshot = torch.load(anchor, map_location="cpu", weights_only=True)
+                check(
+                    verify(snapshot, runtime, origin) == 100 and snapshot["position"] == pos.record(),
+                    "Changed history through update 100",
+                )
         check(not stream.read(1) and digest(pos.record()) == digest(disk["position"]), "Unpaired journal")
     model, opt, ema, _ = runtime
     model.core.unmerge_entry_lora()
@@ -466,6 +501,12 @@ def session(args):
         print("restored", start, pin, flush=True)
         if args.verify:
             return latest
+        if DEST.exists() and read(DEST / "contract.json") != contract:
+            migration = DEST / "contract-v2.json"
+            if not migration.exists():
+                check(start == 100 and pin == STEP100, "Expected verified update 100")
+                atomic(migration, contract)
+            check(read(migration) == contract, "Changed continuation contract")
         if not DEST.exists():
             DEST.mkdir(exist_ok=False)
             atomic(DEST / "contract.json", contract)
@@ -478,13 +519,14 @@ def session(args):
         try:
             while can_advance(pos.cursor.update, target, deadline):
                 last = min(target, next(k for k in ENDS if k > pos.cursor.update))
+                cursor = pos.cursor.update
+                start_pin = pin
                 # Each explicit local invocation is scoped to the restored checkpoint and its requested limit.
                 grant = dict(
-                    contract,
+                    request_scope(contract, cursor),
                     decision="authorize",
-                    first=pos.cursor.update + 1,
                     last=last,
-                    resume_sha256=pin,
+                    resume_sha256=start_pin,
                     revision=revision,
                     requested_target=target,
                     seconds=seconds,
@@ -492,19 +534,19 @@ def session(args):
                     paid_compute=False,
                     decisions=policy.issued()["owner_decisions"],
                 )
-                policy.bounds(grant, pos.cursor.update, "resume", pin)
+                policy.bounds(grant, cursor, "resume", start_pin)
                 req = DEST / "requests" / (digest(grant) + ".json")
                 atomic(req, grant)
                 request_hash = sha(req)
 
                 def guard():
                     strict(contract)
+                    check_request(req, request_hash, contract, cursor, start_pin, grant)
                     check(
                         not (DEST / "STOP").exists()
                         and not (DEST / "failure.json").exists()
                         and revision == pilot.revision()
-                        and contract_for(args, old, specification(pilot_readout.stack(args.ck))) == contract
-                        and pilot.read_owner(req, request_hash, contract) == grant,
+                        and contract_for(args, old, specification(pilot_readout.stack(args.ck))) == contract,
                         "Run stopped or request changed",
                     )
 
