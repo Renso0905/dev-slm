@@ -135,7 +135,7 @@ def test_cpu_gradients():
     check_backward(model.scratch(), "cpu", 32, 4)
 
 
-def test_held_dispatch_and_update(monkeypatch):
+def test_held_dispatch_and_update(held_phase5u, monkeypatch):
     import pilot_readout
 
     monkeypatch.setattr(pilot_readout, "isolated", lambda: None)

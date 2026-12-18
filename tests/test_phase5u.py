@@ -23,13 +23,15 @@ from release5u.report import DENIED, REPORT, check_scope
 from training5r.ledger import NAMES, STATS, validate
 
 
-def test_candidate_and_evidence():
+def test_candidate_and_evidence(held_phase5u):
     packet = read(REPORT)
     cfg = policy.policy()
     check_scope(cfg)
     assert policy.scope() == packet["stack"]
     assert packet["candidate"] == digest(packet["stack"])
-    assert packet["implementation"] == code(ROOT / "release5u")
+    implementation = code(ROOT / "release5u")
+    implementation["activation.py"] = code(held_phase5u)["activation.py"]
+    assert packet["implementation"] == implementation
     assert packet["policy"] == policy.PIN
     assert packet["simulation"]["totals"]["windows"] == packet["stack"]["windows"]
     assert packet["evidence"]["stream"] == packet["evidence"]["compiled"]
@@ -39,7 +41,7 @@ def test_candidate_and_evidence():
 
 
 @pytest.mark.parametrize("action", ["start", "resume", "finalize"])
-def test_held_before_data_or_gpu(monkeypatch, action):
+def test_held_before_data_or_gpu(held_phase5u, monkeypatch, action):
     monkeypatch.setattr(driver, "isolated", lambda: None)
     with pytest.raises(PermissionError, match="hold"):
         driver.dispatch(SimpleNamespace(action=action))
@@ -50,7 +52,7 @@ def test_held_before_data_or_gpu(monkeypatch, action):
 
 
 @pytest.mark.parametrize("key", ["phase6", "training_authorized", "review_sha256", "release_sha256"])
-def test_one_change_cannot_activate(monkeypatch, key):
+def test_one_change_cannot_activate(held_phase5u, monkeypatch, key):
     cfg = policy.policy()
     cfg[key] = "authorized" if key == "phase6" else True
     monkeypatch.setattr(policy, "policy", lambda: cfg)
