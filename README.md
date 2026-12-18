@@ -5,6 +5,7 @@ See the [unified 2M research roadmap](docs/ROADMAP.md) for curriculum preparatio
 From-scratch developmental Small Language Model family (**2M → 5M → 10M** parameters) built for pure next-word prediction, recursive latent depth (`Prelude → Looped Core × R → Coda`), and token-ID episodic memory on a single native Windows **RTX 3080 (10 GB)**, evaluated on the external unmodified `entailment-lab` benchmark suite.
 
 ## Key Docs
+- [Phase 5S · Benchmark V2 and bounded retrieval](docs/PHASE5S.md) finalizes the public protocol and compares subject-linked retrieval with earlier search. [Scorecard](reports/unified_2m_phase5s.json). The model stays frozen and Phase 6 remains on hold.
 - [Phase 5R training integration rehearsal](docs/PHASE5R.md) covers the ten-source journal, recovery and deterministic RTX 3080 checks. [Scorecard](reports/unified_2m_phase5r.json). Architecture frozen and Phase 6 on hold.
 - [Phase 5Q integrated curriculum](docs/PHASE5Q.md) allocates 97,664 windows on the frozen Unified 2M architecture. [Verified allocation and loader counts](reports/unified_2m_phase5q.json). Phase 6 remains on hold.
 - [Phase 5P protocol and readiness review](docs/PHASE5P.md) covers the crowded-search failure, proposed study size and evidence required before training. [Scorecard](reports/unified_2m_phase5p.json). Phase 6 remains on hold.

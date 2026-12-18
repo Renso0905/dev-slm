@@ -1,0 +1,76 @@
+{
+  "controller_feedback": false,
+  "independent_design": {
+    "allowed_catalog": "structured publication and heading, one account per logical link except explicit information probes, other publication and section distractors",
+    "analysis": "configs/phase5p_review.json",
+    "collision_stress": "separate_support_only",
+    "core": 10240,
+    "diagnostics": 7168,
+    "extensions": 3712,
+    "families": 512,
+    "novelty_clearance": false,
+    "planned_total": 21120,
+    "public_families_eligible": 0,
+    "ranking": 6144,
+    "status": "protocol_only_custody_pending"
+  },
+  "issue": 46,
+  "parent": "ba60a3d7afbf88c11246662ab088b19c4b6c4f6f",
+  "phase6": "hold",
+  "pins": {
+    "benchmark5s/linked.py": "58fcc05a31fefe8e28c0303a1d4a784751caf6df9c0522bc3be9c7076b443b8a",
+    "benchmark5s/panel.py": "5a1b78818d14a02b915c8f7dcdfd9faf992d5dad4c9807c8b65c3ac9f76dd3f4",
+    "benchmark5s/search.py": "e7fcd8db11650f5018b9f5addf0da8fd43c9d57b1cda9335cfa75529817082ad",
+    "configs/phase5p_review.json": "344c767ed306ee2ce0fa7a2ad1612130eb6669118164d076a230283c2911d2b2",
+    "reports/unified_2m_phase5p.json": "55660adc5b2d63f17d8364b4970d1fea96435524a8527970abeb7085fe43ef26",
+    "reports/unified_2m_phase5r.json": "f4a3adf60a8e7bd449a63d874c5e8b9001e077e9f29392404557d3062a1ef64f"
+  },
+  "policy": {
+    "allow_unstructured_claim": false,
+    "calls": 4,
+    "candidates_per_call": 8,
+    "heading_count": [
+      1,
+      3
+    ],
+    "inputs": [
+      "visible question",
+      "visible publication",
+      "visible section names",
+      "permitted current text"
+    ],
+    "learned_navigation": false,
+    "loops": 8,
+    "name": "subject_linked_v1",
+    "reply_ids": 16,
+    "scope": "dated structured publications with explicit one-word section headings",
+    "source_ids": 96
+  },
+  "private_generation": false,
+  "public_panel": {
+    "core": 320,
+    "extensions": 116,
+    "initial_only": true,
+    "intervals": false,
+    "ranked": 192,
+    "responses": 436,
+    "situations": 16
+  },
+  "public_reuse": false,
+  "release_identity": null,
+  "reservation": false,
+  "role": "research_supplement",
+  "schema": "benchmark-v2.5s.1",
+  "scoring": {
+    "absolute_pass": null,
+    "invalid_or_timeout": "retain_in_denominator",
+    "missing_log_or_scope_breach": "invalidate",
+    "primary": "all_six_fixed_with_support",
+    "ranked": "diagnostic_only",
+    "required_evidence_miss": "retain_as_unsupported_failure",
+    "supplied_miss": "invalidate",
+    "training_gate": false
+  },
+  "selection": "one_final_frozen_checkpoint_committed_before_assignment",
+  "training_authorized": false
+}
