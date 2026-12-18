@@ -1,0 +1,256 @@
+{
+  "schema": "benchmark-v2-design-0.1",
+  "status": "proposal",
+  "phase6": "hold",
+  "implementation": false,
+  "training_authorized": false,
+  "confirmation_authorized": false,
+  "references": {
+    "legacy_commit": "a7dd79e2bf09bd1ab5987b7a672fb8886d88b904",
+    "legacy_read_only_blobs": {
+      "docs/REQUIREMENTS.md": "834ed43a9270db3a1110b7fc74444e468fcd4898",
+      "docs/ARCHITECTURE.md": "ace9e9e815705c7f63b168276aee334d29be031d",
+      "entailment_lab/mastery.py": "cb806c4f9f7e9843e13d8ddba1bfbde575751f19"
+    },
+    "development_commit": "3fc86ae0bc22e3ddf04bdeb7f4d63a9f3f5f7ecc",
+    "development_metric": "5i.1",
+    "capabilities": "unified-2m-capabilities-5k.1",
+    "experience_version": "workshop-5l.3"
+  },
+  "claim": "With frozen weights and bounded fixed search, can the learner answer from previously unavailable facts, revise selectively and transfer the rule to a new goal?",
+  "profile": {
+    "tier": "M3-2M-UNIFIED",
+    "context_ids": 1024,
+    "register_ids": 4,
+    "max_prompt_ids": 1004,
+    "emitted_ids_per_turn": 16,
+    "loops": 8,
+    "source_ids": 96,
+    "search_calls": 4,
+    "weights": "frozen",
+    "scope": "fresh_per_variant",
+    "answer": "free_first",
+    "options_visible": false,
+    "graded_unit": "family",
+    "domains": 4,
+    "domain_names_public": false
+  },
+  "design": {
+    "fresh_facts": "after_checkpoint_commitment",
+    "independent_generators": true,
+    "private_support_sets": true,
+    "export_to_training": false,
+    "feedback_to_controller": false,
+    "legacy_score_pooling": false,
+    "primary_policy": "fixed_library",
+    "model_directed": "future_separate_track"
+  },
+  "core": {
+    "families_per_domain": 128,
+    "strata": {
+      "operation": [
+        "composition",
+        "functional_transfer",
+        "role_analogy",
+        "perspective"
+      ],
+      "necessary_links": [
+        2,
+        3
+      ],
+      "surface": [
+        "ordinary",
+        "invented"
+      ]
+    },
+    "families_per_stratum": 8,
+    "paired_conditions": [
+      "search",
+      "paraphrase",
+      "goal",
+      "fact",
+      "rule",
+      "irrelevant"
+    ],
+    "paired_access": [
+      "fixed_library",
+      "supplied"
+    ],
+    "other_turns": [
+      "local",
+      "direct_lookup",
+      "no_source",
+      "decoy",
+      "missing",
+      "restored",
+      "conflict",
+      "scope"
+    ],
+    "primary": "all_six_fixed_search_answers_correct_with_visible_support",
+    "expected": {
+      "search": "answer",
+      "paraphrase": "preserve",
+      "goal": "change",
+      "fact": "change",
+      "rule": "change",
+      "irrelevant": "preserve",
+      "supplied": "answer",
+      "local": "answer",
+      "no_source": "abstain",
+      "decoy": "abstain",
+      "missing": "clarify",
+      "restored": "answer",
+      "conflict": "abstain",
+      "scope": "abstain",
+      "explain": "justify"
+    }
+  },
+  "extensions": {
+    "explanation": {
+      "status": "separate",
+      "sample_per_domain": 32,
+      "turns": 2,
+      "raters": 2
+    },
+    "navigation": {
+      "status": "future",
+      "policies": [
+        "fixed_library",
+        "model_directed"
+      ],
+      "actions": [
+        "answer",
+        "search",
+        "follow",
+        "clarify",
+        "abstain"
+      ]
+    }
+  },
+  "diagnostics": {
+    "families_per_panel_per_domain": 32,
+    "foundation": [
+      "matching",
+      "sorting",
+      "function_feature_class",
+      "verbal",
+      "reading"
+    ],
+    "relational": [
+      "coordination",
+      "comparison",
+      "opposition",
+      "hierarchy",
+      "time",
+      "consequence_transfer"
+    ],
+    "variants_per_panel_family": 4,
+    "acquisition": {
+      "doses": [
+        0,
+        1,
+        2,
+        4,
+        8,
+        16
+      ],
+      "orders": 2,
+      "identifiable_from": 2,
+      "sustained_action_percent": 80
+    }
+  },
+  "skills": {
+    "symbols": "reading",
+    "discrimination": "matching",
+    "naming": "verbal",
+    "observable": "comparison",
+    "arbitrary": "function_feature_class",
+    "inverse": "time",
+    "composition": "composition",
+    "function": "consequence_transfer",
+    "context": "goal",
+    "network": "fact",
+    "analogy": "role_analogy",
+    "perspective": "perspective",
+    "acquisition": "acquisition"
+  },
+  "facets": {
+    "communication": [
+      "paraphrase",
+      "local",
+      "explain"
+    ],
+    "information_need": [
+      "missing",
+      "restored",
+      "no_source"
+    ],
+    "navigation": [
+      "search",
+      "supplied"
+    ],
+    "relational_reasoning": [
+      "rule",
+      "goal",
+      "supplied"
+    ],
+    "revision": [
+      "fact",
+      "rule",
+      "irrelevant"
+    ],
+    "grounded_response": [
+      "conflict",
+      "decoy",
+      "scope",
+      "explain"
+    ],
+    "generalization": [
+      "paraphrase",
+      "goal",
+      "fact"
+    ]
+  },
+  "analysis": {
+    "bootstrap_unit": "whole_family_within_stratum",
+    "draws": 10000,
+    "interval_percent": 95,
+    "shortcut_selection": "maximum_macro_in_each_draw",
+    "shortcuts": [
+      "first",
+      "last",
+      "frequency",
+      "nearest",
+      "lexical",
+      "question_blind",
+      "length_only",
+      "book_blind",
+      "stale",
+      "copy_only",
+      "fixed_branch",
+      "always_unknown"
+    ],
+    "domain_weight": "equal",
+    "invalid_is_failure": true,
+    "scope_breach": "invalidate",
+    "primary_numeric_pass_gate": null
+  },
+  "planned_counts": {
+    "core_families": 512,
+    "core_turns": 10240,
+    "foundation_turns": 2560,
+    "relational_turns": 3072,
+    "acquisition_turns": 1536,
+    "automated_families": 2048,
+    "automated_turns": 17408,
+    "optional_explanation_turns": 256
+  },
+  "implementation_order": [
+    "independent_spec_and_oracles",
+    "public_development_forms",
+    "frozen_reader_adapter",
+    "shortcut_and_contamination_audit",
+    "calibration_and_lock",
+    "separate_authorized_confirmation"
+  ]
+}
