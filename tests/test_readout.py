@@ -149,6 +149,7 @@ def test_held_dispatch_and_update(monkeypatch):
 def test_version_binding_and_zero_step_storage(tmp_path, monkeypatch):
     import pilot_readout
     from dev_slm.data.development_sources import sha
+    from readiness5t.contract import ROOT, read
     from release5u.journal import Position
     from release5u.storage import save, verify
 
@@ -158,16 +159,38 @@ def test_version_binding_and_zero_step_storage(tmp_path, monkeypatch):
     monkeypatch.setattr(model, "TOKENIZER", sha(tok))
     summary = model.initialize(ck, tok)
     spec = pilot_readout.stack(ck)
-    assert spec["tensors"] == summary["state_sha256"] and spec["stop"] == 31
+    # The approved stack describes the Windows capture. A fresh CI checkpoint
+    # has its own file hash and its own seeded tensor stream on newer Torch.
+    report = read(ROOT / "reports/unified_2m_readout.json")
+    pinned = report["configuration"]
+    assert spec == dict(pinned, initial=sha(ck))
+    assert spec["tensors"] == report["validation"]["state"] and spec["stop"] == 31
     assert spec["initial"] == sha(ck) and spec["pilot_driver"] == sha(pilot_readout.__file__)
     runtime = model.setup(ck)
+    assert _fingerprint(runtime[0]) == summary["state_sha256"] == _fingerprint(model.scratch())
     (tmp_path / "journal.jsonl").touch()
-    contract = dict(spec, mode="frozen")
-    pin = save(tmp_path, runtime, Position(weights=spec["tensors"]), contract, None)
+    contract = dict(spec, mode="frozen", tensors=summary["state_sha256"])
+    pin = save(tmp_path, runtime, Position(weights=contract["tensors"]), contract, None)
     data = torch.load(tmp_path / (pin + ".pt"), weights_only=True)
     assert verify(data, runtime, contract) == 0
     with pytest.raises(ValueError):
         verify(data, runtime, dict(contract, mode="production"))
+    with pytest.raises(ValueError):
+        verify(data, runtime, dict(contract, tensors="0" * 64))
+
+
+@pytest.mark.gpu
+def test_deployment_tensor_identity():
+    import pilot_readout
+    from dev_slm.data.development_sources import sha
+    from readiness5t.contract import ROOT, read
+
+    ck = ROOT / "checkpoints/unified_readout/initial.pt"
+    spec = pilot_readout.stack(ck)
+    assert spec == read(ROOT / "reports/unified_2m_readout.json")["configuration"]
+    _, summary = model.load(ck)
+    assert spec["initial"] == sha(ck)
+    assert spec["tensors"] == summary["state_sha256"] == _fingerprint(model.scratch())
 
 
 @pytest.mark.gpu
