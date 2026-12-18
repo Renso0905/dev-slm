@@ -142,3 +142,75 @@ def test_first_review_round_trip(monkeypatch):
     tr.rt.apply_review(state, review, tr.rt._fingerprint(model))
     assert all(s["misses"] == 1 for s in state["skills"][:2])
     assert tr.rt.restore(state)["reviews"][0]["update"] == 100
+
+
+def test_review_code_is_pinned(monkeypatch):
+    spec = tr.read(tr.ROOT / "reports/unified_2m_readout.json")["configuration"]
+    actual = tr.sha
+    monkeypatch.setattr(tr, "sha", lambda p: "0" * 64 if p == tr.readout_review.__file__ else actual(p))
+    assert tr.digest(tr.specification(spec)) != APPROVED_STACK
+
+
+def test_review_history_uses_exact_prior_contracts(tmp_path, monkeypatch):
+    monkeypatch.setattr(tr, "DEST", tmp_path)
+    current = dict(continuation="now", continuation_release=APPROVED_STACK, tensors="same")
+    second = dict(current, continuation=tr.V2_DRIVER, continuation_release=tr.V2_STACK)
+    first = dict(current, continuation=tr.LEGACY_DRIVER, continuation_release=tr.LEGACY_STACK)
+    pin = "a" * 64
+    tr.atomic(tmp_path / "contract.json", first)
+    tr.atomic(tmp_path / "contract-v2.json", second)
+    bridge = tmp_path / "contract-v3.json"
+    assert tr.review_history(current, 305, pin)[:2] == [(100, first, tr.STEP100), (305, second, None)]
+    assert not bridge.exists()
+    with pytest.raises(ValueError, match="verified update 305"):
+        tr.record_review_upgrade(current, 304, pin)
+    with pytest.raises(FileNotFoundError):
+        tr.review_history(current, 306, pin)
+    tr.record_review_upgrade(current, 305, pin)
+    for u, head in ((305, pin), (306, "b" * 64), (763, "c" * 64)):
+        assert tr.review_history(current, u, head) == [
+            (100, first, tr.STEP100),
+            (305, second, pin),
+            (tr.LAST, current, None),
+        ]
+    with pytest.raises(ValueError, match="review migration"):
+        tr.review_history(current, 305, "b" * 64)
+    tr.atomic(bridge, dict(contract=current, checkpoint_305="../unsafe"))
+    with pytest.raises(ValueError, match="review migration"):
+        tr.review_history(current, 306, pin)
+    tr.atomic(tmp_path / "contract-v2.json", dict(second, tensors="changed"))
+    with pytest.raises(ValueError, match="continuation contract"):
+        tr.review_history(current, 306, pin)
+    tr.atomic(tmp_path / "contract.json", current)
+    assert tr.review_history(current, 306, pin) == [(tr.LAST, current, None)]
+
+
+def test_replay_rejects_a_substituted_phase_checkpoint(tmp_path, monkeypatch):
+    """Exercise the transition at 306 without loading a model or any training data."""
+    monkeypatch.setattr(tr, "DEST", tmp_path)
+    current = dict(continuation="now", continuation_release=APPROVED_STACK)
+    old = dict(current, continuation=tr.V2_DRIVER, continuation_release=tr.V2_STACK)
+    tr.atomic(tmp_path / "contract.json", old)
+    wrong = tmp_path / "other.pt"
+    tr.torch.save({"update": 305, "position": {"chain": "different"}}, wrong)
+    anchor = tr.sha(wrong)
+    wrong.rename(tmp_path / (anchor + ".pt"))
+    tr.record_review_upgrade(current, 305, anchor)
+    tail = tmp_path / "tail.pt"
+    tr.torch.save({"update": 306}, tail)
+    pin = tr.sha(tail)
+    tail.rename(tmp_path / (pin + ".pt"))
+    (tmp_path / "journal.jsonl").write_bytes(b"".join(tr.encode({"u": n}) for n in range(32, 307)))
+
+    def verify(data, runtime, contract):
+        assert contract == (old if data["update"] == 305 else current)
+        return data["update"]
+
+    def replay(pos, event, router, contract):
+        assert contract == old and event["u"] <= 305
+        return SimpleNamespace(record=lambda: {"chain": "original"})
+
+    monkeypatch.setattr(tr, "verify", verify)
+    monkeypatch.setattr(tr, "transition", replay)
+    with pytest.raises(ValueError, match="Changed history through update 305"):
+        tr.load_tail(None, SimpleNamespace(allocation=None), current, None, dict(update=306, sha256=pin))

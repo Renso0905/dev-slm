@@ -14,11 +14,12 @@ import numpy as np
 import torch
 
 import pilot_readout
+import readout_review
 from curriculum5q.allocation import ROOT, check
 from dev_slm.data.development_sources import sha
 from dev_slm.data.worlds import DOMAINS, WorldGenerator
 from dev_slm.eval.development_review import cases, measure, needs_baseline, retest, variant
-from dev_slm.eval.generalization import parse_action, trial
+from dev_slm.eval.generalization import parse_action
 from dev_slm.eval.transfer_metrics import summarize as summarize_transfer
 from dev_slm.eval.world_probes import probes
 from dev_slm.train import development_runtime as rt
@@ -26,7 +27,6 @@ from dev_slm.train import pilot
 from dev_slm.train.development import ENDS, REVIEWS, SKILLS, Pilot, atomic, digest, seed, selected, ticket
 from dev_slm_readout.metrics import segment_loss, summarize
 from dev_slm_readout.model import setup
-from dev_slm_readout.reader import LibraryReader
 from readiness5t.boundary import strict
 from readiness5t.contract import isolated, read
 from release5u import policy
@@ -48,6 +48,8 @@ LAST = Pilot().updates
 LEGACY_DRIVER = "f3067b63acfea5409d2f9a480c167c1f841324faeeb519a9dc8fbb1be3c85959"
 LEGACY_STACK = "fee0d8d25f0475461563b149d295729beef3b7c026203c9b262db9ea0ce665d0"
 STEP100 = "bf7fa65fcd33e439d18baafc75aa07978b160e2426881bda0d6105b6b3b978cb"
+V2_DRIVER = "863953e4043c67fdb45d93e82820ca3723a5a2fb27862de2d04b9e06e02f541a"
+V2_STACK = "01458d65f4a08858aded41f2f4c25aebe61646d5723c50d8e7f0972ac1503706"
 
 
 def limits(start, *, to=None, updates=None, minutes=None, hours=None):
@@ -100,7 +102,7 @@ def specification(previous):
         source_contract=PARENT,
         first=32,
         stop=LAST,
-        continuation=sha(__file__),
+        continuation=digest(dict(driver=sha(__file__), review=sha(readout_review.__file__))),
         review_families=64,
         review_loops=8,
     )
@@ -222,7 +224,7 @@ def preflight(args):
     print("Verified parent, all 69 deliveries and", total, "new targets. Zero optimizer steps.")
 
 
-class ReviewReader(LibraryReader):
+class ReviewReader(readout_review.RankedReader):
     """Keep free responses in RAM only until per-trial diagnostics have been counted."""
 
     def respond(self, *args, **kwargs):
@@ -275,7 +277,7 @@ def review(model, tok, state, guard, *, n=64):
 
             def separate(d, size, stream, i=i):
                 address = seed(t["seed"], i, d, "retention", stream)
-                return measure(reader, address, i, d, size, False)["names"]
+                return readout_review.measure_exact(reader, address, i, d, size, False)["names"]
 
             for b in k["baselines"]:
                 d = b["difficulty"]
@@ -292,7 +294,9 @@ def review(model, tok, state, guard, *, n=64):
                 reader.skill = SKILLS[i]
                 reader.count = 0
                 reader.replies = [] if state["update"] == 100 else None
-                r = measure(reader, address, i, d, n)
+                # The first review reports individual answers in addition to complete sets.
+                evaluate = measure if reader.replies is not None else readout_review.measure_exact
+                r = evaluate(reader, address, i, d, n)
                 if reader.replies is not None:
                     detail[SKILLS[i]] = diagnostics(tok, address, i, reader.replies, r)
                 reader.replies = None
@@ -322,7 +326,7 @@ def battery(model, tok, address, guard, per_domain=16):
         for domain, spec in enumerate(DOMAINS["development"]):
             for j in range(per_domain):
                 for p in probes(gen, domain, j):
-                    row, _ = trial(reader, p, calls=4, rank=True)
+                    row, _ = reader.ranked_trial(p)
                     rows.append(dict(row, domain=spec.noun, world=j))
         report = summarize_transfer(rows, seed=address, draws=10000)
         report.pop("prior_action_counts", None)
@@ -373,6 +377,46 @@ def update(runtime, batches, plan, contract, guard):
     return dict(health, gradient_norm=norm, lr=opt.base_lr * schedule.lr_multiplier(u - 1))
 
 
+def review_history(contract, u, pin):
+    """Return the contract for each journal interval and its verified end checkpoint."""
+    recorded = read(DEST / "contract.json")
+    if recorded == contract:
+        return [(LAST, contract, None)]
+    previous = dict(contract, continuation=V2_DRIVER, continuation_release=V2_STACK)
+    origin = journal_origin(previous, recorded, u, pin)
+    segments = []
+    if origin != previous:
+        segments.append((100, origin, STEP100))
+        if u > 100:
+            check(read(DEST / "contract-v2.json") == previous, "Changed continuation contract")
+    migration = DEST / "contract-v3.json"
+    anchor = None
+    if u > 305 or migration.exists():
+        record = read(migration)
+        anchor = record.get("checkpoint_305")
+        check(
+            u >= 305
+            and record == dict(contract=contract, checkpoint_305=anchor)
+            and isinstance(anchor, str)
+            and len(anchor) == 64
+            and not set(anchor) - set("0123456789abcdef")
+            and (u > 305 or anchor == pin),
+            "Changed review migration",
+        )
+    return [*segments, (305, previous, anchor), (LAST, contract, None)]
+
+
+def record_review_upgrade(contract, start, pin):
+    """Only after load_tail has authenticated the entire saved run, on a new training request."""
+    if read(DEST / "contract.json") == contract:
+        return
+    migration = DEST / "contract-v3.json"
+    if not migration.exists():
+        check(start == 305, "Expected verified update 305")
+        atomic(migration, dict(contract=contract, checkpoint_305=pin))
+    review_history(contract, start, pin)
+
+
 def load_tail(runtime, corpus, contract, parent, latest):
     u, pin = latest["update"], latest["sha256"]
     check(31 <= u <= LAST and len(pin) == 64 and not set(pin) - set("0123456789abcdef"), "Invalid pointer")
@@ -382,28 +426,28 @@ def load_tail(runtime, corpus, contract, parent, latest):
         not path.is_symlink() and not log.is_symlink() and sha(path) == pin,
         "Wrong checkpoint or contract",
     )
-    origin = journal_origin(contract, read(DEST / "contract.json"), u, pin)
-    if origin != contract and u > 100:
-        check(read(DEST / "contract-v2.json") == contract, "Changed continuation contract")
+    segments = review_history(contract, u, pin)
     if u == 31:
         check(pin == PIN and log.stat().st_size == 0, "Uncommitted start")
         return parent
     disk = torch.load(path, map_location="cpu", weights_only=True)
-    check(verify(disk, runtime, origin if u <= 100 else contract) == u, "Checkpoint cursor mismatch")
+    active = next(c for end, c, _ in segments if u <= end)
+    check(verify(disk, runtime, active) == u, "Checkpoint cursor mismatch")
     pos = parent
     with log.open("rb") as stream:
         for update_id in range(32, u + 1):
             raw = stream.readline()
             event = json.loads(raw)
             check(raw == encode(event), "Journal bytes changed")
-            pos = transition(pos, event, corpus.allocation, origin if update_id <= 100 else contract)
-            if update_id == 100 and origin != contract:
-                anchor = DEST / (STEP100 + ".pt")
-                check(sha(anchor) == STEP100, "Changed migration checkpoint")
+            end, scope, boundary = next(segment for segment in segments if update_id <= segment[0])
+            pos = transition(pos, event, corpus.allocation, scope)
+            if update_id == end and boundary is not None and end < u:
+                anchor = DEST / (boundary + ".pt")
+                check(not anchor.is_symlink() and sha(anchor) == boundary, "Changed migration checkpoint")
                 snapshot = torch.load(anchor, map_location="cpu", weights_only=True)
                 check(
-                    verify(snapshot, runtime, origin) == 100 and snapshot["position"] == pos.record(),
-                    "Changed history through update 100",
+                    verify(snapshot, runtime, scope) == end and snapshot["position"] == pos.record(),
+                    f"Changed history through update {end}",
                 )
         check(not stream.read(1) and digest(pos.record()) == digest(disk["position"]), "Unpaired journal")
     model, opt, ema, _ = runtime
@@ -501,12 +545,8 @@ def session(args):
         print("restored", start, pin, flush=True)
         if args.verify:
             return latest
-        if DEST.exists() and read(DEST / "contract.json") != contract:
-            migration = DEST / "contract-v2.json"
-            if not migration.exists():
-                check(start == 100 and pin == STEP100, "Expected verified update 100")
-                atomic(migration, contract)
-            check(read(migration) == contract, "Changed continuation contract")
+        if DEST.exists():
+            record_review_upgrade(contract, start, pin)
         if not DEST.exists():
             DEST.mkdir(exist_ok=False)
             atomic(DEST / "contract.json", contract)
