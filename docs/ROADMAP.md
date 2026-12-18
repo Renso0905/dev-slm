@@ -8,6 +8,10 @@ Imagine giving the model a manual for a machine it has never seen. It reads a ru
 
 ## Where to begin
 
+[Phase 5U owner review](PHASE5U.md) covers the new ten-source production path and the remaining release decisions. The model is frozen. Phase 6 remains on hold.
+
+[Phase 5T readiness review](PHASE5T.md) records the earlier frozen rehearsal and its integration findings.
+
 [Issue #42](https://github.com/Renso0905/dev-slm/issues/42) covers Phases 1–4, the adaptive curriculum controller, training integration, monitoring dashboard and readiness audit. That work has its own implementation and review. Take its audit as input here. Record unresolved blockers and the revision reviewed. A passing audit never launches a run.
 
 The [original build handoff](history/DEV_SLM_2M_BUILD_HANDOFF.md) used Phase 5 for the next pilot decision. This roadmap separates content preparation in Phase 5 from the decision to train in Phase 6. The [earlier model blueprint](history/MODEL_BLUEPRINT.md) records the design history. Treat both snapshots as historical references. Their branch names, comparison experiments and commands do not set the current work order.
@@ -66,6 +70,8 @@ Keep the persistent session journal scoped to its owner and world. Rotate books 
 **Exit decision** — audit provenance and near duplicates across natural text, generated families, templates and books. Hold back whole families and four confirmation domains. Record exclusions and unresolved overlap. Keep the external benchmark read-only. Lock the confirmation plan and its digest independently before training, without generating sealed worlds.
 
 ## Phase 6 · Run one pilot after explicit approval
+
+[Phase 5S](PHASE5S.md) finalizes the public Benchmark V2 protocol. Its fixed retrieval policy and independent study design remain separate from curriculum feedback. No private cases have been assigned.
 
 The [Phase 5R integration rehearsal](PHASE5R.md) verified held delivery and short deterministic recovery on disposable synthetic inputs. The launch path still requires a reviewed ten-source release, independent approval and separate owner authorization. Phase 6 remains on hold.
 

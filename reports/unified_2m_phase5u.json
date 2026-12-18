@@ -1,0 +1,421 @@
+{
+  "base": "7e3481d3b188438492ad63f7003a1185a963e7c1",
+  "benchmark": {
+    "disposition": {
+      "absolute_pass": null,
+      "benchmark_feedback": false,
+      "independent_review": "pending",
+      "learner_navigation_claim": false,
+      "private_generation": false,
+      "public_protocol": "final",
+      "reserved": false,
+      "trained_performance": null
+    },
+    "initial": {
+      "attempted": 436,
+      "correct": 0,
+      "correct_with_support": 0,
+      "supported": 388,
+      "valid": 0
+    },
+    "ranked": {
+      "correct": 96,
+      "scheduled": 192,
+      "ties": 0
+    },
+    "reference": {
+      "attempted": 436,
+      "correct": 436,
+      "correct_with_support": 388,
+      "supported": 388,
+      "valid": 436
+    },
+    "role": "research_supplement"
+  },
+  "candidate": "5e7c6c9dd662b403b97525103e2de78586d1fafdf4b59d482dfafe650378cc3e",
+  "evidence": {
+    "audit": "09b3280ebca70f79216ae24483b7bd8521cfcd22daae150432d862d45a2f5f83",
+    "challenge": "8059eb5dd726bbd888343d9bc99e78866d42917edef65f242966535fab47a2aa",
+    "compiled": "b5729f4a4e97953538e631c484f7a6b60276d605dae54b4e6c7570f803095999",
+    "gpu": "d149b9ce7678a0723233685971893f3e45770f0d1edad0af59461c993c321bc9",
+    "stream": "b5729f4a4e97953538e631c484f7a6b60276d605dae54b4e6c7570f803095999"
+  },
+  "external_benchmark_access": false,
+  "frozen": {
+    "committed": 31,
+    "contract": "48147e69ee5274d58c42e8d8aff733d284e90b5a7303e84090e80b1d56e6eb9c",
+    "denied": {
+      "finalize": true,
+      "image": true,
+      "journal": true,
+      "mode": true,
+      "monitor": true,
+      "old_pin": true,
+      "plan": true,
+      "resume": true,
+      "start": true,
+      "width": true
+    },
+    "gpu": "NVIDIA GeForce RTX 3080",
+    "health": "729a670fabd797a852a7d625df9fb811de1eaa5c3f1280edad97ee0ae9ac535b",
+    "identical": true,
+    "journal": "f5feae30f621f22e7ebfdf6e1081a648f2121385a5d514981ad4533cd701e8d1",
+    "next": "fafc8b9adbb1bf6bf195502f08621b50ac4c68fc577f39b69119aba929391be6",
+    "optimizer_steps": 0,
+    "preview": 32,
+    "torch": "2.9.1+cu130",
+    "totals": {
+      "best": 23.01066231048382,
+      "heads": [
+        955597,
+        952951,
+        950305,
+        947659
+      ],
+      "observations": 1,
+      "stats": {
+        "attempts": 1195,
+        "calls": 2134,
+        "compute_positions": 1215113,
+        "contrast_batches": 5,
+        "dependent": 121,
+        "enabled": 198,
+        "events_book": 47,
+        "events_irrelevant": 36,
+        "events_local": 700,
+        "events_missing": 5,
+        "events_mixed": 74,
+        "hits": 952,
+        "memory_rows": 295,
+        "padding": 32683,
+        "physical": 1015808,
+        "positives": 5,
+        "segment_calls": 365,
+        "supported": 121,
+        "workshop_segments": 33
+      },
+      "targets": {
+        "abstraction": 48269,
+        "actions": 96205,
+        "conventions": 77784,
+        "dialogue": 96224,
+        "english": 233824,
+        "evidence": 144510,
+        "naming": 95290,
+        "relations": 144951,
+        "replay": 9803,
+        "workshop": 8737
+      },
+      "update": 31,
+      "windows": {
+        "abstraction": 50,
+        "actions": 99,
+        "conventions": 80,
+        "dialogue": 99,
+        "english": 248,
+        "evidence": 149,
+        "naming": 99,
+        "relations": 149,
+        "replay": 10,
+        "workshop": 9
+      }
+    },
+    "training_authorized": false,
+    "validation": {
+      "monitor": "9241b15026de121bfebe8fd52cf7a74dc5f7c07c69aeb29fb9a84b72a67cdddd",
+      "validation_targets": 555242,
+      "vocabulary_loss": 23.01066231048382
+    },
+    "weights": "ee126b3fb3e63504194f5da51b38b2b08ff06ba70b23728b70e6acd28850619b"
+  },
+  "image_files": {
+    "catalog": "ce18b6acbd6e1aee231718af7a7f9706aa482d6e9ca19679dd6124678fab767b",
+    "groups": "5e3a631b2f7305017540a829faf45973e7c10e02e433df9feebb27b5f401ed6a",
+    "natural": "287624d0f6f8d81a662580fc94815dbb909a4aeee97ee608465db294c97589c0",
+    "ordinary": "4cdd3ad36ae9f94c387812a54ebb65d0fc72763dfa9bd43ec6ccaf99bd6b7252",
+    "retained": "ac3811dffc916e0383b3357b338d2bf9e8200274834f761c71ca616f2bd320fc",
+    "slots": "e69e6178bdad5965599502e5c02da14ab42cb3b34492cd3f0233720451ce3c35",
+    "worlds": "15eb159ac931af3c7ec619ae6a6a47c329f441c4d314dee340bb700ebf61d888"
+  },
+  "implementation": {
+    "activation.py": "5315de997d94b9354dd400613b24707b6c961ef6664058e9a079de134139f3b0",
+    "audit.py": "1ec53e00883258f6c51e3810a090e1343d714b85cca96e9f839655d6fc7195e4",
+    "challenge.py": "e0feec458ba9ac78253311d91f2e8f5367cd25ee0a35758134b3a1b49fbad31c",
+    "delivery.py": "6a7210edffae577aba32bd32cc02c731a968f0cbf02ba9bb3fa40fb1cc001319",
+    "driver.py": "6a79313de2d9a930c757a34ed5fd4c3509f1d2e3113f77074302c2d1eef4c212",
+    "image.py": "15bee38f1be4730adc42d2ef7a80539a19d34e97750a2bb8fac0a1c0a66a0497",
+    "journal.py": "2223ddd7e3719163bc9e321327f2a186ac08d6e077bd39b30e38caa40d762384",
+    "policy.py": "75dba2f92c16b3eca03fe983d01a92f14ef5f1a96c64911d369b004488988536",
+    "rehearse.py": "eb15d67bb1005a1845eecfaa262c2aa1dbbb150b5be63eb37ce712d7b0273891",
+    "report.py": "472456eb4dc5207e2b15bbd66cd21315c7358d53656d8333a6d89b952dde1cfa",
+    "scan.py": "99ec8baa2ac423d602fb3b40369ff1c3097737f03d45145456a2355877bb0cd5",
+    "storage.py": "87c53509ebd4d6c59f56f6365e7862746bb605a26aa12d5bb533b060c4af140d"
+  },
+  "incident": {
+    "changed": [
+      "audit/confirmation-final.json"
+    ],
+    "disposition": "independent decision pending",
+    "evidence": "comparison of manifest digests",
+    "identical_5j_entries": 52,
+    "identical_manifest_entries": 56,
+    "preliminary": "dc309b33214f403de692f8aca727f380bbf451b11e70d02690aae9ba3ea39e51",
+    "rebuilt": "e5063cfcf811c284c6c11fa0ec1eff78849c4e13f33e59a0b982be65c2d61c52"
+  },
+  "independent_review": null,
+  "issue": 46,
+  "issued_release": null,
+  "merged_revision_verified": false,
+  "optimizer_steps": 0,
+  "owner_decisions": [
+    "replay_977_workshop_976",
+    "retention",
+    "budget"
+  ],
+  "owner_grant": null,
+  "phase6": "hold",
+  "policy": "0d01c00692d3ff8a1d534b70996395acb89987cb3d4e37aa16cd8a3d324f7973",
+  "prior": "91ca79377c3ded868bb30676ee471a810d3007ec92433c0da924d33b5b03fbc4",
+  "private_generation": false,
+  "provenance": {
+    "cross_split_text_hashes": 0,
+    "external_suite_access": false,
+    "natural_documents": 106864,
+    "optimizer_steps": 0,
+    "replay": {
+      "excluded_ids": 757,
+      "groups": {
+        "train": 234,
+        "validation": 9
+      },
+      "incomplete_groups": 119,
+      "origin_authentication": "pending",
+      "original_request": "43d7712f1d7615fd9b86c9e51d03441afe8f99c2163c45b6b969524305dc5c48",
+      "projection": "22b723e85bad152b1ce3ab9006e299a8759a7b02290f4a65413f9230b0bcff9c",
+      "retained_duplicate_ids": 0,
+      "review_request": "269f6f2a40fa96d0887f2f9ad75f4b1e6048b77c927135982a0e53872937bb34",
+      "revision": "a7dd79e2bf09bd1ab5987b7a672fb8886d88b904",
+      "trace": "62f557cf5067f3cfd92ed9f01e2524281858afbf0c5e53ae380fa2902657d452",
+      "units": {
+        "train": 1002,
+        "validation": 47
+      }
+    },
+    "rights": "pending",
+    "semantic_overlap": "pending",
+    "split_family_conflicts": 0,
+    "token_ids": 31105598,
+    "workshop": {
+      "train": 40000,
+      "validation": 1000
+    }
+  },
+  "replicas": 2,
+  "reservation": false,
+  "review_scope": [
+    "origin_and_splits",
+    "rights_and_attribution",
+    "incident_5h",
+    "privacy_and_overlap",
+    "evaluation_plan",
+    "ten_source_recovery"
+  ],
+  "schema": "unified-2m-phase5u.1",
+  "simulation": {
+    "adaptive": {
+      "alternating": {
+        "choices": "5f6aeaff92e36cb8df2696329b0783ae10744a79c281ba8ef4e99117ce0474a3",
+        "families": 3324,
+        "samples": [
+          307,
+          766,
+          1529,
+          2291
+        ]
+      },
+      "miss": {
+        "choices": "6e13938c881b0f7471c1e767b3e9dfd19a6045b260cfc42a6dc5815828687483",
+        "families": 3326,
+        "samples": [
+          307,
+          766,
+          1529,
+          2291
+        ]
+      },
+      "none": {
+        "choices": "5f6aeaff92e36cb8df2696329b0783ae10744a79c281ba8ef4e99117ce0474a3",
+        "families": 3324,
+        "samples": [
+          307,
+          766,
+          1529,
+          2291
+        ]
+      },
+      "pass": {
+        "choices": "6ba956ca57a1221342138ab71e3bcf4ff08fc6288b1b278e17639640e168b2b4",
+        "families": 3331,
+        "samples": [
+          307,
+          766,
+          1529,
+          2291
+        ]
+      },
+      "provisional": {
+        "choices": "5f6aeaff92e36cb8df2696329b0783ae10744a79c281ba8ef4e99117ce0474a3",
+        "families": 3324,
+        "samples": [
+          307,
+          766,
+          1529,
+          2291
+        ]
+      },
+      "regression": {
+        "choices": "7326af6eb58d47a48cf949a64f752ca3b3f3d5984b16c54cc2a1e1de5be04755",
+        "families": 3308,
+        "samples": [
+          307,
+          766,
+          1529,
+          2291
+        ]
+      },
+      "stalled": {
+        "choices": "626de7301e29c3078b40f5c6460eb404a54dac6da95e96a4288e12d500c020a9",
+        "families": 3336,
+        "samples": [
+          307,
+          766,
+          1529,
+          2291
+        ]
+      }
+    },
+    "contract": "739631e9fcdf1d9c1086add55723c7fd827381ee6b26b65f61b7db7bfe9c7f43",
+    "ema": 610,
+    "journal": "cb38d5f174f915c0cd6c221d2a84e8be38bd39fece1409b87153aa6f0b111311",
+    "optimizer_steps": 0,
+    "restarts": [
+      31,
+      305,
+      3052
+    ],
+    "snapshots": 37,
+    "synthetic_measurements": true,
+    "totals": {
+      "best": 7.0,
+      "heads": [
+        93984049,
+        93723212,
+        93462375,
+        93201538
+      ],
+      "observations": 36,
+      "stats": {
+        "attempts": 312398,
+        "calls": 561399,
+        "compute_positions": 119539495,
+        "contrast_batches": 740,
+        "dependent": 27780,
+        "enabled": 52251,
+        "events_book": 11326,
+        "events_irrelevant": 10836,
+        "events_local": 45389,
+        "events_missing": 1453,
+        "events_mixed": 16454,
+        "hits": 250513,
+        "memory_rows": 82649,
+        "padding": 3313711,
+        "physical": 100007936,
+        "positives": 740,
+        "segment_calls": 35052,
+        "supported": 27780,
+        "workshop_segments": 3324
+      },
+      "targets": {
+        "abstraction": 4741480,
+        "actions": 9516638,
+        "conventions": 7568789,
+        "dialogue": 9457551,
+        "english": 22963756,
+        "evidence": 14201202,
+        "naming": 9412580,
+        "relations": 14223881,
+        "replay": 969871,
+        "workshop": 928301
+      },
+      "update": 3052,
+      "windows": {
+        "abstraction": 4883,
+        "actions": 9766,
+        "conventions": 7813,
+        "dialogue": 9767,
+        "english": 24416,
+        "evidence": 14650,
+        "naming": 9766,
+        "relations": 14650,
+        "replay": 977,
+        "workshop": 976
+      }
+    }
+  },
+  "stack": {
+    "allocation": "5980d6827cf314b0f2af24752b9f5a784211aec73af8d7e7e60844f505f0a203",
+    "benchmark": "258b1f366c9038618a20cf800e12c7199156ba7ecab2983d9f99bc90d424df6c",
+    "deterministic": {
+      "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+      "cudnn_benchmark": false,
+      "cudnn_deterministic": true,
+      "deterministic_algorithms": true,
+      "fallback_width": 4,
+      "minimum_headroom_mib": 512,
+      "preferred_width": 8
+    },
+    "image": "368897bce83e9b3a51a604641b624c9aacded2b7d826454a54ebd5d9668cc3f8",
+    "implementation": {
+      "readiness5t": "2938c6e8f8286fc14c911040757ef3f477afe0f5b4d27f8feac17ce65f702ec9",
+      "release5u": "1f33447e9b03759e3b01273b52b4501df82304faf4337c92899377872a3ba2f9",
+      "tools/experience5l": "7c383eea12fc2e8333cfd8c13ea07cac4f9d5d90c269ed79d9ce968699d26185"
+    },
+    "initial": "218f60fc70de2ba850da14e090f336efa98aa95334e23f739021c1241d595883",
+    "monitor": {
+      "documents": 1845,
+      "ordered": "e98d6e15705c26060b5eca7aee12b03490fc676c96becac5feb021c5e9be7cb1",
+      "recipe": "ordinary-v1",
+      "targets": 555242,
+      "tensors": "87e7f8186bad320bc433f6e01bf008fbd9db4119e2b7f5376261aeb9e9e14eaa",
+      "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c"
+    },
+    "package": "00435f4b5356ebcd811ab73a826a16e837bd1c709934dc81a4c9c8c38616a6d3",
+    "parent": "a48bd73907d45a3158005a9a4dbbab9a9b1d130f3f3385ddea9b1f9a1f3d12b5",
+    "pilot": "98d83e88b23435a82436e6a896e8d4507b810bc000a7ca48a430fe6b50245a27",
+    "plan": "d127fdfa7bd007734fcf64f6b0c0749dbd93dbf35d43647ed65b86d12c1581eb",
+    "retention": {
+      "baseline": 1024,
+      "drop_pp": 5,
+      "screen": 64
+    },
+    "schema": "unified-ten-stack.1",
+    "tensors": "ee126b3fb3e63504194f5da51b38b2b08ff06ba70b23728b70e6acd28850619b",
+    "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c",
+    "width": 8,
+    "windows": {
+      "abstraction": 4883,
+      "actions": 9766,
+      "conventions": 7813,
+      "dialogue": 9767,
+      "english": 24416,
+      "evidence": 14650,
+      "naming": 9766,
+      "relations": 14650,
+      "replay": 977,
+      "workshop": 976
+    }
+  },
+  "technical_checks": "pass",
+  "trace": "251d0307f79add369d7ff7fb8b2f0bd2237cfbfddfb8c9e9a64830fc0f52f121",
+  "training_authorized": false
+}

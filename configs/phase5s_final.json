@@ -1,0 +1,34 @@
+{
+  "base_sha256": "2d0d7111cdf9d755ad41f2e8a65ccd1a206822616f6496c464fbe936e1b24adf",
+  "baseline_policy": "scoped_heading_pool_v1",
+  "calls": 4,
+  "candidates_per_call": 8,
+  "controller_feedback": false,
+  "inputs": [
+    "visible question",
+    "visible publication",
+    "visible section names",
+    "permitted current text"
+  ],
+  "phase6": "hold",
+  "pins": {
+    "benchmark5s/capture.py": "434f172911553f06208216b860529f54752dd442f49774572c5108c2bf2abe79",
+    "benchmark5s/challenge.py": "f4cc2a37b657acbf875c77d4f6645f468e3420a87a0bb56ee52d9ee918420191",
+    "benchmark5s/crowd.py": "572f8103287c11e1faae862fca1ab28ba5f54df620f00f0893fd7f28ff22c837",
+    "benchmark5s/final.py": "d4222cb8dfa96feb32e7305dfa34734a5825b8342cfe256b92db4d2f2f02a7e2",
+    "benchmark5s/linked.py": "58fcc05a31fefe8e28c0303a1d4a784751caf6df9c0522bc3be9c7076b443b8a",
+    "benchmark5s/panel.py": "5a1b78818d14a02b915c8f7dcdfd9faf992d5dad4c9807c8b65c3ac9f76dd3f4",
+    "benchmark5s/pressure.py": "447aec10419850ee771c30b3cb550c8671c02b476f9bc673a0819c9f1e704ef0",
+    "benchmark5s/score.py": "93b2c184e53e72591d59c0d50ebe22f89609167249d0212f95a5c68159752458",
+    "benchmark5s/search.py": "e7fcd8db11650f5018b9f5addf0da8fd43c9d57b1cda9335cfa75529817082ad"
+  },
+  "policy": "subject_linked_v1",
+  "policy_scope": "benchmark_only",
+  "private_generation": false,
+  "release_identity": null,
+  "role": "research_supplement",
+  "schema": "benchmark-v2.5s.final.1",
+  "selection_basis": "public support and matched controls only",
+  "source_ids": 96,
+  "training_authorized": false
+}
