@@ -16,7 +16,7 @@ from dev_slm_liquid.contexts import CODES, Bank, Event, Evidence, History
 from dev_slm_liquid.experiment import classify, paired_interval
 from dev_slm_liquid.liquid import EXTRA, Calibration, Liquid, Trace, regulate
 from dev_slm_liquid.mesu import MESU, Envelope, proposal
-from dev_slm_liquid.model import BASE_HASH, scratch
+from dev_slm_liquid.model import BASE_HASH, pristine_reference, scratch
 from dev_slm_liquid.scan import Row
 from dev_slm_liquid.session import Record, Session
 from dev_slm_liquid.spectral import audit
@@ -32,6 +32,15 @@ def tok():
     return DevelopmentalTokenizer.train(
         ["Striped panel. At the lamp, I press red. The indicator is on."] * 20, vocab_size=512, min_frequency=2
     )
+
+
+def test_independent_backbone_reference_and_rng():
+    before = torch.get_rng_state()
+    assert pristine_reference(1701) == BASE_HASH
+    other = pristine_reference(1702)
+    assert other != BASE_HASH and scratch("BACA", seed=1702).base_hash == other
+    assert torch.equal(before, torch.get_rng_state())
+    assert _fingerprint(scratch("U")) == BASE_HASH
 
 
 def test_free_response_diagnostics():

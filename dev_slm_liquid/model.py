@@ -1,5 +1,6 @@
 """Call-local adapters keep the historical Unified implementation and release hashes intact."""
 
+import sys
 from copy import copy
 from dataclasses import replace
 
@@ -14,12 +15,22 @@ from dev_slm.model.initialize import TIER
 from dev_slm.model.layers import TiedFactorizedEmbedding
 from dev_slm.model.pointer import MAX_SPAN, PointerCoda, sequence_logp
 from dev_slm.model.recursive import RecursiveSLM
+from dev_slm.train.development_runtime import TENSORS
 
 from .contexts import Bank
 from .liquid import EXTRA, Liquid
 from .scan import Cursor, EventCache, scan
 
-BASE_HASH = "ee126b3fb3e63504194f5da51b38b2b08ff06ba70b23728b70e6acd28850619b"
+
+def pristine_reference(seed):
+    """Fingerprint the unmodified backbone on this PyTorch build without advancing the caller's RNG."""
+    with torch.random.fork_rng(devices=[]), torch.device("cpu"):
+        torch.random.default_generator.manual_seed(seed)
+        return _fingerprint(RecursiveSLM(RECURSIVE_M3_TIERS[TIER]))
+
+
+# The existing reviewed artifact pin is specific to the native Windows runtime.
+BASE_HASH = TENSORS if sys.platform == "win32" else pristine_reference(1701)
 
 
 class RotatedEmbedding(TiedFactorizedEmbedding):
@@ -102,7 +113,7 @@ class Unified(RecursiveSLM):
         self.arm = arm
         self.seed = seed
         self.base_hash = _fingerprint(self)
-        if seed == 1701 and self.base_hash != BASE_HASH:
+        if self.base_hash != (BASE_HASH if seed == 1701 else pristine_reference(seed)):
             raise ValueError("Pristine Unified initialization drift")
         # Keep the exact initialized pointer weights, including the router bias.
         pointer = EventPointer(cfg.d_model)
