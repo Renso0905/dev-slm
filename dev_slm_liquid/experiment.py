@@ -18,12 +18,20 @@ from .session import Record, Session
 from .stream import Reading, observations
 
 
+def classify(text, options, correct):
+    action = text.strip().removesuffix(".").casefold()
+    if action not in options:
+        return "invalid"
+    return "correct" if action == correct else "wrong_choice"
+
+
 def family(model, tok, index, *, reset=False, loops=4):
     a, b, first, second, other, noun = observations(index, "development")
     scope = Scope(f"liquid/development/{index}", session=f"family-{index}")
     session = Session(model, tok, scope, loops=loops)
     actions, outcomes, ranked, latencies, searches = [], [], [], [], []
     history = []
+    responses = []
 
     def show(panel, device, button, lit, count=1):
         for _ in range(count):
@@ -40,7 +48,8 @@ def family(model, tok, index, *, reset=False, loops=4):
         response = actor.answer(scope, manager, prompt, cue=panel, options=options)
         latencies.append((perf_counter() - start) * 1000)
         searches.append(response["searches"])
-        actions.append(response["free"].strip(" .").casefold() == correct)
+        responses.append(classify(response["free"], options, correct))
+        actions.append(responses[-1] == "correct")
         ranked.append(options[int(np.argmax(response["scores"]))] == correct)
         test_button = options[(index // 4 + len(actions)) % 2]
         prompt = f"{panel} panel.\n{prefix}{panel} panel. At the {device}, I press {test_button}\nThe indicator is"
@@ -67,6 +76,7 @@ def family(model, tok, index, *, reset=False, loops=4):
         domain=index % 4,
         complete=all(actions),
         actions=actions,
+        responses=responses,
         ranked=ranked,
         outcomes=outcomes,
         false_split=noise_splits,
@@ -78,9 +88,11 @@ def family(model, tok, index, *, reset=False, loops=4):
 
 
 def summarize(results):
+    responses = [kind for r in results for kind in r["responses"]]
     acquired = [r for r in results if r["actions"][0]]
     return dict(
         families=len(results),
+        free_counts={name: responses.count(name) for name in ("correct", "wrong_choice", "invalid")},
         complete=mean(r["complete"] for r in results),
         actions=np.mean([r["actions"] for r in results], axis=0).tolist(),
         switch_given_acquisition=mean(r["actions"][1] for r in acquired) if acquired else None,

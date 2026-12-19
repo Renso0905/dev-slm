@@ -13,7 +13,7 @@ from dev_slm.memory.library import MemoryManager, Scope
 from dev_slm.tokenizer import DevelopmentalTokenizer
 from dev_slm_liquid import runtime
 from dev_slm_liquid.contexts import CODES, Bank, Event, Evidence, History
-from dev_slm_liquid.experiment import paired_interval
+from dev_slm_liquid.experiment import classify, paired_interval
 from dev_slm_liquid.liquid import EXTRA, Calibration, Liquid, Trace, regulate
 from dev_slm_liquid.mesu import MESU, Envelope, proposal
 from dev_slm_liquid.model import BASE_HASH, scratch
@@ -32,6 +32,14 @@ def tok():
     return DevelopmentalTokenizer.train(
         ["Striped panel. At the lamp, I press red. The indicator is on."] * 20, vocab_size=512, min_frequency=2
     )
+
+
+def test_free_response_diagnostics():
+    options = ["red", "blue"]
+    assert classify(" Red.", options, "red") == "correct"
+    assert classify("blue", options, "red") == "wrong_choice"
+    for reply in ("", "red or blue", "I press red", "green"):
+        assert classify(reply, options, "red") == "invalid"
 
 
 def test_pristine_variants_and_partitions(tmp_path, monkeypatch):

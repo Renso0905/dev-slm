@@ -4,6 +4,12 @@
 
 The experimental package starts at step zero from seed 1701 and the existing V8K tokenizer. It leaves the original Unified and Readout implementations, hashes, data and launchers intact. The reference for a learning comparison is a freshly initialized U trained on the same trajectories.
 
+## How to read the action check
+
+Free generation runs first. The scorer distinguishes a valid correct action, a valid wrong action and an invalid response. It then scores the options without committing an action. A separate prompt asks for an observed indicator state. A model that emits no recognizable action can still rank alternatives. A near-chance ranking cannot establish that the model has learned the rule.
+
+Use a balanced, short pilot to check whether the invalid count falls on fresh machines. Compare valid answers against shuffled cues, switch the relevant mapping and check the unaffected control. Retain every invalid response in the denominator. If responses are usually invalid, focus first on direct demonstrations of the expected answer length and stopping behavior.
+
 ## First decision
 
 Test the response format and output projection before paying for a full run. In one synthetic window the original tied head chose its current input ID at all 1,004 scored positions. The optional lower gain improved initial loss without changing any top choice. A fixed quarter-turn broke that symmetry at the same parameter count. All three had **zero correct next tokens** on that window. This measurement cannot diagnose a trained Readout checkpoint, which has an independent output projection.

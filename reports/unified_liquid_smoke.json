@@ -84,6 +84,11 @@
     "arms": {
       "U": {
         "families": 4,
+        "free_counts": {
+          "correct": 0,
+          "wrong_choice": 0,
+          "invalid": 16
+        },
         "complete": 0,
         "actions": [
           0.0,
@@ -96,13 +101,18 @@
         "outcomes": 0.4375,
         "false_split": 0,
         "latency_ms_p50_p95": [
-          523.4332999680191,
-          639.4412249792367
+          710.5609499849379,
+          1001.8745499837678
         ],
         "searches": 32
       },
       "BLC": {
         "families": 4,
+        "free_counts": {
+          "correct": 0,
+          "wrong_choice": 0,
+          "invalid": 16
+        },
         "complete": 0,
         "actions": [
           0.0,
@@ -115,13 +125,18 @@
         "outcomes": 0.4375,
         "false_split": 0,
         "latency_ms_p50_p95": [
-          550.5877999821678,
-          576.6557750175707
+          682.3411000077613,
+          729.3671500519849
         ],
         "searches": 32
       },
       "BACA": {
         "families": 4,
+        "free_counts": {
+          "correct": 0,
+          "wrong_choice": 0,
+          "invalid": 16
+        },
         "complete": 0,
         "actions": [
           0.0,
@@ -134,8 +149,8 @@
         "outcomes": 0.4375,
         "false_split": 0,
         "latency_ms_p50_p95": [
-          579.3102999450639,
-          623.5147500119638
+          692.3412500182167,
+          747.4280749738682
         ],
         "searches": 32
       }
