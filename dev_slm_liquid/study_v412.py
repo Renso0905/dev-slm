@@ -16,9 +16,9 @@ from dev_slm.memory.library import Scope
 from dev_slm.train.development import digest, seed
 from dev_slm.train.optim import HybridMuonAdamW, WSDSchedule
 
-from .binding import V41, V412, V413
+from .binding import V41, V412, V413, V414
 from .buttons_v41 import question
-from .contexts import CODES, Bank
+from .contexts import CODES, Bank, visible_subject
 from .curriculum import Trial
 from .model import scratch
 from .scan import evidence
@@ -26,6 +26,7 @@ from .stream import Reading, observations
 from .supplied import COLORS, ITEMS, LOOPS, PEOPLE, TOKENIZER, Example, load, target
 from .supplied import loss as fact_loss
 
+PROTECTED_ARMS = {"v414": "v412", "mixed414": "mixed16"}
 FACTOR_ARMS = {"v413": "v412", "mixed413": "mixed16"}
 BASE = V412(compound="sum", routing="none", controlled=False)
 ARMS = {
@@ -144,9 +145,20 @@ def button_step(model, tok, rows, goal, penalty):
         unique[r] = (evidence(cell, event, features[visible], cue, key), len(ids))
     codes = torch.stack([CODES[Bank(e.scope).order[0]] for e in rows]).to(device)
     h = cell.initial_state().expand(len(rows), -1, -1)
+    # The matched stream has two devices, one panel, and no context splits.
+    # Gather by the words in the visible prompt before constructing any targets.
+    histories = [e.history for e in rows]
+    if isinstance(model.design, V414):
+        histories = []
+        for row in rows:
+            subject = visible_subject(question(row, goal), (r.device for r in row.history))
+            history = tuple(r for r in row.history if r.device == subject)
+            if len(history) != 2 or model.design.subject_capacity < 2:
+                raise ValueError("Expected two observations of one unambiguous visible subject")
+            histories.append(history)
     addresses = []
-    for j in range(4):
-        items = [unique[e.history[j]][0] for e in rows]
+    for j in range(len(histories[0])):
+        items = [unique[history[j]][0] for history in histories]
         keys = torch.stack([r.address for r in items])
         addresses.append(keys)
         h = cell(torch.stack([r.x for r in items]), h, address=keys, code=codes).h
@@ -174,13 +186,18 @@ def button_step(model, tok, rows, goal, penalty):
 
 
 def fresh(arm, s):
-    design = V413() if arm in FACTOR_ARMS else (PROBES[arm] if arm in PROBES else ARMS[arm])
+    if arm in PROTECTED_ARMS:
+        design = V414()
+    elif arm in FACTOR_ARMS:
+        design = V413()
+    else:
+        design = PROBES[arm] if arm in PROBES else ARMS[arm]
     model = scratch("BACA", seed=s, gain=0.125, design=design)
     weights = sum(p.numel() for p in model.parameters())
     ids = [id(p) for group in model.parameter_groups_for_optim() for p in group]
     if (
         weights != model.counts()["inference_total"]
-        or weights >= (2_500_000 if arm in FACTOR_ARMS else 2_000_000)
+        or weights >= (2_500_000 if isinstance(design, V413) else 2_000_000)
         or len(ids) != len(set(ids))
         or set(ids) != {id(p) for p in model.parameters()}
     ):
@@ -210,8 +227,8 @@ def restore(path, device="cpu"):
 
 
 def train(tok, out, arm, s, steps, device):
-    stream_arm = FACTOR_ARMS.get(arm, arm)
-    if (arm in FACTOR_ARMS or arm in PROBES) and steps != 400:
+    stream_arm = (FACTOR_ARMS | PROTECTED_ARMS).get(arm, arm)
+    if (arm != stream_arm or arm in PROBES) and steps != 400:
         raise ValueError("The matched probe requires 400 updates")
     path = out / str(s) / (arm + ".pt")
     if path.exists() or steps < 4 or steps % 4:
@@ -287,7 +304,7 @@ if __name__ == "__main__":
     p.add_argument("tokenizer", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--seeds", nargs="+", type=int, default=SEEDS)
-    p.add_argument("--arms", choices=ARMS | PROBES | FACTOR_ARMS, nargs="+", default=MAIN)
+    p.add_argument("--arms", choices=ARMS | PROBES | FACTOR_ARMS | PROTECTED_ARMS, nargs="+", default=MAIN)
     p.add_argument("--steps", type=int, default=400)
     p.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     args = p.parse_args()

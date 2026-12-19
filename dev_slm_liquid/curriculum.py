@@ -107,8 +107,11 @@ def window_state(model, tok, example):
     cursor = Cursor(Row(example.scope, tuple(events)), bank, model.cell.initial_state())
     _, (final,) = scan(model, raw[None], torch.cat(chunks)[None], [cursor])
     if model.arm == "BACA":
-        key = cue_key(model, [i for i in tok.encode(example.panel) if i >= 16])
-        return final.bank.read(key, soft=model.design.soft_read)[1]
+        cue = tuple(i for i in tok.encode(example.panel) if i >= 16)
+        if not getattr(model.design, "subject_capacity", 0):
+            return final.bank.read(cue_key(model, cue), soft=model.design.soft_read)[1]
+        prompt = example.prompt()[len(example.context()):]
+        return final.bank.read_prompt(cue_key(model, cue), cue, prompt, soft=model.design.soft_read)[1]
     return final.h
 
 
