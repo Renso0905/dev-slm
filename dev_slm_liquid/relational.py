@@ -60,7 +60,7 @@ class RelationalLiquid(Liquid):
             self.O_mem = nn.Linear(32, 128, bias=False)
             nn.init.zeros_(self.O_mem.weight)
 
-    def address(self, features, span):
+    def address(self, features, span, action_span=None):
         """Write address from visible subject features, separate from action/outcome pooling."""
         with torch.autocast(features.device.type, enabled=False):
             x = features.float()
@@ -71,6 +71,13 @@ class RelationalLiquid(Liquid):
                 if not 0 <= start < end <= len(x):
                     raise ValueError("Subject outside observation")
                 subject = x[start:end].mean(0)
+                mode = getattr(self.design, "addressing", "device")
+                if action_span and mode != "device":
+                    left, right = action_span
+                    if not end <= left < right <= len(x):
+                        raise ValueError("Invalid action span")
+                    action = x[left:right].mean(0)
+                    subject = action if mode == "action" else subject + action
             else:
                 subject = x.mean(0)
             return F.normalize(self.W_k(subject), dim=-1)

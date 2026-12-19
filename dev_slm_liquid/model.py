@@ -19,7 +19,7 @@ from dev_slm.model.recursive import RecursiveSLM, _depth_attn_mix
 from dev_slm.train.development_runtime import TENSORS
 
 from .architecture import DEFAULT, Architecture, GuardedCore
-from .binding import V4, Binding, BoundMemory
+from .binding import V4, V41, Binding, BoundMemory
 from .contexts import Bank
 from .copy_path import PathSources
 from .liquid import EXTRA, Liquid
@@ -48,11 +48,56 @@ class RotatedEmbedding(TiedFactorizedEmbedding):
         return super().project_logits(hidden, proj_weight)
 
 
+class _PointerVocabulary:
+    """The original Coda scores spans and tokens. Only hidden channels feed the vocabulary."""
+
+    def __init__(self, embedder, width):
+        self.embedder = embedder
+        self.width = width
+
+    def project_logits(self, hidden):
+        return self.embedder.project_logits(hidden[..., :self.width])
+
+
 class EventPointer(PointerCoda):
     rows = ()
+    capture_path = False
+    last_read = None
+
+    def _vocabulary(self, embedder):
+        if hasattr(self, "path_gate"):
+            return _PointerVocabulary(embedder, self.router.in_features)
+        return embedder
+
+    def _matches(self, h, targets, src, embedder):
+        return super()._matches(h, targets, src, self._vocabulary(embedder))
+
+    def choose(self, hidden, src, embedder, *args, **kwargs):
+        return super().choose(hidden, src, self._vocabulary(embedder), *args, **kwargs)
+
+    def read_features(self, hidden, read_state):
+        if not hasattr(self, "path_gate"):
+            return hidden
+        # 32 backbone features, 32 binding features, then the final soft token path.
+        if read_state is None or read_state.size(-1) <= 64:
+            raise ValueError("Missing final binding path")
+        with torch.autocast(hidden.device.type, enabled=False):
+            gate = self.path_gate(hidden.float()).sigmoid()
+            bias = gate * (read_state[..., 64:].float() + 1e-6).log()
+            return torch.cat((hidden.float(), bias), -1)
+
+    def generation_features(self, hidden):
+        return hidden[..., : self.router.in_features]
 
     def scores(self, hidden, src):
-        route, token, span = super().scores(hidden, src)
+        route, token, span = super().scores(self.generation_features(hidden), src)
+        if hasattr(self, "path_gate"):
+            bias = hidden[..., self.router.in_features :]
+            if bias.shape != token.shape:
+                raise ValueError("Use pointer_features=True with the matching evidence pool")
+            allowed = src.valid[:, None]
+            adjusted = (token + bias).masked_fill(~allowed, torch.finfo(token.dtype).min)
+            token = adjusted.log_softmax(-1).masked_fill(~allowed, -torch.inf)
         if isinstance(src, PathSources):
             if self.training:
                 raise ValueError("The copy path is a frozen readout intervention")
@@ -60,6 +105,8 @@ class EventPointer(PointerCoda):
         return route, token, span
 
     def log_likelihood(self, h, labels, memory, embedder, chunk_tokens=4096):
+        if self.capture_path:
+            h = self.read_features(h, self.last_read)
         if not self.rows:
             return super().log_likelihood(h, labels, memory, embedder, chunk_tokens)
         batch, width = labels.shape
@@ -114,6 +161,7 @@ class ObservedPrelude(nn.Module):
 
 
 class Unified(RecursiveSLM):
+    pointer_output = False
     frozen_h = None
     calibration = None
     training_rows = ()
@@ -153,6 +201,10 @@ class Unified(RecursiveSLM):
                 self.mtp_heads = nn.ModuleList()
                 self.jepa_pred = None
                 self.cell.binding = Binding(design)
+                if isinstance(design, V41) and design.path_copy:
+                    self.pointer.path_gate = nn.Linear(cfg.d_model, 1)
+                    nn.init.zeros_(self.pointer.path_gate.weight)
+                    nn.init.zeros_(self.pointer.path_gate.bias)
         else:
             self.cell = None if arm == "U" else Liquid(arm, design=design)
 
@@ -185,10 +237,12 @@ class Unified(RecursiveSLM):
         # A view shares parameters but binds the scan to this forward and its checkpoint closures.
         view = copy(self)
         view._modules = self._modules.copy()
+        if rows or hasattr(self.pointer, "path_gate"):
+            view.pointer = copy(self.pointer)
+            view.pointer.capture_path = hasattr(self.pointer, "path_gate")
         if rows:
             if len(rows) != len(ids) or cache is not None:
                 raise ValueError("Expected one fresh plan per row")
-            view.pointer = copy(self.pointer)
             view.pointer.rows = rows
         if self.cell is not None and (rows or isinstance(cache, EventCache)):
             cursors = (
@@ -307,24 +361,31 @@ class Unified(RecursiveSLM):
         )
         if extra_bias is not None:
             read_state.value = torch.cat((local_state.value, next_binding), dim=-1)
+            if self.pointer.capture_path:
+                # The pointer belongs to this call, including its checkpoint replay.
+                # Only the final pass is consumed, before any backward recomputation.
+                self.pointer.last_read = read_state.value
         gate = self.exit_gate[slot]
         if self.design:
             gate = gate.clamp(0.0, 1.0)
         return torch.lerp(x, out, gate.to(x.dtype)), kv, conv
 
-    def forward_hidden(self, input_ids, *, rows=(), **kwargs):
+    def forward_hidden(self, input_ids, *, rows=(), pointer_features=False, **kwargs):
         cache = kwargs.get("past_cache")
-        if not rows and not isinstance(cache, EventCache):
+        capture = (pointer_features or self.pointer_output) and hasattr(self.pointer, "path_gate")
+        if not capture and not rows and not isinstance(cache, EventCache):
             return super().forward_hidden(input_ids, **kwargs)
         view = self._view(input_ids, rows, cache)
         h, next_cache, depth = RecursiveSLM.forward_hidden(view, input_ids, **kwargs)
+        if capture and view.pointer.last_read is not None:
+            h = view.pointer.read_features(h, view.pointer.last_read)
         if next_cache and isinstance(view.prelude, ObservedPrelude):
             next_cache = EventCache(**vars(next_cache), cursors=view.prelude.cursors)
         return h, next_cache, depth
 
     def forward_logits(self, input_ids, **kwargs):
         h, cache, depth = self.forward_hidden(input_ids, **kwargs)
-        return self.embedder.project_logits(h), cache, depth
+        return self.embedder.project_logits(self.pointer.generation_features(h)), cache, depth
 
     def compute_loss(self, input_ids, ntp_labels, mtp_labels=None, *, rows=(), **kwargs):
         if isinstance(self.design, V4) and (mtp_labels is not None or kwargs.get("jepa_weight", 0) > 0):
@@ -341,7 +402,7 @@ class Unified(RecursiveSLM):
             for r in rows
         ):
             raise ValueError("Invalid training plan")
-        view = self._view(input_ids, rows) if rows else self
+        view = self._view(input_ids, rows) if rows or hasattr(self.pointer, "path_gate") else self
         loss, metrics = RecursiveSLM.compute_loss(view, input_ids, ntp_labels, mtp_labels, **kwargs)
         if isinstance(view.prelude, ObservedPrelude):
             tap = view.prelude

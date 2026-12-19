@@ -30,6 +30,25 @@ class V4(V3):
 
 
 @dataclass(frozen=True)
+class V41(V4):
+    """Use only completed causal action spans. Unstructured records retain v4 addressing."""
+
+    addressing: str = "combined"
+    path_copy: bool = True
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.addressing not in ("device", "action", "combined") or self.learned_pool:
+            raise ValueError("Expected device, action or combined span addressing")
+        if type(self.path_copy) is not bool:
+            raise ValueError("Expected a boolean path control")
+
+    @property
+    def parameters(self):
+        return super().parameters + (257 if self.path_copy else 0)
+
+
+@dataclass(frozen=True)
 class Evidence:
     valid: Tensor
     keys: Tensor

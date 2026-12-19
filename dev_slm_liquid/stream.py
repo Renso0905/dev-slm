@@ -63,6 +63,7 @@ class ObservationText:
             outcome,
             categories=self.categories,
             subject=subject_span(tok, self.text, ids, *parsed.span("obj")),
+            action_span=subject_span(tok, self.text, ids, *parsed.span("button")),
             correction=bool(parsed["correct"]),
         )
 
@@ -94,6 +95,7 @@ class Reading:
         if not cue or ids[: len(cue)] != cue:
             raise ValueError("Unstable visible cue")
         noun = text.index("At the ") + len("At the ")
+        action = text.index("I press ") + len("I press ")
         event = Event(
             uid,
             start,
@@ -105,6 +107,7 @@ class Reading:
             self.lit,
             correction=self.correction,
             subject=subject_span(tok, text, ids, noun, noun + len(self.device)),
+            action_span=subject_span(tok, text, ids, action, action + len(self.button)),
         )
         return ids, event
 
@@ -190,6 +193,7 @@ def batch(tok, items):
                 ids != encoded
                 or event.key != visible.key
                 or (event.subject is not None and event.subject != visible.subject)
+                or (event.action_span is not None and event.action_span != visible.action_span)
                 or visible.outcome != event.outcome
                 or event.cue_end != event.start + visible.cue_end
                 or visible.correction != event.correction

@@ -150,6 +150,8 @@ class Session:
         view = copy(self.model)
         view._modules = self.model._modules.copy()
         view.core = copy(self.model.core)
+        # LibraryReader uses the same call-local pointer features for ranking and generation.
+        view.pointer_output = True
         selected = self.bank.active
         if view.arm == "BACA":
             ids = self.tok.encode(cue) if cue else ()
