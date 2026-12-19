@@ -1,0 +1,16 @@
+{
+  "fingerprint": "d47e28b7760c098803945c0c888d78140afb87ce87c0642b957dc64d3bd415de",
+  "worlds": 120,
+  "start": 360,
+  "device": "cuda:0",
+  "baseline": {
+    "correct": 29,
+    "changed": 3,
+    "both_correct": 0
+  },
+  "endpoint": {
+    "correct": 60,
+    "changed": 0,
+    "both_correct": 0
+  }
+}

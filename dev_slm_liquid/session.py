@@ -10,7 +10,9 @@ from dev_slm.eval.generalization import _fingerprint
 from dev_slm.memory.library import Read, Scope, tokenizer_id
 from dev_slm_readout.reader import LibraryReader
 
+from .binding import V4
 from .contexts import Bank
+from .copy_path import CopyPath, PathLibraryReader
 from .relational import V3, rank_adjustment, routed_read
 from .scan import cue_key, evidence, pool
 from .stream import ObservationText, Reading
@@ -26,7 +28,7 @@ class Record:
 
 
 class Session:
-    def __init__(self, model, tok, scope, *, loops=4, calibration=None, policy=True, fork_b=None):
+    def __init__(self, model, tok, scope, *, loops=4, calibration=None, policy=True, fork_b=None, copy_path=None):
         if model.training or scope.split != "development" or not scope.session or loops not in (4, 8, 12):
             raise ValueError("Use a frozen development session")
         self.model, self.tok, self.scope, self.loops = model, tok, scope, loops
@@ -36,6 +38,11 @@ class Session:
             raise ValueError("Expected a boolean Fork B option")
         supports_library = not isinstance(model.design, V3) or model.design.variant == "D"
         self.fork_b = supports_library if fork_b is None else fork_b
+        if copy_path is not None and not (
+            isinstance(copy_path, CopyPath) and isinstance(model.design, V4) and self.fork_b
+        ):
+            raise ValueError("CopyPath requires BACA v4 and Fork B")
+        self.copy_path = copy_path
         if self.fork_b and not supports_library:
             raise ValueError("Joint v3 sessions require variant D")
         self.bank = Bank(scope, calibration=calibration or model.calibration)
@@ -166,7 +173,11 @@ class Session:
             refs = self.bank.slots[selected].sources
             eligible = tuple(sorted(eligible, key=lambda h: (h.record.uid, h.record.version) not in refs))
         read = replace(read, hits=eligible)
-        reader = LibraryReader(view, self.tok, loops=self.loops)
+        reader = (
+            LibraryReader(view, self.tok, loops=self.loops)
+            if self.copy_path is None
+            else PathLibraryReader(view, self.tok, loops=self.loops, copy_path=self.copy_path)
+        )
         reader.use_prefix_lm = not causal
         free, trace = reader.respond(prompt, manager, read, max_ids=max_ids)
         scores = reader.rank(prompt, manager, read, options) if options else []
