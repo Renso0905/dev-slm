@@ -13,6 +13,7 @@ from dev_slm.train.development import Pilot, digest
 from dev_slm.train.optim import CooldownEMA, HybridMuonAdamW, WSDSchedule
 
 from .architecture import DEFAULT, Architecture
+from .binding import V4
 from .contexts import CODEBOOK
 from .liquid import EXTRA, Calibration
 from .mesu import Envelope
@@ -39,6 +40,8 @@ def manifest(model):
 
     if model.design is not None:
         schema = "unified-liquid-v3" if isinstance(model.design, V3) else "unified-liquid-v2"
+        if isinstance(model.design, V4):
+            schema = "unified-liquid-v4"
         meta.update(schema=schema, design=asdict(model.design))
         meta["protocol"] = digest([meta["protocol"], meta["schema"], meta["design"]])
     return meta
@@ -47,6 +50,8 @@ def manifest(model):
 def checkpoint_design(meta):
     if meta["schema"] == "unified-liquid-v1":
         return None
+    if meta["schema"] == "unified-liquid-v4" and isinstance(meta.get("design"), dict):
+        return V4(**meta["design"])
     if meta["schema"] == "unified-liquid-v3" and isinstance(meta.get("design"), dict):
         return V3(**meta["design"])
     if meta["schema"] != "unified-liquid-v2" or not isinstance(meta.get("design"), dict):
@@ -210,12 +215,16 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=1701)
     parser.add_argument("--gain", type=float, choices=(1.0, 0.125), default=1.0)
     parser.add_argument("--rotate", action="store_true", help="Optional fixed quarter-turn readout control")
-    parser.add_argument("--v3", choices=("A", "B", "C", "D"), help="Opt-in BACA v3 comparison")
+    versions = parser.add_mutually_exclusive_group()
+    versions.add_argument("--v3", choices=("A", "B", "C", "D"), help="Opt-in BACA v3 comparison")
+    versions.add_argument("--v4", action="store_true", help="Opt-in BACA v4 with transient evidence binding")
     parser.add_argument("--learned-pool", action="store_true", help="Use a learned matrix key pooling vector")
     args = parser.parse_args()
-    if args.learned_pool and args.v3 not in ("B", "C", "D"):
+    if args.learned_pool and not args.v4 and args.v3 not in ("B", "C", "D"):
         parser.error("Learned address pooling requires a v3 matrix")
     design = V3(variant=args.v3, learned_pool=args.learned_pool) if args.v3 else DEFAULT
+    if args.v4:
+        design = V4(learned_pool=args.learned_pool)
     print(
         json.dumps(
             initialize(

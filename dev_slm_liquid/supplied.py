@@ -163,13 +163,18 @@ def fresh(arm):
 
 
 def train(tok, arm, device, steps, size, output):
-    model = fresh(arm).to(device).train()
+    fit(fresh(arm), tok, arm, device, steps, size, output, training_batch)
+
+
+def fit(model, tok, arm, device, steps, size, output, batches):
+    """Shared optimizer and token accounting for supplied-evidence research protocols."""
+    model = model.to(device).train()
     opt = HybridMuonAdamW(model, lr=0.001, weight_decay=0.1, new_branch=model.cell)
     schedule = WSDSchedule(steps, max(1, steps // 20), steps // 5)
     stream, positions, sources, curve = "", 0, 0, []
     recent = []
     for step in range(steps):
-        batch = training_batch(step, size, steps)
+        batch = batches(step, size, steps)
         stream = digest([stream, repr(batch)])
         opt.zero_grad()
         opt.set_lr_multiplier(schedule.lr_multiplier(step))

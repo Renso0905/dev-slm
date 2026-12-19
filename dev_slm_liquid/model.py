@@ -11,6 +11,7 @@ from torch.utils.checkpoint import checkpoint
 
 from dev_slm.config import RECURSIVE_M3_TIERS, estimate_recursive_params
 from dev_slm.eval.generalization import _fingerprint
+from dev_slm.model.cooperation import ReadState
 from dev_slm.model.initialize import TIER
 from dev_slm.model.layers import TiedFactorizedEmbedding
 from dev_slm.model.pointer import MAX_SPAN, PointerCoda, sequence_logp
@@ -18,6 +19,7 @@ from dev_slm.model.recursive import RecursiveSLM, _depth_attn_mix
 from dev_slm.train.development_runtime import TENSORS
 
 from .architecture import DEFAULT, Architecture, GuardedCore
+from .binding import V4, Binding, BoundMemory
 from .contexts import Bank
 from .liquid import EXTRA, Liquid
 from .relational import V3, RelationalLiquid, routed_bias
@@ -135,8 +137,21 @@ class Unified(RecursiveSLM):
             if arm != "BACA":
                 raise ValueError("V3 requires BACA")
             self.cell = RelationalLiquid(design)
+            if isinstance(design, V4):
+                # The comparison uses only next-token likelihood. Remove unused
+                # training auxiliaries after pristine backbone initialization.
+                self.cfg = replace(self.cfg, mtp_aux_heads=0, use_reg_jepa=False)
+                self.mtp_heads = nn.ModuleList()
+                self.jepa_pred = None
+                self.cell.binding = Binding(design)
         else:
             self.cell = None if arm == "U" else Liquid(arm, design=design)
+
+    def encode_episodic_memory(self, *args, **kwargs):
+        memory = super().encode_episodic_memory(*args, **kwargs)
+        if isinstance(self.design, V4):
+            return self.cell.binding.encode(memory)
+        return memory
 
     def counts(self):
         counts = estimate_recursive_params(self.cfg)
@@ -228,7 +243,25 @@ class Unified(RecursiveSLM):
         x = x + self.loop_embedding[slot].to(x.dtype)
         core = self.core
         query_delta = None
-        if relational is not None:
+        mem = kwargs.get("enc_mem")
+        read_state = kwargs.get("read_state")
+        local_state = read_state
+        extra_bias = None
+        if isinstance(self.design, V4) and isinstance(mem, BoundMemory):
+            # Pack both depth states into the existing checkpoint return value.
+            # The backbone reader sees only its original 32 channels.
+            previous = read_state.value
+            local_state = ReadState(None if previous is None else previous[..., :32])
+            prior = None if previous is None else previous[..., 32:]
+            with torch.autocast(x.device.type, enabled=False):
+                query = self.cell.query_adapter(self.cell.W_k(x.float()))
+            read, next_binding, extra_bias = self.cell.binding.step(mem, query, prior)
+            if relational is not None:
+                read = read + self.cell.recall(relational, x)
+            core = copy(self.core)
+            core.role_bias = self.cell.O_rel(read)
+            query_delta = self.cell.O_mem(read).float()
+        elif relational is not None:
             if self.design.variant == "B":
                 if not loop_idx:
                     delta = self.cell.residual(self.cell.recall(relational, x))
@@ -242,11 +275,12 @@ class Unified(RecursiveSLM):
                     query_delta = self.cell.O_mem(read).float()
         if not loop_idx and delta is not None:
             x = x + delta.to(x.dtype)
-        mem = kwargs.get("enc_mem")
         bias = None
         if mem is not None:
             keys, values = (mem.k_mem_core, mem.v_mem_core) if loop_idx else (mem.k_mem_entry, mem.v_mem_entry)
             scores = self._compute_mem_bias(x, mem) if query_delta is None else routed_bias(self, x, mem, query_delta)
+            if extra_bias is not None:
+                scores = scores + extra_bias.to(scores.dtype)
             bias = keys, values, scores, mem.chunk_size
         out, _, kv, conv = core.forward_cached(
             x,
@@ -260,8 +294,10 @@ class Unified(RecursiveSLM):
             past_conv=kwargs.get("past_conv"),
             use_cache=kwargs.get("use_cache", False),
             mem_kv_bias=bias,
-            read_state=kwargs.get("read_state"),
+            read_state=local_state,
         )
+        if extra_bias is not None:
+            read_state.value = torch.cat((local_state.value, next_binding), dim=-1)
         gate = self.exit_gate[slot]
         if self.design:
             gate = gate.clamp(0.0, 1.0)
@@ -282,6 +318,8 @@ class Unified(RecursiveSLM):
         return self.embedder.project_logits(h), cache, depth
 
     def compute_loss(self, input_ids, ntp_labels, mtp_labels=None, *, rows=(), **kwargs):
+        if isinstance(self.design, V4) and (mtp_labels is not None or kwargs.get("jepa_weight", 0) > 0):
+            raise ValueError("BACA v4 uses next-token training without MTP or JEPA heads")
         rows = rows or self.training_rows
         if self.training_rows:
             self.training_rows = ()
