@@ -9,6 +9,8 @@ import torch
 from dev_slm.eval.generalization import _fingerprint
 from dev_slm.train.development import digest
 
+from .relational import V3
+
 
 def increments(mu, sigma, prior, scale, g_mu, g_sigma, history):
     v, v0 = sigma.square(), scale.square()
@@ -65,8 +67,15 @@ class MESU:
         self.model = deepcopy(base).train().requires_grad_(False)
         self.model.mesu_owned = True
         self.model.zero_grad(set_to_none=True)
-        self.params = dict(self.model.cell.requires_grad_(True).named_parameters())
-        if sum(p.numel() for p in self.params.values()) != 23648 or any(
+        # Keep matrix addressing and the optional external router fixed during
+        # continual learning. Only the existing dynamics and local output adapt.
+        self.params = {
+            k: p.requires_grad_(True)
+            for k, p in self.model.cell.named_parameters()
+            if not k.startswith(("W_k.", "query_adapter.", "key_pool", "O_mem."))
+        }
+        expected = 16480 if isinstance(base.design, V3) and base.design.variant != "B" else 23648
+        if sum(p.numel() for p in self.params.values()) != expected or any(
             p.dtype != torch.float32 for p in self.params.values()
         ):
             raise ValueError("Unexpected protected partition")

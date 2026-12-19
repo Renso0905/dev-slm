@@ -35,6 +35,8 @@ class Event:
     instruction: bool = False
     correction: bool = False
     categories: tuple[str, ...] = ()
+    # Offsets in the visible, control-filtered event. Preserve legacy stream digests.
+    subject: tuple[int, int] | None = field(default=None, repr=False)
 
     def __post_init__(self):
         if self.categories:
@@ -117,6 +119,7 @@ class Evidence:
     x: torch.Tensor
     cue: tuple
     key: torch.Tensor | None
+    address: torch.Tensor | None = None
 
 
 @dataclass
@@ -169,17 +172,18 @@ class Bank:
     def current(self):
         return self.slots.get(self.active)
 
-    def _open(self, x, carry=0.0):
+    def _open(self, x, carry=0.0, *, matrix=False):
         parent = self.current
         if len(self.slots) == 8:
             victim = min((i for i in self.slots if i != self.active), key=lambda i: self.slots[i].last)
             del self.slots[victim]
             self.evictions += 1
         self.active = next(i for i in self.order if i not in self.slots)
-        h = x.new_zeros(32, dtype=torch.float32)
+        h = x.new_zeros((32, 16) if matrix else (32,), dtype=torch.float32)
         # Only the neural prior can cross a confirmed in-scope split.
         initial = parent.h * carry if carry and parent is not None else h
-        self.slots[self.active] = Slot(initial, Trace(h, h))
+        empty = h.new_zeros(32)
+        self.slots[self.active] = Slot(initial, Trace(empty, empty))
         self.last_key, self.evidence = None, 0.0
 
     def match(self, key):
@@ -214,14 +218,14 @@ class Bank:
         with torch.autocast(key.device.type, enabled=False):
             scores = torch.stack([self.slots[i].prototype @ key + 0.10 * (i == self.active) for i in eligible])
             weights = (scores / 0.1).softmax(0)
-            return selected, weights @ torch.stack([state(i) for i in eligible])
+            return selected, torch.tensordot(weights, torch.stack([state(i) for i in eligible]), dims=1)
 
     def _apply(self, cell, item, *, bypass=False, ambiguous=False):
         s, e = self.current, item.event
         hist = s.counts.get(e.key, e.prior())
         sig = item.cue, e.key
         changed = sig != s.signature or e.correction
-        empty = torch.zeros_like(s.h)
+        empty = torch.zeros_like(s.trace.a)
         trace = Trace(empty, empty) if changed else s.trace
         qualified = (
             not (changed or bypass or ambiguous or e.instruction)
@@ -238,6 +242,7 @@ class Bank:
             qualified=qualified,
             calibration=self.calibration,
             intervention=self.intervention,
+            **({"address": item.address} if cell.matrix else {}),
         )
         counts = s.counts.copy()
         if e.outcome is not None:
@@ -276,7 +281,7 @@ class Bank:
             elif fits:
                 decision = "uncertain"
             else:
-                self._open(pending[0].x, cell.design.split_carry if cell.design else 0.0)
+                self._open(pending[0].x, cell.design.split_carry if cell.design else 0.0, matrix=cell.matrix)
         self.probe, self.last_key, self.evidence = None, None, 0.0
         if decision == "uncertain":
             self.unresolved.update(item.event.uid for item in pending)
@@ -294,7 +299,7 @@ class Bank:
         self.cursor += 1
         decision = "keep"
         if self.current is None:
-            self._open(item.x)
+            self._open(item.x, matrix=cell.matrix)
             decision = "open"
         if e.correction and self.probe:
             self._resolve(cell, "uncertain")
@@ -335,7 +340,12 @@ class Bank:
             # Suppression is bypassed while the reference slot remains exactly recoverable.
             old = self.current.h if self.tentative is None else self.tentative
             self.tentative = cell(
-                item.x, old, dt=e.dt, code=CODES[self.active].to(old.device), intervention=self.intervention
+                item.x,
+                old,
+                dt=e.dt,
+                code=CODES[self.active].to(old.device),
+                intervention=self.intervention,
+                **({"address": item.address} if cell.matrix else {}),
             ).h
         else:
             self.tentative = None
