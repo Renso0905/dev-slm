@@ -7,11 +7,12 @@ from dataclasses import dataclass, replace
 import torch
 
 from dev_slm.eval.generalization import _fingerprint
-from dev_slm.memory.library import Scope, tokenizer_id
+from dev_slm.memory.library import Read, Scope, tokenizer_id
 from dev_slm_readout.reader import LibraryReader
 
-from .contexts import Bank, Evidence
-from .scan import cue_key, pool
+from .contexts import Bank
+from .relational import V3, rank_adjustment, routed_read
+from .scan import cue_key, evidence, pool
 from .stream import ObservationText, Reading
 
 
@@ -25,12 +26,17 @@ class Record:
 
 
 class Session:
-    def __init__(self, model, tok, scope, *, loops=4, calibration=None, policy=True):
+    def __init__(self, model, tok, scope, *, loops=4, calibration=None, policy=True, fork_b=None):
         if model.training or scope.split != "development" or not scope.session or loops not in (4, 8, 12):
             raise ValueError("Use a frozen development session")
         self.model, self.tok, self.scope, self.loops = model, tok, scope, loops
         self.identity = (_fingerprint(model), tokenizer_id(tok))
         self.policy = policy
+        if fork_b is not None and type(fork_b) is not bool:
+            raise ValueError("Expected a boolean Fork B option")
+        self.fork_b = not isinstance(model.design, V3) if fork_b is None else fork_b
+        if self.fork_b and isinstance(model.design, V3) and model.design.variant != "D":
+            raise ValueError("Joint v3 sessions require variant D")
         self.bank = Bank(scope, calibration=calibration or model.calibration)
         self.journal = ()
         self.invalid = set()
@@ -67,10 +73,10 @@ class Session:
             features = features[tokens >= 16]
             cue = tuple(i for i in cue if i >= 16)
         key = cue_key(self.model, cue) if cell.arm == "BACA" else None
-        x = pool(cell, features, key)
         if cell.arm == "BACA":
-            bank.observe(cell, Evidence(e, x, cue, key))
+            bank.observe(cell, evidence(cell, e, features, cue, key))
         else:
+            x = pool(cell, features, key)
             if bank.current is None:
                 bank._open(x)
             bank.slots[bank.active] = replace(bank.current, h=cell(x, bank.current.h).h)
@@ -127,10 +133,11 @@ class Session:
             cue = match[1]
         if cue and not prompt.startswith(cue + " "):
             raise ValueError("Cue must be a visible leading span")
-        if self.library_revision is not None and self.library_revision != (manager, manager.revision):
-            # A changed external catalog invalidates all derived state.
-            self.clear()
-        self.library_revision = manager, manager.revision
+        if self.fork_b:
+            if self.library_revision is not None and self.library_revision != (manager, manager.revision):
+                # A changed external catalog invalidates derived state only in a joint session.
+                self.clear()
+            self.library_revision = manager, manager.revision
         generation = self.generation
         view = copy(self.model)
         view._modules = self.model._modules.copy()
@@ -146,7 +153,13 @@ class Session:
         if selected is not None:
             view.frozen_h = h.detach()
         # One bounded pool for generation and ranking. Never put choices in the search query.
-        read = manager.read(scope, prompt, calls=4, budget=96)
+        if not self.fork_b:
+            read = Read(scope, manager.revision, (), (), "disabled")
+        elif isinstance(view.design, V3) and selected is not None:
+            adjust = rank_adjustment(view, self.tok, prompt)
+            read = routed_read(manager,scope,prompt,adjust)
+        else:
+            read = manager.read(scope, prompt, calls=4, budget=96)
         eligible = tuple(h for h in read.hits if h.record.uid not in self.invalid)
         if self.policy and selected is not None:
             refs = self.bank.slots[selected].sources

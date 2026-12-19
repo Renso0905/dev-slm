@@ -15,6 +15,14 @@ from .contexts import Event
 from .scan import Row
 
 
+def subject_span(tok, text, ids, start, end):
+    """Map an observed noun to the same filtered positions used by the cell."""
+    left, right = tok.encode(text[:start].rstrip()), tok.encode(text[:end])
+    if ids[: len(left)] != left or ids[: len(right)] != right:
+        raise ValueError("Unstable subject boundary")
+    return sum(i >= 16 for i in left), sum(i >= 16 for i in right)
+
+
 @dataclass(frozen=True)
 class ObservationText:
     """A completed external observation. Unrecognized text gets no fabricated outcome."""
@@ -54,6 +62,7 @@ class ObservationText:
             "indicator",
             outcome,
             categories=self.categories,
+            subject=subject_span(tok, self.text, ids, *parsed.span("obj")),
             correction=bool(parsed["correct"]),
         )
 
@@ -84,6 +93,7 @@ class Reading:
             raise ValueError("Unexpected control ID")
         if not cue or ids[: len(cue)] != cue:
             raise ValueError("Unstable visible cue")
+        noun = text.index("At the ") + len("At the ")
         event = Event(
             uid,
             start,
@@ -94,6 +104,7 @@ class Reading:
             "indicator",
             self.lit,
             correction=self.correction,
+            subject=subject_span(tok, text, ids, noun, noun + len(self.device)),
         )
         return ids, event
 
@@ -178,6 +189,7 @@ def batch(tok, items):
             if (
                 ids != encoded
                 or event.key != visible.key
+                or (event.subject is not None and event.subject != visible.subject)
                 or visible.outcome != event.outcome
                 or event.cue_end != event.start + visible.cue_end
                 or visible.correction != event.correction

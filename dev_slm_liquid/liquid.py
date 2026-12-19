@@ -65,6 +65,11 @@ class Step:
 
 
 class Liquid(nn.Module):
+    matrix = False
+
+    def initial_state(self):
+        return self.P.weight.new_zeros((32, 16) if self.matrix else (32,))
+
     def __init__(self, arm="BACA", *, design=DEFAULT):
         super().__init__()
         if arm not in EXTRA or arm == "U":

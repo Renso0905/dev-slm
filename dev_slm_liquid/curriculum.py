@@ -104,7 +104,7 @@ def window_state(model, tok, example):
     features = model.forward_prelude_hidden(pad_sequence(chunks, batch_first=True, padding_value=tok.pad_id))
     raw = torch.cat([row[: len(ids)] for row, ids in zip(features, chunks)])
     bank = Bank(example.scope, calibration=model.calibration)
-    cursor = Cursor(Row(example.scope, tuple(events)), bank, raw.new_zeros(32))
+    cursor = Cursor(Row(example.scope, tuple(events)), bank, model.cell.initial_state())
     _, (final,) = scan(model, raw[None], torch.cat(chunks)[None], [cursor])
     if model.arm == "BACA":
         key = cue_key(model, [i for i in tok.encode(example.panel) if i >= 16])

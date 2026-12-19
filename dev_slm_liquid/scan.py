@@ -9,6 +9,7 @@ from dev_slm.memory.library import Scope
 from dev_slm.model.recursive import RecursiveKVCache
 
 from .contexts import Bank, Event, Evidence
+from .relational import RelationalLiquid
 
 
 @dataclass(frozen=True)
@@ -87,6 +88,11 @@ def pool(cell, features, key):
         if key is not None:
             scores = scores + F.normalize(cell.P(values), dim=-1) @ key
         return scores.softmax(0) @ values
+
+
+def evidence(cell, event, features, cue, key):
+    address = cell.address(features, event.subject) if cell.matrix else None
+    return Evidence(event, pool(cell, features, key), cue, key, address)
 
 
 def scan(model, raw, ids, cursors):
@@ -170,14 +176,15 @@ def scan(model, raw, ids, cursors):
                         continue
                     states[i].append(preview)
                 else:
-                    summary = pool(cell, x, key)
-                    states[i].append(banks[i].observe(cell, Evidence(e, summary, cue, key)))
+                    states[i].append(banks[i].observe(cell, evidence(cell, e, x, cue, key)))
                 ends[i].append(position)
 
     outputs, updated = [], []
     for i, c in enumerate(cursors):
         positions = torch.tensor(ends[i], device=raw.device, dtype=torch.long)
         index = torch.searchsorted(positions, torch.arange(width, device=raw.device), right=True)
-        outputs.append(cell.residual(torch.stack(states[i]))[index])
+        values = torch.stack(states[i])
+        # V3 queries the selected slot anew at each token and loop.
+        outputs.append((values if isinstance(cell, RelationalLiquid) else cell.residual(values))[index])
         updated.append(replace(c, bank=banks[i], h=states[i][-1], offset=c.offset + width, pending=pending[i]))
     return torch.stack(outputs), tuple(updated)
