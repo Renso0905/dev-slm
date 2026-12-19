@@ -1,0 +1,142 @@
+"""Scoped visible-record journal. No model answer, draft or alternative is a write."""
+
+from copy import copy
+from dataclasses import dataclass, replace
+
+import torch
+
+from dev_slm.eval.generalization import _fingerprint
+from dev_slm.memory.library import Scope, tokenizer_id
+from dev_slm_readout.reader import LibraryReader
+
+from .contexts import Bank, Evidence
+from .scan import cue_key
+from .stream import Reading
+
+
+@dataclass(frozen=True)
+class Record:
+    scope: Scope
+    uid: str
+    source: str
+    revision: int
+    reading: Reading
+
+
+class Session:
+    def __init__(self, model, tok, scope, *, loops=4, calibration=None, policy=True):
+        if model.training or scope.split != "development" or not scope.session or loops not in (4, 8, 12):
+            raise ValueError("Use a frozen development session")
+        self.model, self.tok, self.scope, self.loops = model, tok, scope, loops
+        self.identity = (_fingerprint(model), tokenizer_id(tok))
+        self.policy = policy
+        self.bank = Bank(scope, calibration=calibration or model.calibration)
+        self.journal = ()
+        self.invalid = set()
+        self.used = set()
+        self.live = {}
+        self.generation = 0
+        self.library_revision = None
+
+    def _check(self, scope):
+        if scope != self.scope or self.model.training:
+            raise ValueError("Incompatible session")
+        if self.identity != (_fingerprint(self.model), tokenizer_id(self.tok)):
+            self.clear()
+            raise ValueError("Model or tokenizer changed. Create an empty session")
+
+    def clear(self):
+        self.bank = Bank(self.scope, calibration=self.bank.calibration)
+        self.journal = ()
+        self.live = {}
+        self.generation += 1
+
+    @torch.no_grad()
+    def _advance(self, bank, record):
+        ids, e = record.reading.encode(self.tok, record.uid)
+        e = replace(e, source=record.source, revision=record.revision)
+        cell = self.model.cell
+        if cell is None:
+            return
+        device = cell.P.weight.device
+        x = self.model.forward_prelude_hidden(torch.tensor([ids], device=device)).float()[0].mean(0)
+        cue = tuple(ids[: e.cue_end])
+        if cell.arm == "BACA":
+            bank.observe(cell, Evidence(e, x, cue, cue_key(self.model, cue)))
+        else:
+            if bank.current is None:
+                bank._open(x)
+            bank.slots[bank.active] = replace(bank.current, h=cell(x, bank.current.h).h)
+            bank.cursor += 1
+
+    def _rebuild(self, journal):
+        bank = Bank(self.scope, calibration=self.bank.calibration)
+        for record in journal:
+            self._advance(bank, record)
+        return bank
+
+    def observe(self, record):
+        self._check(record.scope)
+        if (
+            not record.uid
+            or record.uid in self.used
+            or record.source in self.invalid
+            or not record.source
+            or record.revision < self.live.get(record.source, 1)
+        ):
+            raise ValueError("Duplicate, revoked or stale record")
+        revision = self.live.get(record.source)
+        journal = self.journal
+        if revision is not None and record.revision > revision:
+            journal = tuple(r for r in journal if r.source != record.source)
+            candidate = self._rebuild(journal)
+        else:
+            candidate = self.bank.fork()
+        self._advance(candidate, record)
+        self.bank = candidate
+        self.journal = (*journal, record)
+        self.used.add(record.uid)
+        self.live[record.source] = record.revision
+        self.generation += 1
+
+    def revoke(self, scope, source):
+        self._check(scope)
+        kept = tuple(r for r in self.journal if r.source != source)
+        self.invalid.add(source)
+        self.clear()
+        self.bank = self._rebuild(kept)
+        self.journal = kept
+        self.live = {r.source: r.revision for r in kept}
+
+    @torch.no_grad()
+    def answer(self, scope, manager, prompt, *, options=(), cue="", max_ids=16):
+        self._check(scope)
+        if cue and not prompt.startswith(cue + " "):
+            raise ValueError("Cue must be a visible leading span")
+        if self.library_revision is not None and self.library_revision != (manager, manager.revision):
+            # A changed external catalog invalidates all derived state.
+            self.clear()
+        self.library_revision = manager, manager.revision
+        generation = self.generation
+        view = copy(self.model)
+        view._modules = self.model._modules.copy()
+        view.core = copy(self.model.core)
+        selected = self.bank.active
+        if cue and view.arm == "BACA":
+            selected, _ = self.bank.match(cue_key(view, self.tok.encode(cue)))
+        if selected is not None:
+            h = self.bank.tentative if selected == self.bank.active and self.bank.probe else self.bank.slots[selected].h
+            view.frozen_h = h.detach()
+        # One bounded pool for generation and ranking. Never put choices in the search query.
+        read = manager.read(scope, prompt, calls=4, budget=96)
+        eligible = tuple(h for h in read.hits if h.record.uid not in self.invalid)
+        if self.policy and selected is not None:
+            refs = self.bank.slots[selected].sources
+            eligible = tuple(sorted(eligible, key=lambda h: (h.record.uid, h.record.version) not in refs))
+        read = replace(read, hits=eligible)
+        reader = LibraryReader(view, self.tok, loops=self.loops)
+        free, trace = reader.respond(prompt, manager, read, max_ids=max_ids)
+        scores = reader.rank(prompt, manager, read, options) if options else []
+        if generation != self.generation or manager.revision != read.revision:
+            raise ValueError("Observation or authorization changed during scoring")
+        return dict(free=free, scores=scores, slot=selected, searches=len(read.searches), copy=trace)
