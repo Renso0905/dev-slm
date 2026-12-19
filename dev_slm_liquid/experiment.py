@@ -68,9 +68,9 @@ def family(model, tok, index, *, reset=False, loops=4):
         show(a, noun, first, True, 2)
         noise_splits = len(session.bank.slots) > 1
         show(b, noun, first, False, 3)
-        show(b, noun, second, True)
+        show(b, noun, second, True, 4 + index % 4)
         ask(b, noun, second, sorted([first, second]))
-        ask(b, "valve", other, sorted([first, other]))
+        ask(a, "valve", other, sorted([first, other]))
         ask(a, noun, first, sorted([first, second]))
     return dict(
         domain=index % 4,

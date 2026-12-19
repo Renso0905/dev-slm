@@ -182,7 +182,9 @@ class Unified(RecursiveSLM):
     def _core_loop_step_cached(self, h, x_pre, v0, add_mask, *, loop_idx, **kwargs):
         delta = self.prelude.delta if isinstance(self.prelude, ObservedPrelude) else None
         if self.frozen_h is not None:
-            delta = self.cell.residual(self.frozen_h).view(1, 1, -1)
+            delta = self.cell.residual(self.frozen_h)
+            if delta.ndim == 1:
+                delta = delta.view(1, 1, -1)
         if self.design is None and (loop_idx or delta is None):
             return super()._core_loop_step_cached(h, x_pre, v0, add_mask, loop_idx=loop_idx, **kwargs)
         slot = min(loop_idx, self.cfg.r_train_max - 1)
