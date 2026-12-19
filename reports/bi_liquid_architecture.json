@@ -1,0 +1,77 @@
+{
+  "schema": "unified-liquid-v2",
+  "seed": 1701,
+  "device": "cuda",
+  "training_steps_saved": 0,
+  "pre_action_matches": {
+    "cases": 4,
+    "v1": 0,
+    "v2": 4
+  },
+  "state_sensitivity": {
+    "entry": {
+      "4": 0.033773891627788544,
+      "8": 0.030117817223072052,
+      "12": 0.0282300915569067
+    },
+    "anchor": {
+      "4": 0.06070150434970856,
+      "8": 0.0643012747168541,
+      "12": 0.06872457265853882
+    }
+  },
+  "disposable_mesu": [
+    {
+      "pairs": 1,
+      "prior_rms_floor": 0.01,
+      "loss": 10.30817461013794,
+      "draws": 2,
+      "relative_motion": 3.235456000338921e-11,
+      "data_weight": 1.0,
+      "changed": 9224,
+      "norm": 0.07246562838554382,
+      "factor": 1.0,
+      "bound_hits": 0,
+      "updates": 1
+    },
+    {
+      "pairs": 4,
+      "prior_rms_floor": 0.01,
+      "loss": 10.308176279067993,
+      "draws": 8,
+      "relative_motion": 3.2353470597046297e-11,
+      "data_weight": 1.0,
+      "changed": 9224,
+      "norm": 0.07241763919591904,
+      "factor": 1.0,
+      "bound_hits": 0,
+      "updates": 1
+    },
+    {
+      "pairs": 4,
+      "prior_rms_floor": 0.05,
+      "loss": 10.308199524879456,
+      "draws": 8,
+      "relative_motion": 8.0865381058004e-10,
+      "data_weight": 1.0,
+      "changed": 9225,
+      "norm": 0.07241842150688171,
+      "factor": 1.0,
+      "bound_hits": 0,
+      "updates": 1
+    },
+    {
+      "pairs": 4,
+      "prior_rms_floor": 0.05,
+      "loss": 10.308199524879456,
+      "draws": 8,
+      "relative_motion": 8.088742333711707e-07,
+      "data_weight": 1000.0,
+      "changed": 9589,
+      "norm": 0.07241842150688171,
+      "factor": 1.0,
+      "bound_hits": 0,
+      "updates": 1
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "issue": 60,
+  "base_revision": "051ebb0",
+  "checkpoint_steps": 0,
+  "full_training": false,
+  "profile": {
+    "device": "NVIDIA GeForce RTX 3080",
+    "seed": 1701,
+    "scope": "synthetic only",
+    "initial": {
+      "U": {
+        "1.0": 25.397741317749023,
+        "0.125": 9.038238525390625
+      },
+      "BLC": {
+        "1.0": 25.397741317749023,
+        "0.125": 9.038238525390625
+      },
+      "BACA": {
+        "1.0": 25.397741317749023,
+        "0.125": 9.038238525390625
+      }
+    },
+    "plans": [
+      {
+        "batch": 4,
+        "accumulation": 8,
+        "loops": 8,
+        "loss": 10.338271021842957,
+        "positions": 32768,
+        "events": 1385,
+        "branch_norm": 0.028925759717822075,
+        "factor": 1.0,
+        "gradient_norm": 2.17177414894104,
+        "stream": "0640c635c1a7df7119786f7d414abc88c0adc974d630561ffc4db1ad0c0dd3f8",
+        "seconds": 9.550716400030069,
+        "positions_per_second": 3430.946813570638,
+        "peak_allocated": 1310339072,
+        "peak_reserved": 1388314624
+      },
+      {
+        "batch": 8,
+        "accumulation": 4,
+        "loops": 8,
+        "loss": 10.338264465332031,
+        "positions": 32768,
+        "events": 1385,
+        "branch_norm": 0.028893426060676575,
+        "factor": 1.0,
+        "gradient_norm": 2.171013116836548,
+        "stream": "a023f0caa1c6f8dd065ce5957dddac2b056892dea26dac83aca81ea511358f48",
+        "seconds": 8.928394800052047,
+        "positions_per_second": 3670.088603139389,
+        "peak_allocated": 1435256832,
+        "peak_reserved": 1782579200
+      }
+    ],
+    "repetition": {
+      "M3-2M-UNIFIED-U/1.0": {
+        "scored": 1004,
+        "echo": 1004,
+        "correct": 0,
+        "nll": 25.397741317749023
+      },
+      "M3-2M-UNIFIED-U/0.125": {
+        "scored": 1004,
+        "echo": 1004,
+        "correct": 0,
+        "nll": 9.038237571716309
+      },
+      "M3-2M-UNIFIED-U-ROT/0.125": {
+        "scored": 1004,
+        "echo": 0,
+        "correct": 0,
+        "nll": 9.032476425170898
+      }
+    }
+  },
+  "development": {
+    "seed": 1701,
+    "gain": 0.125,
+    "depth": 4,
+    "steps": 0,
+    "arms": {
+      "U": {
+        "families": 4,
+        "free_counts": {
+          "correct": 0,
+          "wrong_choice": 0,
+          "invalid": 16
+        },
+        "complete": 0,
+        "actions": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "switch_given_acquisition": null,
+        "ranked": 0.5,
+        "outcomes": 0.4375,
+        "false_split": 0,
+        "latency_ms_p50_p95": [
+          710.5609499849379,
+          1001.8745499837678
+        ],
+        "searches": 32
+      },
+      "BLC": {
+        "families": 4,
+        "free_counts": {
+          "correct": 0,
+          "wrong_choice": 0,
+          "invalid": 16
+        },
+        "complete": 0,
+        "actions": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "switch_given_acquisition": null,
+        "ranked": 0.5,
+        "outcomes": 0.4375,
+        "false_split": 0,
+        "latency_ms_p50_p95": [
+          682.3411000077613,
+          729.3671500519849
+        ],
+        "searches": 32
+      },
+      "BACA": {
+        "families": 4,
+        "free_counts": {
+          "correct": 0,
+          "wrong_choice": 0,
+          "invalid": 16
+        },
+        "complete": 0,
+        "actions": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "switch_given_acquisition": null,
+        "ranked": 0.5,
+        "outcomes": 0.4375,
+        "false_split": 0,
+        "latency_ms_p50_p95": [
+          692.3412500182167,
+          747.4280749738682
+        ],
+        "searches": 32
+      }
+    }
+  }
+}
