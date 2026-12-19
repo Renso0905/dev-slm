@@ -1,0 +1,466 @@
+{
+  "protocol": "baca-v412-joint-1",
+  "steps": 400,
+  "size": 8,
+  "loops": 4,
+  "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c",
+  "counts": {"buttons":[32972,135088,3200],"facts":[13600,54400,3200]},
+  "counts_order": ["prompt","evidence","targets"],
+  "streams": {"simple":"d73a8a2ef7f15a0329d08e7f5d3301be5dd31ad7b939b1fb8223164c603fe947","matched":"b5b35895773382e9891077ac9f2a977d0f9c25c894d75a9e56eaa5972c17b671"},
+  "pairs_order": ["both_correct","changed","valid_flips"],
+  "singles_order": ["correct","valid_item_or_color"],
+  "runs": {
+    "1701_simple": {
+      "weights": 1998334,
+      "fingerprint": "ceba0051b4eb525c9f14e58bc2bf3de30d7297a3b7fc7b6a0de3574c818038b9",
+      "final_nll": {"buttons":2.916042609285796e-05,"facts":0.05148258395842276},
+      "decisions": {"n":96,"valid":768,"both_conflicting":4,"both_matching":192,"first_conflict":41,"second_conflict":152,"all_four":0,"same_response":185},
+      "familiar": {"n":96,"valid":768,"both_conflicting":1,"both_matching":192,"first_conflict":17,"second_conflict":173,"all_four":0,"same_response":188},
+      "geometry": {"same_device":0.46254417300224304,"same_action":0.8286321759223938,"different_both":0.32977163791656494},
+      "first_write": {"writes":384,"candidate":0.8375651240348816,"rate":0.9163411259651184},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[120,120,120],"item":[103,110,110],"composition":[0,94,0],"irrelevant":[9,14,14],"reorder":[10,0,0],"paraphrase":[6,30,3],"competition":[0,15,0],"query":[0,2,0],"transfer":[0,11,0],"direct_query":[1,1,1],"direct_edited":[0,1,1],"has":[0,5,5],"saw":[5,5,5]},
+      "singles": {"owner":[120,120],"item":[110,120],"base":[10,25],"binding":[7,25],"irrelevant":[9,25],"reorder":[10,25],"missing_owner":[0,76],"missing_item":[0,24],"new_owner_lookup":[0,0],"new_items":[35,94],"paraphrase":[13,31],"owner_edit":[120,120],"item_edit":[112,120],"competition":[0,0],"competition_edit":[0,0],"competition_saw":[0,0],"transfer":[0,0],"transfer_edit":[0,0],"has":[59,120],"saw":[62,120],"has_edit":[56,120],"saw_edit":[63,120]},
+      "retention": {
+        "immediate": {"correct":240,"valid":240,"flips":120,"both":120},
+        "retention": {"correct":120,"valid":240,"flips":0,"both":0},
+        "split_delay": {"correct":120,"valid":240,"flips":0,"both":0},
+        "return_a": {"correct":98,"valid":240,"flips":22,"both":0},
+        "forced_a": {"correct":120,"valid":240,"flips":0,"both":0},
+        "routed_a": 190,
+        "saved_a": 240,
+        "both_relations": 0
+      }
+    },
+    "1701_matched": {
+      "weights": 1998334,
+      "fingerprint": "924bae6b166c8a27d6432781ce3806b7b13c58f099a4fd6952ea8b4e9e1a3658",
+      "final_nll": {"buttons":0.22608905643224717,"facts":0.29331106375902893},
+      "decisions": {"n":96,"valid":768,"both_conflicting":3,"both_matching":192,"first_conflict":38,"second_conflict":156,"all_four":0,"same_response":188},
+      "familiar": {"n":96,"valid":768,"both_conflicting":2,"both_matching":192,"first_conflict":70,"second_conflict":120,"all_four":0,"same_response":186},
+      "geometry": {"same_device":0.644939124584198,"same_action":0.971891462802887,"different_both":0.624312698841095},
+      "first_write": {"writes":384,"candidate":0.83837890625,"rate":0.96875},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[4,11,11],"item":[82,87,87],"composition":[0,1,1],"irrelevant":[35,75,75],"reorder":[41,0,0],"paraphrase":[35,11,11],"competition":[0,1,0],"query":[0,5,0],"transfer":[0,1,0],"direct_query":[1,3,3],"direct_edited":[3,5,5],"has":[0,0,0],"saw":[1,2,2]},
+      "singles": {"owner":[44,120],"item":[97,120],"base":[41,120],"binding":[39,120],"irrelevant":[40,120],"reorder":[41,120],"missing_owner":[0,120],"missing_item":[0,120],"new_owner_lookup":[0,0],"new_items":[38,120],"paraphrase":[36,120],"owner_edit":[46,120],"item_edit":[98,120],"competition":[50,103],"competition_edit":[52,102],"competition_saw":[56,108],"transfer":[1,2],"transfer_edit":[1,2],"has":[65,120],"saw":[54,120],"has_edit":[55,120],"saw_edit":[66,120]},
+      "trace": {
+        "worlds": 120,
+        "metrics": {
+          "competition": {"first_item":0.003346092067658901,"final_item":0.11346554011106491,"endpoint":0.1476287692785263,"rival":0.15044130384922028,"entropy":2.1603195667266846,"total":0.5739734768867493,"prefers_requested":0.5083333253860474,"gate":0.9949159026145935,"learned_margin":-0.031418364495038986,"learned_requested":0.3161730468273163,"learned_rival":0.347591370344162,"off_margin":-0.009869080036878586,"off_requested":0.11100310832262039,"off_rival":0.12087218463420868,"half_margin":-0.022998355329036713,"half_requested":0.23803339898586273,"half_rival":0.26103177666664124,"shuffle_margin":-0.04893018677830696,"shuffle_requested":0.14850135147571564,"shuffle_rival":0.1974315345287323,"learned_items":17,"learned_colors":103,"off_items":96,"off_colors":24,"half_items":46,"half_colors":74,"shuffle_items":39,"shuffle_colors":47},
+          "competition_edit": {"first_item":0.002798088127747178,"final_item":0.1132432296872139,"endpoint":0.15032146871089935,"rival":0.1475655436515808,"entropy":2.1610286235809326,"total":0.5740230679512024,"prefers_requested":0.49166667461395264,"gate":0.9949154257774353,"learned_margin":0.03115261346101761,"learned_requested":0.34726482629776,"learned_rival":0.316112220287323,"off_margin":0.0098321083933115,"off_requested":0.12085709720849991,"off_rival":0.11102498322725296,"half_margin":0.022846173495054245,"half_requested":0.2608311176300049,"half_rival":0.23798494040966034,"shuffle_margin":0.04889138415455818,"shuffle_requested":0.19797781109809875,"shuffle_rival":0.14908641576766968,"learned_items":18,"learned_colors":102,"off_items":96,"off_colors":24,"half_items":46,"half_colors":74,"shuffle_items":39,"shuffle_colors":47},
+          "competition_saw": {"first_item":0.002801451599225402,"final_item":0.10371812433004379,"endpoint":0.15997663140296936,"rival":0.15677528083324432,"entropy":2.0985465049743652,"total":0.5707255601882935,"prefers_requested":0.49166667461395264,"gate":0.9949073791503906,"learned_margin":0.03371255472302437,"learned_requested":0.365400105714798,"learned_rival":0.3316875100135803,"off_margin":0.01030756812542677,"off_requested":0.12215887010097504,"off_rival":0.1118512973189354,"half_margin":0.024569591507315636,"half_requested":0.2724933624267578,"half_rival":0.24792376160621643,"shuffle_margin":0.050611745566129684,"shuffle_requested":0.19949966669082642,"shuffle_rival":0.14888791739940643,"learned_items":12,"learned_colors":108,"off_items":94,"off_colors":26,"half_items":42,"half_colors":78,"shuffle_items":37,"shuffle_colors":47}
+        },
+        "pairs": {
+          "competition_edit": {"learned":0,"off":0,"half":0,"shuffle":0,"path_prefers_both":0},
+          "competition_saw": {"learned":0,"off":0,"half":0,"shuffle":0,"path_prefers_both":0}
+        }
+      },
+      "retention": {
+        "immediate": {"correct":240,"valid":240,"flips":120,"both":120},
+        "retention": {"correct":120,"valid":240,"flips":0,"both":0},
+        "split_delay": {"correct":120,"valid":240,"flips":0,"both":0},
+        "return_a": {"correct":78,"valid":240,"flips":42,"both":0},
+        "forced_a": {"correct":120,"valid":240,"flips":0,"both":0},
+        "routed_a": 156,
+        "saved_a": 240,
+        "both_relations": 0
+      }
+    },
+    "1701_v412": {
+      "weights": 1999359,
+      "fingerprint": "0eb063dac59f3c75ed9ae4a795d6ae0abb3fcf195c5cceb31b3149088e310cca",
+      "final_nll": {"buttons":0.16188897527288645,"facts":0.3250486743450165},
+      "decisions": {"n":96,"valid":768,"both_conflicting":1,"both_matching":192,"first_conflict":19,"second_conflict":171,"all_four":0,"same_response":188},
+      "familiar": {"n":96,"valid":768,"both_conflicting":149,"both_matching":192,"first_conflict":149,"second_conflict":192,"all_four":72,"same_response":43},
+      "geometry": {"same_device":0.10415142774581909,"same_action":0.7628987431526184,"different_both":0.19587594270706177},
+      "first_write": {"writes":384,"candidate":0.2900390625,"rate":0.73828125},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[17,59,59],"item":[59,74,74],"composition":[0,6,0],"irrelevant":[21,54,43],"reorder":[30,0,0],"paraphrase":[29,19,5],"competition":[0,43,0],"query":[0,5,0],"transfer":[0,35,0],"direct_query":[0,1,1],"direct_edited":[2,7,7],"has":[11,25,25],"saw":[11,23,23]},
+      "singles": {"owner":[39,120],"item":[80,120],"base":[30,106],"binding":[39,107],"irrelevant":[29,109],"reorder":[30,106],"missing_owner":[0,106],"missing_item":[0,108],"new_owner_lookup":[25,77],"new_items":[38,120],"paraphrase":[35,120],"owner_edit":[42,120],"item_edit":[76,120],"competition":[0,0],"competition_edit":[0,0],"competition_saw":[0,0],"transfer":[0,0],"transfer_edit":[0,0],"has":[64,120],"saw":[55,120],"has_edit":[53,120],"saw_edit":[64,120]},
+      "trace": {
+        "worlds": 120,
+        "metrics": {
+          "competition": {"first_item":0.0003606571990530938,"final_item":0.25977033376693726,"endpoint":0.0028256468940526247,"rival":0.002760282950475812,"entropy":2.139031410217285,"total":0.5977153778076172,"prefers_requested":0.5583333373069763,"gate":0.9946772456169128,"learned_margin":0.00013034035509917885,"learned_requested":0.0028279065154492855,"learned_rival":0.002697566756978631,"off_margin":-0.00011601627920754254,"off_requested":0.058148305863142014,"off_rival":0.05826432257890701,"half_margin":0.0003172730503138155,"half_requested":0.015052777715027332,"half_rival":0.014735505916178226,"shuffle_margin":-0.0007734584505669773,"shuffle_requested":0.048970356583595276,"shuffle_rival":0.04974381625652313,"learned_items":120,"learned_colors":0,"off_items":120,"off_colors":0,"half_items":120,"half_colors":0,"shuffle_items":94,"shuffle_colors":5},
+          "competition_edit": {"first_item":0.0003509705129545182,"final_item":0.2593937814235687,"endpoint":0.0027604366187006235,"rival":0.0028252601623535156,"entropy":2.1391022205352783,"total":0.5976325273513794,"prefers_requested":0.4416666626930237,"gate":0.9946767687797546,"learned_margin":-0.00012218709161970764,"learned_requested":0.002707414561882615,"learned_rival":0.002829601289704442,"off_margin":0.00012193595466669649,"off_requested":0.05823717266321182,"off_rival":0.058115240186452866,"half_margin":-0.0002992657828144729,"half_requested":0.01475247461348772,"half_rival":0.01505174022167921,"shuffle_margin":-0.0001209883630508557,"shuffle_requested":0.04994860664010048,"shuffle_rival":0.05006958916783333,"learned_items":120,"learned_colors":0,"off_items":120,"off_colors":0,"half_items":120,"half_colors":0,"shuffle_items":93,"shuffle_colors":5},
+          "competition_saw": {"first_item":0.0003472343960311264,"final_item":0.25624483823776245,"endpoint":0.0037580307107418776,"rival":0.0038025022950023413,"entropy":2.085249900817871,"total":0.5798801779747009,"prefers_requested":0.5,"gate":0.9946838021278381,"learned_margin":-0.00013427586236502975,"learned_requested":0.00389855052344501,"learned_rival":0.004032826516777277,"off_margin":-0.0003282558755017817,"off_requested":0.06137028709053993,"off_rival":0.0616985447704792,"half_margin":-0.0003537309530656785,"half_requested":0.018037552013993263,"half_rival":0.018391281366348267,"shuffle_margin":0.0016958147753030062,"shuffle_requested":0.05346401035785675,"shuffle_rival":0.05176819860935211,"learned_items":120,"learned_colors":0,"off_items":120,"off_colors":0,"half_items":120,"half_colors":0,"shuffle_items":92,"shuffle_colors":6}
+        },
+        "pairs": {
+          "competition_edit": {"learned":0,"off":0,"half":0,"shuffle":0,"path_prefers_both":0},
+          "competition_saw": {"learned":0,"off":0,"half":0,"shuffle":0,"path_prefers_both":7}
+        }
+      },
+      "retention": {
+        "immediate": {"correct":240,"valid":240,"flips":120,"both":120},
+        "retention": {"correct":240,"valid":240,"flips":120,"both":120},
+        "split_delay": {"correct":120,"valid":240,"flips":0,"both":0},
+        "return_a": {"correct":26,"valid":240,"flips":120,"both":13},
+        "forced_a": {"correct":240,"valid":240,"flips":120,"both":120},
+        "routed_a": 26,
+        "saved_a": 240,
+        "both_relations": 0
+      }
+    },
+    "1701_product": {
+      "weights": 1998334,
+      "fingerprint": "8c609e8f5a8d7dc909189e0aa743f3fb1e4562f329935bf52fd8ea2da22b43e8",
+      "final_nll": {"buttons":0.17511762149631976,"facts":0.24712540112435818},
+      "decisions": {"n":96,"valid":768,"both_conflicting":8,"both_matching":192,"first_conflict":30,"second_conflict":170,"all_four":0,"same_response":184},
+      "familiar": {"n":96,"valid":768,"both_conflicting":157,"both_matching":192,"first_conflict":157,"second_conflict":192,"all_four":73,"same_response":35},
+      "geometry": {"same_device":0.1569031924009323,"same_action":0.7130991816520691,"different_both":0.23335574567317963},
+      "first_write": {"writes":384,"candidate":0.6570637822151184,"rate":0.677734375},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[5,6,6],"item":[112,115,115],"composition":[0,0,0],"irrelevant":[32,83,83],"reorder":[35,0,0],"paraphrase":[9,74,74],"competition":[0,0,0],"query":[0,0,0],"transfer":[0,0,0],"direct_query":[0,2,2],"direct_edited":[2,2,2],"has":[0,0,0],"saw":[0,0,0]},
+      "singles": {"owner":[45,120],"item":[113,120],"base":[35,120],"binding":[44,120],"irrelevant":[33,120],"reorder":[35,120],"missing_owner":[0,120],"missing_item":[0,120],"new_owner_lookup":[3,7],"new_items":[34,120],"paraphrase":[35,120],"owner_edit":[45,120],"item_edit":[118,120],"competition":[66,120],"competition_edit":[54,120],"competition_saw":[54,120],"transfer":[0,0],"transfer_edit":[0,0],"has":[66,120],"saw":[52,120],"has_edit":[54,120],"saw_edit":[68,120]}
+    },
+    "1701_hybrid": {
+      "weights": 1998334,
+      "fingerprint": "e312f5f38e49f3d7364db8ebb59ea189a977856a4dc1fd4739d59423adfa877b",
+      "final_nll": {"buttons":0.11463736081961542,"facts":0.3041020327806473},
+      "decisions": {"n":96,"valid":768,"both_conflicting":4,"both_matching":192,"first_conflict":11,"second_conflict":185,"all_four":0,"same_response":188},
+      "familiar": {"n":96,"valid":768,"both_conflicting":152,"both_matching":192,"first_conflict":152,"second_conflict":192,"all_four":72,"same_response":40},
+      "geometry": {"same_device":0.23376770317554474,"same_action":0.8692564964294434,"different_both":0.2718394100666046},
+      "first_write": {"writes":384,"candidate":0.8538411259651184,"rate":0.9469401240348816},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[3,6,6],"item":[79,91,91],"composition":[0,1,1],"irrelevant":[24,59,59],"reorder":[35,0,0],"paraphrase":[7,92,92],"competition":[0,0,0],"query":[2,3,3],"transfer":[0,0,0],"direct_query":[0,1,1],"direct_edited":[1,1,1],"has":[2,4,4],"saw":[2,4,4]},
+      "singles": {"owner":[43,120],"item":[96,120],"base":[35,120],"binding":[47,120],"irrelevant":[29,120],"reorder":[35,120],"missing_owner":[0,120],"missing_item":[0,120],"new_owner_lookup":[0,0],"new_items":[41,120],"paraphrase":[42,120],"owner_edit":[45,120],"item_edit":[96,120],"competition":[58,120],"competition_edit":[62,120],"competition_saw":[63,120],"transfer":[47,104],"transfer_edit":[57,104],"has":[65,120],"saw":[54,120],"has_edit":[55,120],"saw_edit":[66,120]}
+    },
+    "1701_drive": {
+      "weights": 1998334,
+      "fingerprint": "3e822ad6504dc2c05584beb37438ac8a6953200ef68ee156bb5f5e6b0bef32bc",
+      "final_nll": {"buttons":0.22578465431928635,"facts":0.3145432613790035},
+      "decisions": {"n":96,"valid":768,"both_conflicting":0,"both_matching":192,"first_conflict":62,"second_conflict":128,"all_four":0,"same_response":190},
+      "familiar": {"n":96,"valid":768,"both_conflicting":3,"both_matching":192,"first_conflict":80,"second_conflict":112,"all_four":0,"same_response":186},
+      "geometry": {"same_device":0.6477315425872803,"same_action":0.9763956665992737,"different_both":0.6307793259620667},
+      "first_write": {"writes":384,"candidate":0.1904296875,"rate":0.7024739384651184},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[8,12,12],"item":[73,84,84],"composition":[0,0,0],"irrelevant":[13,34,31],"reorder":[15,0,0],"paraphrase":[11,83,24],"competition":[0,0,0],"query":[0,0,0],"transfer":[0,1,0],"direct_query":[1,2,2],"direct_edited":[1,1,1],"has":[1,4,4],"saw":[3,3,3]},
+      "singles": {"owner":[45,120],"item":[94,120],"base":[15,61],"binding":[23,61],"irrelevant":[23,63],"reorder":[15,61],"missing_owner":[0,61],"missing_item":[0,62],"new_owner_lookup":[42,120],"new_items":[30,101],"paraphrase":[39,120],"owner_edit":[46,120],"item_edit":[89,120],"competition":[0,0],"competition_edit":[0,0],"competition_saw":[0,0],"transfer":[0,0],"transfer_edit":[0,0],"has":[66,120],"saw":[54,120],"has_edit":[52,120],"saw_edit":[69,120]}
+    },
+    "1701_router": {
+      "weights": 1999359,
+      "fingerprint": "fa587a6681499ae707e32b7961b14ef5a66e54ef32697efbd1ddd97e1c7eb7f2",
+      "final_nll": {"buttons":0.2141779500246048,"facts":0.2752703362703323},
+      "decisions": {"n":96,"valid":768,"both_conflicting":0,"both_matching":192,"first_conflict":35,"second_conflict":155,"all_four":0,"same_response":190},
+      "familiar": {"n":96,"valid":768,"both_conflicting":1,"both_matching":192,"first_conflict":51,"second_conflict":138,"all_four":0,"same_response":187},
+      "geometry": {"same_device":0.5003892183303833,"same_action":0.9544288516044617,"different_both":0.4700891971588135},
+      "first_write": {"writes":384,"candidate":0.7578125,"rate":0.8580729365348816},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[7,31,31],"item":[74,86,86],"composition":[0,34,0],"irrelevant":[0,6,0],"reorder":[0,0,0],"paraphrase":[0,58,0],"competition":[0,12,0],"query":[0,1,0],"transfer":[0,7,0],"direct_query":[0,1,1],"direct_edited":[0,0,0],"has":[0,0,0],"saw":[0,1,1]},
+      "singles": {"owner":[39,120],"item":[94,120],"base":[0,0],"binding":[0,0],"irrelevant":[0,0],"reorder":[0,0],"missing_owner":[0,0],"missing_item":[0,0],"new_owner_lookup":[24,75],"new_items":[0,5],"paraphrase":[16,51],"owner_edit":[41,120],"item_edit":[94,120],"competition":[0,0],"competition_edit":[0,0],"competition_saw":[0,0],"transfer":[0,0],"transfer_edit":[0,0],"has":[59,120],"saw":[60,120],"has_edit":[61,120],"saw_edit":[59,120]}
+    },
+    "1701_capacity": {
+      "weights": 1999359,
+      "fingerprint": "8bfd0c244a35f6afa44cdecd733ebec2469a528fab0de327623fc8f05f29aba8",
+      "final_nll": {"buttons":0.20766899406909942,"facts":0.39947442889213564},
+      "decisions": {"n":96,"valid":768,"both_conflicting":0,"both_matching":192,"first_conflict":48,"second_conflict":144,"all_four":0,"same_response":192},
+      "familiar": {"n":96,"valid":768,"both_conflicting":11,"both_matching":192,"first_conflict":44,"second_conflict":146,"all_four":0,"same_response":168},
+      "geometry": {"same_device":0.6089197397232056,"same_action":0.9588584303855896,"different_both":0.59140545129776},
+      "first_write": {"writes":384,"candidate":0.8562825322151184,"rate":0.888671875},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[4,13,13],"item":[12,44,44],"composition":[1,4,4],"irrelevant":[25,52,52],"reorder":[37,0,0],"paraphrase":[24,46,46],"competition":[0,1,1],"query":[3,10,10],"transfer":[0,0,0],"direct_query":[1,6,6],"direct_edited":[4,6,6],"has":[1,2,2],"saw":[0,2,2]},
+      "singles": {"owner":[45,120],"item":[40,120],"base":[37,120],"binding":[43,120],"irrelevant":[42,120],"reorder":[37,120],"missing_owner":[0,120],"missing_item":[0,120],"new_owner_lookup":[0,0],"new_items":[38,120],"paraphrase":[39,120],"owner_edit":[37,120],"item_edit":[44,120],"competition":[65,120],"competition_edit":[54,120],"competition_saw":[51,120],"transfer":[64,120],"transfer_edit":[56,120],"has":[62,120],"saw":[54,120],"has_edit":[58,120],"saw_edit":[64,120]}
+    },
+    "1701_fixed": {
+      "weights": 1998077,
+      "fingerprint": "9f0fee456c6d15644baeed3c705305aedc37ef911f0736b370dbec8a215c236b",
+      "final_nll": {"buttons":0.22147374838590622,"facts":0.2637039145338349},
+      "decisions": {"n":96,"valid":768,"both_conflicting":2,"both_matching":192,"first_conflict":36,"second_conflict":155,"all_four":0,"same_response":187},
+      "familiar": {"n":96,"valid":768,"both_conflicting":17,"both_matching":192,"first_conflict":69,"second_conflict":118,"all_four":0,"same_response":153},
+      "geometry": {"same_device":0.479340523481369,"same_action":0.966538667678833,"different_both":0.4526701867580414},
+      "first_write": {"writes":384,"candidate":0.8605143427848816,"rate":0.9265950322151184},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[2,10,10],"item":[91,97,97],"composition":[0,0,0],"irrelevant":[30,70,70],"reorder":[37,0,0],"paraphrase":[1,111,111],"competition":[0,0,0],"query":[0,2,0],"transfer":[0,1,0],"direct_query":[1,2,2],"direct_edited":[1,1,1],"has":[3,9,9],"saw":[7,10,10]},
+      "singles": {"owner":[46,120],"item":[97,120],"base":[37,120],"binding":[44,120],"irrelevant":[36,120],"reorder":[37,120],"missing_owner":[0,120],"missing_item":[0,120],"new_owner_lookup":[0,0],"new_items":[35,120],"paraphrase":[37,120],"owner_edit":[42,120],"item_edit":[97,120],"competition":[50,100],"competition_edit":[50,100],"competition_saw":[48,98],"transfer":[47,92],"transfer_edit":[45,92],"has":[58,120],"saw":[62,120],"has_edit":[59,120],"saw_edit":[62,120]}
+    },
+    "1701_geometry": {
+      "weights": 1998334,
+      "fingerprint": "256e1894d791422b9dd97f499bcddd6cc7c9ffb75b8bf1a8d04ea3b180e36aa8",
+      "final_nll": {"buttons":0.2223273441195488,"facts":0.21940346289018633},
+      "decisions": {"n":96,"valid":768,"both_conflicting":2,"both_matching":192,"first_conflict":139,"second_conflict":55,"all_four":0,"same_response":190},
+      "familiar": {"n":96,"valid":768,"both_conflicting":3,"both_matching":192,"first_conflict":115,"second_conflict":72,"all_four":0,"same_response":181},
+      "geometry": {"same_device":0.5737600326538086,"same_action":0.924701452255249,"different_both":0.6337871551513672},
+      "first_write": {"writes":384,"candidate":0.6442057490348816,"rate":0.70068359375},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[0,4,4],"item":[109,111,111],"composition":[0,0,0],"irrelevant":[38,79,79],"reorder":[42,0,0],"paraphrase":[12,68,68],"competition":[0,1,1],"query":[1,8,2],"transfer":[0,1,0],"direct_query":[1,1,1],"direct_edited":[0,1,1],"has":[0,0,0],"saw":[0,0,0]},
+      "singles": {"owner":[42,120],"item":[109,120],"base":[42,120],"binding":[37,120],"irrelevant":[38,120],"reorder":[42,120],"missing_owner":[0,120],"missing_item":[0,120],"new_owner_lookup":[0,0],"new_items":[38,120],"paraphrase":[32,120],"owner_edit":[45,120],"item_edit":[114,120],"competition":[57,111],"competition_edit":[53,111],"competition_saw":[58,117],"transfer":[5,9],"transfer_edit":[4,10],"has":[61,120],"saw":[60,120],"has_edit":[59,120],"saw_edit":[60,120]}
+    },
+    "1701_action_geometry": {
+      "weights": 1998334,
+      "fingerprint": "62c8933230d17f1538ea1fa51daf50a1abfd85b38b5414e4905c5bdf8cfeb339",
+      "final_nll": {"buttons":0.09006799559283536,"facts":0.2220921396941412},
+      "decisions": {"n":96,"valid":768,"both_conflicting":1,"both_matching":192,"first_conflict":26,"second_conflict":167,"all_four":0,"same_response":191},
+      "familiar": {"n":96,"valid":768,"both_conflicting":161,"both_matching":192,"first_conflict":169,"second_conflict":184,"all_four":80,"same_response":31},
+      "geometry": {"same_device":0.055976107716560364,"same_action":0.9778570532798767,"different_both":0.04802769795060158},
+      "first_write": {"writes":384,"candidate":0.8782551884651184,"rate":0.99169921875},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[4,8,8],"item":[115,117,117],"composition":[0,0,0],"irrelevant":[36,75,75],"reorder":[39,0,0],"paraphrase":[35,13,13],"competition":[0,0,0],"query":[4,8,8],"transfer":[0,0,0],"direct_query":[1,3,3],"direct_edited":[2,3,3],"has":[0,0,0],"saw":[0,0,0]},
+      "singles": {"owner":[44,120],"item":[116,120],"base":[39,120],"binding":[42,120],"irrelevant":[37,120],"reorder":[39,120],"missing_owner":[0,120],"missing_item":[0,120],"new_owner_lookup":[0,0],"new_items":[34,120],"paraphrase":[40,120],"owner_edit":[45,120],"item_edit":[119,120],"competition":[57,120],"competition_edit":[63,120],"competition_saw":[63,120],"transfer":[64,120],"transfer_edit":[56,120],"has":[64,120],"saw":[55,120],"has_edit":[56,120],"saw_edit":[65,120]}
+    },
+    "1701_simple412": {
+      "weights": 1999359,
+      "fingerprint": "550476a986a43a4108229f57b1563e0c1a42026b8366d9b3ccbdc1c01208e605",
+      "final_nll": {"buttons":3.5359799476282205e-05,"facts":0.03949313203687779},
+      "decisions": {"n":96,"valid":768,"both_conflicting":5,"both_matching":192,"first_conflict":39,"second_conflict":157,"all_four":0,"same_response":186},
+      "familiar": {"n":96,"valid":768,"both_conflicting":10,"both_matching":192,"first_conflict":47,"second_conflict":144,"all_four":0,"same_response":171},
+      "geometry": {"same_device":0.6313055753707886,"same_action":0.7530108094215393,"different_both":0.41849151253700256},
+      "first_write": {"writes":384,"candidate":0.080078125,"rate":0.69677734375},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[120,120,120],"item":[119,119,119],"composition":[0,74,0],"irrelevant":[13,30,21],"reorder":[13,0,0],"paraphrase":[5,35,4],"competition":[0,17,0],"query":[0,6,0],"transfer":[0,19,0],"direct_query":[0,1,1],"direct_edited":[0,2,2],"has":[10,19,19],"saw":[9,22,22]},
+      "singles": {"owner":[120,120],"item":[119,120],"base":[13,40],"binding":[11,39],"irrelevant":[13,38],"reorder":[13,40],"missing_owner":[0,85],"missing_item":[0,33],"new_owner_lookup":[0,0],"new_items":[40,112],"paraphrase":[6,28],"owner_edit":[120,120],"item_edit":[120,120],"competition":[4,16],"competition_edit":[11,14],"competition_saw":[8,10],"transfer":[2,4],"transfer_edit":[3,5],"has":[68,120],"saw":[51,120],"has_edit":[53,120],"saw_edit":[65,120]},
+      "retention": {
+        "immediate": {"correct":240,"valid":240,"flips":120,"both":120},
+        "retention": {"correct":120,"valid":240,"flips":0,"both":0},
+        "split_delay": {"correct":112,"valid":240,"flips":80,"both":36},
+        "return_a": {"correct":76,"valid":240,"flips":44,"both":0},
+        "forced_a": {"correct":120,"valid":240,"flips":0,"both":0},
+        "routed_a": 134,
+        "saved_a": 240,
+        "both_relations": 0
+      }
+    },
+    "1702_simple": {
+      "weights": 1998334,
+      "fingerprint": "727c0d03fb19c2f369ffe80c2aede938c86728ccddd0966aa23f737a87b885bf",
+      "final_nll": {"buttons":0.049964271746284795,"facts":0.03538839964661747},
+      "decisions": {"n":96,"valid":768,"both_conflicting":0,"both_matching":192,"first_conflict":18,"second_conflict":174,"all_four":0,"same_response":192},
+      "familiar": {"n":96,"valid":768,"both_conflicting":2,"both_matching":192,"first_conflict":24,"second_conflict":169,"all_four":0,"same_response":189},
+      "geometry": {"same_device":0.38076192140579224,"same_action":0.8685490489006042,"different_both":0.46607446670532227},
+      "first_write": {"writes":384,"candidate":0.89892578125,"rate":0.8855794072151184},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[120,120,120],"item":[120,120,120],"composition":[0,112,0],"irrelevant":[5,7,5],"reorder":[5,0,0],"paraphrase":[0,16,0],"competition":[0,17,0],"query":[0,8,0],"transfer":[0,20,0],"direct_query":[2,2,2],"direct_edited":[2,2,2],"has":[10,17,17],"saw":[8,15,15]},
+      "singles": {"owner":[120,120],"item":[120,120],"base":[5,10],"binding":[3,10],"irrelevant":[6,12],"reorder":[5,10],"missing_owner":[0,65],"missing_item":[0,8],"new_owner_lookup":[97,104],"new_items":[26,66],"paraphrase":[3,6],"owner_edit":[120,120],"item_edit":[120,120],"competition":[3,4],"competition_edit":[1,4],"competition_saw":[2,5],"transfer":[0,0],"transfer_edit":[0,0],"has":[61,120],"saw":[61,120],"has_edit":[62,120],"saw_edit":[60,120]},
+      "retention": {
+        "immediate": {"correct":240,"valid":240,"flips":120,"both":120},
+        "retention": {"correct":120,"valid":240,"flips":0,"both":0},
+        "split_delay": {"correct":120,"valid":240,"flips":0,"both":0},
+        "return_a": {"correct":83,"valid":240,"flips":37,"both":0},
+        "forced_a": {"correct":120,"valid":240,"flips":0,"both":0},
+        "routed_a": 160,
+        "saved_a": 240,
+        "both_relations": 0
+      }
+    },
+    "1702_matched": {
+      "weights": 1998334,
+      "fingerprint": "ee9b7c4a6056d7910e6f2a5020bf24bdd9efea4c516ea5d8e212f236b4137938",
+      "final_nll": {"buttons":0.1668552206736058,"facts":0.20077413372229785},
+      "decisions": {"n":96,"valid":768,"both_conflicting":1,"both_matching":179,"first_conflict":87,"second_conflict":105,"all_four":0,"same_response":190},
+      "familiar": {"n":96,"valid":768,"both_conflicting":102,"both_matching":192,"first_conflict":142,"second_conflict":150,"all_four":48,"same_response":88},
+      "geometry": {"same_device":0.3910002112388611,"same_action":0.9530940055847168,"different_both":0.35737892985343933},
+      "first_write": {"writes":384,"candidate":0.7032877802848816,"rate":0.7405598759651184},
+      "immediate": {"correct":228,"both":108,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[0,4,4],"item":[120,120,120],"composition":[0,0,0],"irrelevant":[42,75,75],"reorder":[44,0,0],"paraphrase":[21,56,50],"competition":[0,2,0],"query":[0,96,0],"transfer":[0,1,0],"direct_query":[17,32,32],"direct_edited":[16,33,33],"has":[1,2,2],"saw":[1,1,1]},
+      "singles": {"owner":[45,120],"item":[120,120],"base":[44,120],"binding":[39,120],"irrelevant":[43,120],"reorder":[44,120],"missing_owner":[0,120],"missing_item":[0,120],"new_owner_lookup":[41,120],"new_items":[42,113],"paraphrase":[34,114],"owner_edit":[35,120],"item_edit":[120,120],"competition":[1,6],"competition_edit":[5,6],"competition_saw":[50,90],"transfer":[0,0],"transfer_edit":[0,0],"has":[62,120],"saw":[60,120],"has_edit":[58,120],"saw_edit":[61,120]},
+      "trace": {
+        "worlds": 120,
+        "metrics": {
+          "competition": {"first_item":0.4660138487815857,"final_item":0.3340289294719696,"endpoint":0.002052342053502798,"rival":0.0034677372314035892,"entropy":2.5451295375823975,"total":0.9703260660171509,"prefers_requested":0.4166666567325592,"gate":0.9997617602348328,"learned_margin":-0.025231027975678444,"learned_requested":0.04125598445534706,"learned_rival":0.06648701429367065,"off_margin":-0.015037598088383675,"off_requested":0.29013168811798096,"off_rival":0.3051692843437195,"half_margin":-0.03507759049534798,"half_requested":0.16353891789913177,"half_rival":0.19861650466918945,"shuffle_margin":0.036880288273096085,"shuffle_requested":0.28521543741226196,"shuffle_rival":0.24833516776561737,"learned_items":114,"learned_colors":6,"off_items":0,"off_colors":120,"half_items":77,"half_colors":43,"shuffle_items":8,"shuffle_colors":84},
+          "competition_edit": {"first_item":0.4674910306930542,"final_item":0.3353716731071472,"endpoint":0.003471295116469264,"rival":0.002052925294265151,"entropy":2.5451653003692627,"total":0.970335066318512,"prefers_requested":0.5833333134651184,"gate":0.9997617602348328,"learned_margin":0.02541060373187065,"learned_requested":0.06672818958759308,"learned_rival":0.04131758213043213,"off_margin":0.01504722610116005,"off_requested":0.30518653988838196,"off_rival":0.2901393175125122,"half_margin":0.03516484424471855,"half_requested":0.19880135357379913,"half_rival":0.1636364907026291,"shuffle_margin":-0.03602416440844536,"shuffle_requested":0.24800491333007812,"shuffle_rival":0.284029096364975,"learned_items":114,"learned_colors":6,"off_items":0,"off_colors":120,"half_items":77,"half_colors":43,"shuffle_items":8,"shuffle_colors":84},
+          "competition_saw": {"first_item":0.44916555285453796,"final_item":0.2932923436164856,"endpoint":0.014284247532486916,"rival":0.010257376357913017,"entropy":2.6341774463653564,"total":0.9136807918548584,"prefers_requested":0.5416666865348816,"gate":0.9996713995933533,"learned_margin":0.06996401399374008,"learned_requested":0.30495548248291016,"learned_rival":0.23499147593975067,"off_margin":0.02133207768201828,"off_requested":0.37435489892959595,"off_rival":0.35302284359931946,"half_margin":0.063218854367733,"half_requested":0.3978857696056366,"half_rival":0.334666907787323,"shuffle_margin":-0.024133730679750443,"shuffle_requested":0.3236830532550812,"shuffle_rival":0.3478167951107025,"learned_items":30,"learned_colors":90,"off_items":0,"off_colors":120,"half_items":5,"half_colors":115,"shuffle_items":1,"shuffle_colors":102}
+        },
+        "pairs": {
+          "competition_edit": {"learned":0,"off":0,"half":0,"shuffle":0,"path_prefers_both":0},
+          "competition_saw": {"learned":0,"off":11,"half":1,"shuffle":6,"path_prefers_both":5}
+        }
+      },
+      "retention": {
+        "immediate": {"correct":228,"valid":240,"flips":108,"both":108},
+        "retention": {"correct":225,"valid":240,"flips":105,"both":105},
+        "split_delay": {"correct":120,"valid":240,"flips":0,"both":0},
+        "return_a": {"correct":111,"valid":240,"flips":103,"both":47},
+        "forced_a": {"correct":225,"valid":240,"flips":105,"both":105},
+        "routed_a": 100,
+        "saved_a": 240,
+        "both_relations": 0
+      }
+    },
+    "1702_v412": {
+      "weights": 1999359,
+      "fingerprint": "13d9d36b673a9599efcfa5b120a86bd91244c93e16516b987b0e46844bdd4a0f",
+      "final_nll": {"buttons":0.1541087869182229,"facts":0.23398732914589346},
+      "decisions": {"n":96,"valid":768,"both_conflicting":9,"both_matching":192,"first_conflict":75,"second_conflict":119,"all_four":0,"same_response":176},
+      "familiar": {"n":96,"valid":768,"both_conflicting":157,"both_matching":191,"first_conflict":165,"second_conflict":184,"all_four":75,"same_response":35},
+      "geometry": {"same_device":0.6222684979438782,"same_action":0.859889030456543,"different_both":0.5238123536109924},
+      "first_write": {"writes":384,"candidate":0.3108724057674408,"rate":0.4947916567325592},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[2,10,10],"item":[117,118,118],"composition":[0,0,0],"irrelevant":[35,79,78],"reorder":[39,0,0],"paraphrase":[15,67,23],"competition":[0,45,0],"query":[0,3,0],"transfer":[0,48,0],"direct_query":[4,10,10],"direct_edited":[10,18,18],"has":[21,42,42],"saw":[18,36,36]},
+      "singles": {"owner":[48,120],"item":[119,120],"base":[39,120],"binding":[40,120],"irrelevant":[39,119],"reorder":[39,120],"missing_owner":[0,120],"missing_item":[0,120],"new_owner_lookup":[42,120],"new_items":[36,118],"paraphrase":[23,76],"owner_edit":[36,120],"item_edit":[118,120],"competition":[0,0],"competition_edit":[0,0],"competition_saw":[0,0],"transfer":[0,0],"transfer_edit":[0,0],"has":[60,120],"saw":[58,120],"has_edit":[60,120],"saw_edit":[62,120]},
+      "trace": {
+        "worlds": 120,
+        "metrics": {
+          "competition": {"first_item":0.4613790810108185,"final_item":0.3400006890296936,"endpoint":0.0008553194347769022,"rival":0.0008545015007257462,"entropy":2.52480411529541,"total":0.9817618727684021,"prefers_requested":0.49166667461395264,"gate":0.9994285702705383,"learned_margin":3.216947879991494e-05,"learned_requested":0.0010218536481261253,"learned_rival":0.0009896841365844011,"off_margin":0.002663441002368927,"off_requested":0.06959987431764603,"off_rival":0.0669364407658577,"half_margin":0.00032062697573564947,"half_requested":0.009656823240220547,"half_rival":0.00933619774878025,"shuffle_margin":0.0038833795115351677,"shuffle_requested":0.0677889958024025,"shuffle_rival":0.06390561908483505,"learned_items":120,"learned_colors":0,"off_items":120,"off_colors":0,"half_items":120,"half_colors":0,"shuffle_items":89,"shuffle_colors":8},
+          "competition_edit": {"first_item":0.4782187044620514,"final_item":0.3423665463924408,"endpoint":0.0008586160838603973,"rival":0.0008543271687813103,"entropy":2.5246927738189697,"total":0.9816950559616089,"prefers_requested":0.5083333253860474,"gate":0.999428391456604,"learned_margin":-5.7856086641550064e-05,"learned_requested":0.000982278143055737,"learned_rival":0.001040134229697287,"off_margin":-0.0026556910015642643,"off_requested":0.06696928292512894,"off_rival":0.06962497532367706,"half_margin":-0.00033222895581275225,"half_requested":0.009349714033305645,"half_rival":0.009681942872703075,"shuffle_margin":0.0013275580713525414,"shuffle_requested":0.07090631872415543,"shuffle_rival":0.06957875937223434,"learned_items":120,"learned_colors":0,"off_items":120,"off_colors":0,"half_items":120,"half_colors":0,"shuffle_items":92,"shuffle_colors":7},
+          "competition_saw": {"first_item":0.37600240111351013,"final_item":0.3165610432624817,"endpoint":0.006909304764121771,"rival":0.006534974556416273,"entropy":2.6087758541107178,"total":0.9556704759597778,"prefers_requested":0.5,"gate":0.9994512796401978,"learned_margin":6.40722646494396e-05,"learned_requested":0.009892592206597328,"learned_rival":0.009828520938754082,"off_margin":-0.00347292167134583,"off_requested":0.07517903298139572,"off_rival":0.07865194976329803,"half_margin":-0.00040572136640548706,"half_requested":0.0305178165435791,"half_rival":0.03092353604733944,"shuffle_margin":-0.0023770311381667852,"shuffle_requested":0.0803368091583252,"shuffle_rival":0.08271382749080658,"learned_items":120,"learned_colors":0,"off_items":120,"off_colors":0,"half_items":120,"half_colors":0,"shuffle_items":91,"shuffle_colors":11}
+        },
+        "pairs": {
+          "competition_edit": {"learned":0,"off":0,"half":0,"shuffle":0,"path_prefers_both":0},
+          "competition_saw": {"learned":0,"off":0,"half":0,"shuffle":0,"path_prefers_both":2}
+        }
+      },
+      "retention": {
+        "immediate": {"correct":240,"valid":240,"flips":120,"both":120},
+        "retention": {"correct":120,"valid":240,"flips":0,"both":0},
+        "split_delay": {"correct":120,"valid":240,"flips":0,"both":0},
+        "return_a": {"correct":113,"valid":240,"flips":7,"both":0},
+        "forced_a": {"correct":120,"valid":240,"flips":0,"both":0},
+        "routed_a": 150,
+        "saved_a": 240,
+        "both_relations": 0
+      }
+    },
+    "1702_simple412": {
+      "weights": 1999359,
+      "fingerprint": "3e8ea8b24c31557f3a5454c039a3f9fa9809bbc428a6535c8dbae853a6c8a16b",
+      "final_nll": {"buttons":7.646099053090438e-05,"facts":0.07129267638549208},
+      "decisions": {"n":96,"valid":768,"both_conflicting":7,"both_matching":192,"first_conflict":38,"second_conflict":155,"all_four":0,"same_response":179},
+      "familiar": {"n":96,"valid":768,"both_conflicting":5,"both_matching":192,"first_conflict":24,"second_conflict":165,"all_four":0,"same_response":179},
+      "geometry": {"same_device":0.4352807104587555,"same_action":0.6321292519569397,"different_both":0.25957587361335754},
+      "first_write": {"writes":384,"candidate":0.1194661483168602,"rate":0.8759765625},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[120,120,120],"item":[111,113,113],"composition":[0,79,0],"irrelevant":[14,28,21],"reorder":[15,0,0],"paraphrase":[5,23,5],"competition":[1,12,1],"query":[1,24,1],"transfer":[0,12,0],"direct_query":[7,12,12],"direct_edited":[9,10,10],"has":[9,13,13],"saw":[6,7,7]},
+      "singles": {"owner":[120,120],"item":[113,120],"base":[15,41],"binding":[15,39],"irrelevant":[14,42],"reorder":[15,41],"missing_owner":[0,83],"missing_item":[0,43],"new_owner_lookup":[113,116],"new_items":[24,93],"paraphrase":[5,28],"owner_edit":[120,120],"item_edit":[116,120],"competition":[6,17],"competition_edit":[14,19],"competition_saw":[24,38],"transfer":[1,6],"transfer_edit":[4,5],"has":[59,120],"saw":[63,120],"has_edit":[66,120],"saw_edit":[62,120]},
+      "retention": {
+        "immediate": {"correct":240,"valid":240,"flips":120,"both":120},
+        "retention": {"correct":120,"valid":240,"flips":0,"both":0},
+        "split_delay": {"correct":120,"valid":240,"flips":0,"both":0},
+        "return_a": {"correct":0,"valid":240,"flips":120,"both":0},
+        "forced_a": {"correct":120,"valid":240,"flips":0,"both":0},
+        "routed_a": 0,
+        "saved_a": 240,
+        "both_relations": 0
+      }
+    },
+    "1703_simple": {
+      "weights": 1998334,
+      "fingerprint": "70aa5835a3a394ddbe3207cdbc788eddb04a261ba46f61e6fb09cd36774b566c",
+      "final_nll": {"buttons":2.161419766707695e-05,"facts":0.20926431756059174},
+      "decisions": {"n":96,"valid":768,"both_conflicting":1,"both_matching":192,"first_conflict":9,"second_conflict":182,"all_four":0,"same_response":189},
+      "familiar": {"n":96,"valid":768,"both_conflicting":0,"both_matching":192,"first_conflict":0,"second_conflict":192,"all_four":0,"same_response":192},
+      "geometry": {"same_device":0.3575512170791626,"same_action":0.8544428944587708,"different_both":0.4529953896999359},
+      "first_write": {"writes":384,"candidate":0.6481119990348816,"rate":0.7268880009651184},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[78,91,91],"item":[106,116,116],"composition":[0,94,0],"irrelevant":[0,4,0],"reorder":[0,0,0],"paraphrase":[0,8,0],"competition":[0,5,0],"query":[0,0,0],"transfer":[0,2,0],"direct_query":[1,4,4],"direct_edited":[1,2,2],"has":[0,2,2],"saw":[2,4,4]},
+      "singles": {"owner":[94,120],"item":[110,120],"base":[0,0],"binding":[0,0],"irrelevant":[0,0],"reorder":[0,0],"missing_owner":[0,1],"missing_item":[0,0],"new_owner_lookup":[34,62],"new_items":[2,3],"paraphrase":[0,0],"owner_edit":[95,120],"item_edit":[107,120],"competition":[0,0],"competition_edit":[0,0],"competition_saw":[0,0],"transfer":[0,0],"transfer_edit":[0,0],"has":[60,120],"saw":[58,120],"has_edit":[58,120],"saw_edit":[62,120]},
+      "retention": {
+        "immediate": {"correct":240,"valid":240,"flips":120,"both":120},
+        "retention": {"correct":240,"valid":240,"flips":120,"both":120},
+        "split_delay": {"correct":116,"valid":240,"flips":32,"both":14},
+        "return_a": {"correct":122,"valid":240,"flips":114,"both":58},
+        "forced_a": {"correct":240,"valid":240,"flips":120,"both":120},
+        "routed_a": 126,
+        "saved_a": 240,
+        "both_relations": 0
+      }
+    },
+    "1703_matched": {
+      "weights": 1998334,
+      "fingerprint": "3a8606d33e17686edd0e27c5cff728c4fa85206f823f4d04e25a59aafa2ab3c1",
+      "final_nll": {"buttons":0.20022503048181534,"facts":0.2252292032027617},
+      "decisions": {"n":96,"valid":768,"both_conflicting":2,"both_matching":192,"first_conflict":55,"second_conflict":135,"all_four":0,"same_response":186},
+      "familiar": {"n":96,"valid":768,"both_conflicting":12,"both_matching":192,"first_conflict":78,"second_conflict":113,"all_four":0,"same_response":167},
+      "geometry": {"same_device":0.5728944540023804,"same_action":0.9846556186676025,"different_both":0.5601420998573303},
+      "first_write": {"writes":384,"candidate":0.720703125,"rate":0.7696940302848816},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[3,25,25],"item":[93,101,101],"composition":[0,28,0],"irrelevant":[0,11,0],"reorder":[0,0,0],"paraphrase":[0,6,0],"competition":[0,5,0],"query":[0,15,0],"transfer":[0,4,0],"direct_query":[11,17,17],"direct_edited":[11,20,20],"has":[7,10,10],"saw":[5,7,7]},
+      "singles": {"owner":[41,120],"item":[103,120],"base":[0,0],"binding":[0,0],"irrelevant":[0,0],"reorder":[0,0],"missing_owner":[0,0],"missing_item":[0,0],"new_owner_lookup":[33,120],"new_items":[0,0],"paraphrase":[0,0],"owner_edit":[39,120],"item_edit":[106,120],"competition":[0,0],"competition_edit":[0,0],"competition_saw":[0,0],"transfer":[0,0],"transfer_edit":[0,0],"has":[63,120],"saw":[62,120],"has_edit":[61,120],"saw_edit":[61,120]},
+      "trace": {
+        "worlds": 120,
+        "metrics": {
+          "competition": {"first_item":0.256393700838089,"final_item":0.16847272217273712,"endpoint":0.014804748818278313,"rival":0.014691978693008423,"entropy":2.264894723892212,"total":0.43402570486068726,"prefers_requested":0.5083333253860474,"gate":0.9987714886665344,"learned_margin":-0.0006675362819805741,"learned_requested":0.012358617968857288,"learned_rival":0.013026154600083828,"off_margin":-0.0026351783890277147,"off_requested":0.03369807451963425,"off_rival":0.03633325919508934,"half_margin":-0.0013830407988280058,"half_requested":0.020822681486606598,"half_rival":0.022205723449587822,"shuffle_margin":0.0009284004336223006,"shuffle_requested":0.029112180694937706,"shuffle_rival":0.02818378061056137,"learned_items":120,"learned_colors":0,"off_items":120,"off_colors":0,"half_items":120,"half_colors":0,"shuffle_items":97,"shuffle_colors":6},
+          "competition_edit": {"first_item":0.254850834608078,"final_item":0.16811782121658325,"endpoint":0.014631027355790138,"rival":0.014777898788452148,"entropy":2.26483416557312,"total":0.43391817808151245,"prefers_requested":0.49166667461395264,"gate":0.9987713694572449,"learned_margin":0.0006897203857079148,"learned_requested":0.013010015711188316,"learned_rival":0.01232029590755701,"off_margin":0.002623093081638217,"off_requested":0.036333296447992325,"off_rival":0.03371020033955574,"half_margin":0.001398564432747662,"half_requested":0.022199733182787895,"half_rival":0.020801173523068428,"shuffle_margin":-0.0008341482607647777,"shuffle_requested":0.028277162462472916,"shuffle_rival":0.029111308977007866,"learned_items":120,"learned_colors":0,"off_items":120,"off_colors":0,"half_items":120,"half_colors":0,"shuffle_items":100,"shuffle_colors":6},
+          "competition_saw": {"first_item":0.25882357358932495,"final_item":0.1705215722322464,"endpoint":0.014428331516683102,"rival":0.014549760147929192,"entropy":2.2615954875946045,"total":0.43730977177619934,"prefers_requested":0.4749999940395355,"gate":0.9988895654678345,"learned_margin":0.00019115788745693862,"learned_requested":0.005646789912134409,"learned_rival":0.005455632694065571,"off_margin":0.0011318802135065198,"off_requested":0.01936921663582325,"off_rival":0.018237333744764328,"half_margin":0.0005290006520226598,"half_requested":0.010983018204569817,"half_rival":0.010454016737639904,"shuffle_margin":0.00011325527884764597,"shuffle_requested":0.015505124814808369,"shuffle_rival":0.015391870401799679,"learned_items":120,"learned_colors":0,"off_items":120,"off_colors":0,"half_items":120,"half_colors":0,"shuffle_items":96,"shuffle_colors":0}
+        },
+        "pairs": {
+          "competition_edit": {"learned":0,"off":0,"half":0,"shuffle":0,"path_prefers_both":0},
+          "competition_saw": {"learned":0,"off":0,"half":0,"shuffle":0,"path_prefers_both":0}
+        }
+      },
+      "retention": {
+        "immediate": {"correct":240,"valid":240,"flips":120,"both":120},
+        "retention": {"correct":138,"valid":240,"flips":18,"both":18},
+        "split_delay": {"correct":127,"valid":240,"flips":101,"both":54},
+        "return_a": {"correct":0,"valid":240,"flips":120,"both":0},
+        "forced_a": {"correct":138,"valid":240,"flips":18,"both":18},
+        "routed_a": 0,
+        "saved_a": 240,
+        "both_relations": 0
+      }
+    },
+    "1703_v412": {
+      "weights": 1999359,
+      "fingerprint": "f3ef616d4c6595f684e3293a66ad88ed15750d731098fea87eeb1a7ca14f615d",
+      "final_nll": {"buttons":0.15395572804263793,"facts":0.23622888731770217},
+      "decisions": {"n":96,"valid":768,"both_conflicting":8,"both_matching":192,"first_conflict":72,"second_conflict":101,"all_four":0,"same_response":157},
+      "familiar": {"n":96,"valid":768,"both_conflicting":184,"both_matching":184,"first_conflict":184,"second_conflict":192,"all_four":80,"same_response":8},
+      "geometry": {"same_device":0.38633808493614197,"same_action":0.8759731650352478,"different_both":0.3638053834438324},
+      "first_write": {"writes":384,"candidate":0.0439453125,"rate":0.4392903745174408},
+      "immediate": {"correct":229,"both":109,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[9,40,40],"item":[96,104,104],"composition":[0,32,0],"irrelevant":[0,1,0],"reorder":[0,0,0],"paraphrase":[0,7,0],"competition":[0,16,0],"query":[0,4,0],"transfer":[0,13,0],"direct_query":[13,26,26],"direct_edited":[16,28,28],"has":[8,13,13],"saw":[6,11,11]},
+      "singles": {"owner":[44,120],"item":[102,120],"base":[0,0],"binding":[0,0],"irrelevant":[0,0],"reorder":[0,0],"missing_owner":[0,0],"missing_item":[0,0],"new_owner_lookup":[41,120],"new_items":[0,0],"paraphrase":[0,0],"owner_edit":[35,120],"item_edit":[107,120],"competition":[0,0],"competition_edit":[0,0],"competition_saw":[0,0],"transfer":[0,0],"transfer_edit":[0,0],"has":[62,120],"saw":[58,120],"has_edit":[61,120],"saw_edit":[63,120]},
+      "trace": {
+        "worlds": 120,
+        "metrics": {
+          "competition": {"first_item":0.20510248839855194,"final_item":0.2826389670372009,"endpoint":0.0022170364391058683,"rival":0.0022740927524864674,"entropy":2.3818678855895996,"total":0.8035533428192139,"prefers_requested":0.46666666865348816,"gate":0.9974013566970825,"learned_margin":-0.0007441554917022586,"learned_requested":0.004815561696887016,"learned_rival":0.005559717305004597,"off_margin":-0.01237583626061678,"off_requested":0.09563461691141129,"off_rival":0.10801044851541519,"half_margin":-0.004118735436350107,"half_requested":0.028425438329577446,"half_rival":0.032544177025556564,"shuffle_margin":0.019663799554109573,"shuffle_requested":0.06934964656829834,"shuffle_rival":0.04968583956360817,"learned_items":120,"learned_colors":0,"off_items":105,"off_colors":15,"half_items":120,"half_colors":0,"shuffle_items":96,"shuffle_colors":10},
+          "competition_edit": {"first_item":0.20448143780231476,"final_item":0.282455176115036,"endpoint":0.00227530999109149,"rival":0.0022204306442290545,"entropy":2.38274884223938,"total":0.8032793402671814,"prefers_requested":0.5249999761581421,"gate":0.9974012970924377,"learned_margin":0.0007523941458202899,"learned_requested":0.00558110885322094,"learned_rival":0.004828715231269598,"off_margin":0.012322129681706429,"off_requested":0.10797775536775589,"off_rival":0.09565561264753342,"half_margin":0.004125861916691065,"half_requested":0.03258835896849632,"half_rival":0.028462497517466545,"shuffle_margin":-0.02018054947257042,"shuffle_requested":0.050150271505117416,"shuffle_rival":0.07033082097768784,"learned_items":120,"learned_colors":0,"off_items":105,"off_colors":15,"half_items":120,"half_colors":0,"shuffle_items":93,"shuffle_colors":11},
+          "competition_saw": {"first_item":0.19896166026592255,"final_item":0.28539180755615234,"endpoint":0.0020500433165580034,"rival":0.0020053163170814514,"entropy":2.371987819671631,"total":0.8079359531402588,"prefers_requested":0.5166666507720947,"gate":0.9974716901779175,"learned_margin":0.0004984493716619909,"learned_requested":0.003483774373307824,"learned_rival":0.0029853249434381723,"off_margin":0.0106583246961236,"off_requested":0.08210750669240952,"off_rival":0.07144918292760849,"half_margin":0.003114554798230529,"half_requested":0.02240460366010666,"half_rival":0.019290046766400337,"shuffle_margin":-0.013533079996705055,"shuffle_requested":0.03762339428067207,"shuffle_rival":0.05115647614002228,"learned_items":120,"learned_colors":0,"off_items":116,"off_colors":4,"half_items":120,"half_colors":0,"shuffle_items":94,"shuffle_colors":9}
+        },
+        "pairs": {
+          "competition_edit": {"learned":0,"off":0,"half":0,"shuffle":0,"path_prefers_both":2},
+          "competition_saw": {"learned":0,"off":0,"half":0,"shuffle":0,"path_prefers_both":2}
+        }
+      },
+      "retention": {
+        "immediate": {"correct":229,"valid":240,"flips":109,"both":109},
+        "retention": {"correct":150,"valid":240,"flips":30,"both":30},
+        "split_delay": {"correct":128,"valid":240,"flips":118,"both":63},
+        "return_a": {"correct":95,"valid":240,"flips":25,"both":0},
+        "forced_a": {"correct":150,"valid":240,"flips":30,"both":30},
+        "routed_a": 0,
+        "saved_a": 240,
+        "both_relations": 0
+      }
+    },
+    "1703_simple412": {
+      "weights": 1999359,
+      "fingerprint": "d1856a0ac18c3f08e6f2d783ced51c900475844f9c0b9506898a32133810a858",
+      "final_nll": {"buttons":2.7094513297925006e-05,"facts":0.10524770227319095},
+      "decisions": {"n":96,"valid":768,"both_conflicting":5,"both_matching":192,"first_conflict":42,"second_conflict":147,"all_four":0,"same_response":179},
+      "familiar": {"n":96,"valid":768,"both_conflicting":5,"both_matching":192,"first_conflict":16,"second_conflict":175,"all_four":0,"same_response":181},
+      "geometry": {"same_device":0.4667089581489563,"same_action":0.8112716674804688,"different_both":0.36228886246681213},
+      "first_write": {"writes":384,"candidate":0.1845703125,"rate":0.5372721552848816},
+      "immediate": {"correct":240,"both":120,"valid":240},
+      "all_four": 0,
+      "pairs": {"owner":[116,118,117],"item":[113,115,115],"composition":[0,119,0],"irrelevant":[0,1,0],"reorder":[0,0,0],"paraphrase":[0,7,0],"competition":[0,41,0],"query":[0,2,0],"transfer":[0,31,0],"direct_query":[0,0,0],"direct_edited":[1,1,1],"has":[30,30,30],"saw":[0,29,29]},
+      "singles": {"owner":[117,119],"item":[115,120],"base":[0,1],"binding":[0,1],"irrelevant":[0,0],"reorder":[0,1],"missing_owner":[0,40],"missing_item":[0,1],"new_owner_lookup":[29,32],"new_items":[11,27],"paraphrase":[4,8],"owner_edit":[119,120],"item_edit":[118,120],"competition":[0,1],"competition_edit":[1,1],"competition_saw":[1,1],"transfer":[1,3],"transfer_edit":[1,2],"has":[80,120],"saw":[40,120],"has_edit":[70,120],"saw_edit":[51,120]},
+      "retention": {
+        "immediate": {"correct":240,"valid":240,"flips":120,"both":120},
+        "retention": {"correct":156,"valid":240,"flips":36,"both":36},
+        "split_delay": {"correct":120,"valid":240,"flips":0,"both":0},
+        "return_a": {"correct":70,"valid":240,"flips":50,"both":0},
+        "forced_a": {"correct":156,"valid":240,"flips":36,"both":36},
+        "routed_a": 0,
+        "saved_a": 240,
+        "both_relations": 0
+      }
+    }
+  }
+}
