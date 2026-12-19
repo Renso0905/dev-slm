@@ -121,7 +121,7 @@ class Session:
         self.live = {r.source: r.revision for r in kept}
 
     @torch.no_grad()
-    def answer(self, scope, manager, prompt, *, options=(), cue="", max_ids=16):
+    def answer(self, scope, manager, prompt, *, options=(), cue="", max_ids=16, causal=False):
         self._check(scope)
         if not cue and self.model.design and (match := re.match(r"([\w-]+) panel\.", prompt)):
             cue = match[1]
@@ -153,6 +153,7 @@ class Session:
             eligible = tuple(sorted(eligible, key=lambda h: (h.record.uid, h.record.version) not in refs))
         read = replace(read, hits=eligible)
         reader = LibraryReader(view, self.tok, loops=self.loops)
+        reader.use_prefix_lm = not causal
         free, trace = reader.respond(prompt, manager, read, max_ids=max_ids)
         scores = reader.rank(prompt, manager, read, options) if options else []
         if generation != self.generation or manager.revision != read.revision:
