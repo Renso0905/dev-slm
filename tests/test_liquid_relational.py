@@ -96,7 +96,7 @@ def test_subject_address_precedes_payload(tok):
 def test_matrix_batch_and_session_agree_on_renewal(tok):
     m = scratch(design=V3())
     example = trial(2, 4, "development")
-    s = Session(m, tok, example.scope)
+    s = Session(m, tok, example.scope, fork_b=False)
     for i, r in enumerate(example.history):
         s.observe(Record(s.scope, str(i), "log", 1, r))
     from dev_slm_liquid.scan import cue_key
@@ -271,7 +271,8 @@ def test_dense_routing_precedes_budget_without_expanding_access(tok):
         assert hidden.uid not in routed_read(manager, scope, prompt, adjust).visible
         joint = scratch(design=V3())
         joint.cell.O_mem.weight.normal_(std=1)
-        s = Session(joint, tok, Scope("lab", session="demo"), fork_b=True)
+        s = Session(joint, tok, Scope("lab", session="demo"))
+        assert s.fork_b
         s.observe(Record(s.scope, "r", "log", 1, Reading("Striped", "lamp", "red", True)))
         reply = s.answer(s.scope, manager, prompt, max_ids=2, options=("red", "blue"))
         assert 0 < reply["searches"] <= 4 and len(reply["scores"]) == 2

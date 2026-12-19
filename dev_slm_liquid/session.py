@@ -34,8 +34,9 @@ class Session:
         self.policy = policy
         if fork_b is not None and type(fork_b) is not bool:
             raise ValueError("Expected a boolean Fork B option")
-        self.fork_b = not isinstance(model.design, V3) if fork_b is None else fork_b
-        if self.fork_b and isinstance(model.design, V3) and model.design.variant != "D":
+        supports_library = not isinstance(model.design, V3) or model.design.variant == "D"
+        self.fork_b = supports_library if fork_b is None else fork_b
+        if self.fork_b and not supports_library:
             raise ValueError("Joint v3 sessions require variant D")
         self.bank = Bank(scope, calibration=calibration or model.calibration)
         self.journal = ()
@@ -157,7 +158,7 @@ class Session:
             read = Read(scope, manager.revision, (), (), "disabled")
         elif isinstance(view.design, V3) and selected is not None:
             adjust = rank_adjustment(view, self.tok, prompt)
-            read = routed_read(manager,scope,prompt,adjust)
+            read = routed_read(manager, scope, prompt, adjust)
         else:
             read = manager.read(scope, prompt, calls=4, budget=96)
         eligible = tuple(h for h in read.hits if h.record.uid not in self.invalid)
