@@ -59,7 +59,11 @@ class V412(V41):
 
     def __post_init__(self):
         super().__post_init__()
-        if self.compound not in ("sum", "product", "hybrid") or self.routing not in ("none", "query", "record"):
+        if self.compound not in ("sum", "normalized", "product", "hybrid") or self.routing not in (
+            "none",
+            "query",
+            "record",
+        ):
             raise ValueError("Unknown binding or routing control")
         if self.addressing != "combined" or not self.path_copy:
             raise ValueError("4.1.2 requires structured combined keys and path copying")

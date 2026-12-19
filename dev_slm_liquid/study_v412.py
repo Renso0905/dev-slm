@@ -42,6 +42,15 @@ ARMS = {
     "simple412": V412(),
 }
 SIMPLE = ("simple", "simple412")
+PROBES = {
+    "mixed4": V412(),
+    "wide": V412(),
+    "mixed16": V412(),
+    "mul16": V412(compound="product"),
+    "add16": V412(compound="normalized"),
+}
+SHORT = ("kite", "lamp", "drum", "fan", "cart", "cup", "desk", "spoon", "coin", "brush", "crown", "phone")
+LONG = ("wagon", "piano", "bowl", "tripod")
 MAIN = ("simple", "matched", "v412", "simple412")
 SEEDS = (1701, 1702, 1703)
 BUTTONS = ("red", "blue")
@@ -84,6 +93,30 @@ def facts(index, simple):
         records = tuple(f"{p} {w}." for p, w in links)
         rows.append(Example(Scope(f"v412/facts/{index}/{j}", "train"), records, prompt, answer))
     return rows
+
+
+def probe_rows(arm, index, kind):
+    """Same slot lengths, queries and labels. Randomize identities without replacement."""
+    if arm not in PROBES or kind not in ("buttons", "facts") or not 0 <= index < 200:
+        raise ValueError("Invalid probe stream")
+    if kind == "buttons":
+        rows = buttons(index, False)
+        if arm == "mixed4":
+            return rows
+        rng = Random(seed("device-pool", index))
+        small = iter(rng.sample(SHORT, 2))
+        names = {r.device: rng.choice(LONG) if r.device == "wagon" else next(small) for r in rows[:2]}
+        history = {}
+        for e in rows:
+            history[e.history] = tuple(replace(r, device=names[r.device]) for r in e.history)
+        return [replace(e, history=history[e.history], device=names[e.device]) for e in rows]
+    rows = facts(index, False)
+    if arm == "wide":
+        return rows
+    # One, two, two, then three competing rows per quartet. Rotate the slots.
+    count = (1, 2, 2, 3)[index // 50]
+    plain = facts(index, True)
+    return [r if (j + index // 2 + j // 4 * 2) % 4 < count else plain[j] for j, r in enumerate(rows)]
 
 
 def button_step(model, tok, rows, goal, penalty):
@@ -140,7 +173,7 @@ def button_step(model, tok, rows, goal, penalty):
 
 
 def fresh(arm, s):
-    model = scratch("BACA", seed=s, gain=0.125, design=ARMS[arm])
+    model = scratch("BACA", seed=s, gain=0.125, design=PROBES[arm] if arm in PROBES else ARMS[arm])
     weights = sum(p.numel() for p in model.parameters())
     ids = [id(p) for group in model.parameter_groups_for_optim() for p in group]
     if (
@@ -175,6 +208,8 @@ def restore(path, device="cpu"):
 
 
 def train(tok, out, arm, s, steps, device):
+    if arm in PROBES and steps != 400:
+        raise ValueError("The matched probe requires 400 updates")
     path = out / str(s) / (arm + ".pt")
     if path.exists() or steps < 4 or steps % 4:
         raise ValueError("Fresh path and complete four-update cycles required")
@@ -199,13 +234,13 @@ def train(tok, out, arm, s, steps, device):
         opt.set_lr_multiplier(schedule.lr_multiplier(step))
         if step % 2:
             kind = "facts"
-            rows = facts(index, simple)
+            rows = probe_rows(arm, index, kind) if arm in PROBES else facts(index, simple)
             validate_facts(rows)
             loss, tokens, observed = fact_loss(model, tok, rows)
             nll = loss.detach()
         else:
             kind = "buttons"
-            rows = buttons(index, simple)
+            rows = probe_rows(arm, index, kind) if arm in PROBES else buttons(index, simple)
             loss, nll, tokens, observed = button_step(
                 model, tok, rows, bool(index % 2), arm in ("geometry", "action_geometry")
             )
@@ -249,7 +284,7 @@ if __name__ == "__main__":
     p.add_argument("tokenizer", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--seeds", nargs="+", type=int, default=SEEDS)
-    p.add_argument("--arms", choices=ARMS, nargs="+", default=MAIN)
+    p.add_argument("--arms", choices=ARMS | PROBES, nargs="+", default=MAIN)
     p.add_argument("--steps", type=int, default=400)
     p.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     args = p.parse_args()
