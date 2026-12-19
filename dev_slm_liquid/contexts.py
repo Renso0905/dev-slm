@@ -37,6 +37,7 @@ class Event:
     categories: tuple[str, ...] = ()
     # Offsets in the visible, control-filtered event. Preserve legacy stream digests.
     subject: tuple[int, int] | None = field(default=None, repr=False)
+    action_span: tuple[int, int] | None = field(default=None, repr=False)
 
     def __post_init__(self):
         if self.categories:

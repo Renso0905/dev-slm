@@ -37,14 +37,16 @@ def read(model, tok, plan, mem, *, trace=False):
 
     with patch.object(binding, "step", capture if trace else original):
         h, _, _ = model.forward_hidden(
-            x, rows=rows, attention_allow_mask=allow, encoded_mem=mem, num_loops=LOOPS, use_cache=True
+            x, rows=rows, attention_allow_mask=allow, encoded_mem=mem, num_loops=LOOPS, use_cache=True,
+            pointer_features=True,
         )
     actions = choose(model, h, mem, tok.token_to_id("\n"), 2)
     last = h[:, -1:]
     route, token, _ = model.pointer.scores(last, mem.sources)
     weights = route[:, 0].exp()
     copy = token[:, 0].exp()
-    mass = weights[:, :1] * model.embedder.project_logits(last)[:, 0].float().softmax(-1)
+    logits = model.embedder.project_logits(model.pointer.generation_features(last))
+    mass = weights[:, :1] * logits[:, 0].float().softmax(-1)
     mass.scatter_add_(1, mem.sources.ids, weights[:, 1:2] * copy)
     return actions, mass, weights, copy, passes
 

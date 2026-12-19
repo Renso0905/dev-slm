@@ -76,7 +76,7 @@ def generate(model, tok, examples, *, fork_a=True, fork_b=True, copy_path=None):
             memory = model.encode_episodic_memory(batch, query_ctx=visible.mean(1))
             if copy_path is not None:
                 memory = copy_path.bind(memory, x[:, :prefix])
-        kwargs = dict(encoded_mem=memory, num_loops=LOOPS)
+        kwargs = dict(encoded_mem=memory, num_loops=LOOPS, pointer_features=True)
         h, cache, _ = model.forward_hidden(
             x, rows=rows if model.cell and fork_a else (), attention_allow_mask=allow, use_cache=True, **kwargs
         )

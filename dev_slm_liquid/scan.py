@@ -91,7 +91,7 @@ def pool(cell, features, key):
 
 
 def evidence(cell, event, features, cue, key):
-    address = cell.address(features, event.subject) if cell.matrix else None
+    address = cell.address(features, event.subject, event.action_span) if cell.matrix else None
     return Evidence(event, pool(cell, features, key), cue, key, address)
 
 
