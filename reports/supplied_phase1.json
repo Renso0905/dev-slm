@@ -1,0 +1,527 @@
+{
+  "protocol": "supplied-1",
+  "worlds": 120,
+  "training": {
+    "U": {
+      "steps": 1200,
+      "size": 24,
+      "stream": "04ca20764e23e08a86c9abb3baab1d16a3cbf309f94aadd559dbe39f00ce6c25",
+      "input_positions": 283200,
+      "evidence_tokens": 950400,
+      "ntp_targets": 57600,
+      "curve": [
+        {
+          "step": 1,
+          "mean_nll": 6.971376419067383,
+          "batches": 1
+        },
+        {
+          "step": 100,
+          "mean_nll": 3.2528695723023078,
+          "batches": 99
+        },
+        {
+          "step": 200,
+          "mean_nll": 0.3569743988948176,
+          "batches": 100
+        },
+        {
+          "step": 300,
+          "mean_nll": 0.8717661701331235,
+          "batches": 100
+        },
+        {
+          "step": 400,
+          "mean_nll": 0.4881480820231809,
+          "batches": 100
+        },
+        {
+          "step": 500,
+          "mean_nll": 0.4251249017316877,
+          "batches": 100
+        },
+        {
+          "step": 600,
+          "mean_nll": 0.21601285563534475,
+          "batches": 100
+        },
+        {
+          "step": 700,
+          "mean_nll": 0.09918480500869918,
+          "batches": 100
+        },
+        {
+          "step": 800,
+          "mean_nll": 0.09635019101897342,
+          "batches": 100
+        },
+        {
+          "step": 900,
+          "mean_nll": 0.10926932443206169,
+          "batches": 100
+        },
+        {
+          "step": 1000,
+          "mean_nll": 0.11473498428065795,
+          "batches": 100
+        },
+        {
+          "step": 1100,
+          "mean_nll": 0.08011950607269683,
+          "batches": 100
+        },
+        {
+          "step": 1200,
+          "mean_nll": 0.08112647837766417,
+          "batches": 100
+        }
+      ],
+      "parameters": 1968936,
+      "fingerprint": "f6ffa76e911c8b49a31008ca678d928f3a13d9ee9243a6d7548a604d250b7e12",
+      "arm": "U",
+      "seed": 1701,
+      "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c",
+      "loops": 4
+    },
+    "D": {
+      "steps": 1200,
+      "size": 24,
+      "stream": "04ca20764e23e08a86c9abb3baab1d16a3cbf309f94aadd559dbe39f00ce6c25",
+      "input_positions": 283200,
+      "evidence_tokens": 950400,
+      "ntp_targets": 57600,
+      "curve": [
+        {
+          "step": 1,
+          "mean_nll": 6.971376419067383,
+          "batches": 1
+        },
+        {
+          "step": 100,
+          "mean_nll": 3.2521451826047416,
+          "batches": 99
+        },
+        {
+          "step": 200,
+          "mean_nll": 0.358822151258355,
+          "batches": 100
+        },
+        {
+          "step": 300,
+          "mean_nll": 0.8946072405530504,
+          "batches": 100
+        },
+        {
+          "step": 400,
+          "mean_nll": 0.49452752339973816,
+          "batches": 100
+        },
+        {
+          "step": 500,
+          "mean_nll": 0.46668986498269077,
+          "batches": 100
+        },
+        {
+          "step": 600,
+          "mean_nll": 0.4755576356677921,
+          "batches": 100
+        },
+        {
+          "step": 700,
+          "mean_nll": 0.4575463101280184,
+          "batches": 100
+        },
+        {
+          "step": 800,
+          "mean_nll": 0.4730077599437209,
+          "batches": 100
+        },
+        {
+          "step": 900,
+          "mean_nll": 0.4655467905692058,
+          "batches": 100
+        },
+        {
+          "step": 1000,
+          "mean_nll": 0.4508934041201428,
+          "batches": 100
+        },
+        {
+          "step": 1100,
+          "mean_nll": 0.47188867328962714,
+          "batches": 100
+        },
+        {
+          "step": 1200,
+          "mean_nll": 0.4576888410220636,
+          "batches": 100
+        }
+      ],
+      "parameters": 1993864,
+      "fingerprint": "9de9e5361c57dbbd5c2eb2dcf61cdee87dd5d174147e4105256045438f512c9d",
+      "arm": "D",
+      "seed": 1701,
+      "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c",
+      "loops": 4
+    }
+  },
+  "results": {
+    "U": {
+      "owner": {
+        "correct": 120,
+        "valid": 120,
+        "abstain": 0
+      },
+      "item": {
+        "correct": 120,
+        "valid": 120,
+        "abstain": 0
+      },
+      "base": {
+        "correct": 120,
+        "valid": 120,
+        "abstain": 0
+      },
+      "binding": {
+        "correct": 120,
+        "valid": 120,
+        "abstain": 0
+      },
+      "property": {
+        "correct": 120,
+        "valid": 120,
+        "abstain": 0
+      },
+      "irrelevant": {
+        "correct": 120,
+        "valid": 120,
+        "abstain": 0
+      },
+      "question": {
+        "correct": 120,
+        "valid": 120,
+        "abstain": 0
+      },
+      "reorder": {
+        "correct": 120,
+        "valid": 120,
+        "abstain": 0
+      },
+      "missing_owner": {
+        "correct": 120,
+        "valid": 120,
+        "abstain": 120
+      },
+      "missing_item": {
+        "correct": 0,
+        "valid": 83,
+        "abstain": 0
+      },
+      "other_owner": {
+        "correct": 120,
+        "valid": 120,
+        "abstain": 0
+      },
+      "other_item": {
+        "correct": 120,
+        "valid": 120,
+        "abstain": 0
+      },
+      "paraphrase": {
+        "correct": 102,
+        "valid": 120,
+        "abstain": 14
+      },
+      "new_items": {
+        "correct": 0,
+        "valid": 120,
+        "abstain": 120
+      },
+      "no_evidence": {
+        "correct": 0,
+        "valid": 120,
+        "abstain": 120
+      },
+      "new_owner_lookup": {
+        "correct": 0,
+        "valid": 0,
+        "abstain": 0
+      },
+      "new_color_lookup": {
+        "correct": 0,
+        "valid": 120,
+        "abstain": 120
+      },
+      "paired": {
+        "binding": {
+          "both_correct": 120,
+          "changed": 120
+        },
+        "property": {
+          "both_correct": 120,
+          "changed": 120
+        },
+        "irrelevant": {
+          "both_correct": 120,
+          "changed": 0
+        },
+        "question": {
+          "both_correct": 120,
+          "changed": 120
+        },
+        "reorder": {
+          "both_correct": 120,
+          "changed": 0
+        },
+        "missing_owner": {
+          "both_correct": 120,
+          "changed": 120
+        },
+        "missing_item": {
+          "both_correct": 0,
+          "changed": 92
+        },
+        "other_owner": {
+          "both_correct": 120,
+          "changed": 0
+        },
+        "other_item": {
+          "both_correct": 120,
+          "changed": 0
+        },
+        "paraphrase": {
+          "both_correct": 102,
+          "changed": 18
+        },
+        "new_items": {
+          "both_correct": 0,
+          "changed": 120
+        },
+        "no_evidence": {
+          "both_correct": 0,
+          "changed": 120
+        }
+      },
+      "two_pass": {
+        "base": {
+          "valid_bridge": 120,
+          "correct_bridge": 120,
+          "correct": 120
+        },
+        "binding": {
+          "valid_bridge": 120,
+          "correct_bridge": 120,
+          "correct": 120
+        },
+        "property": {
+          "valid_bridge": 120,
+          "correct_bridge": 120,
+          "correct": 120
+        }
+      },
+      "all_supported": 120,
+      "complete": 0
+    },
+    "D": {
+      "owner": {
+        "correct": 120,
+        "valid": 120,
+        "abstain": 0
+      },
+      "item": {
+        "correct": 120,
+        "valid": 120,
+        "abstain": 0
+      },
+      "base": {
+        "correct": 48,
+        "valid": 120,
+        "abstain": 0
+      },
+      "binding": {
+        "correct": 36,
+        "valid": 120,
+        "abstain": 0
+      },
+      "property": {
+        "correct": 42,
+        "valid": 120,
+        "abstain": 0
+      },
+      "irrelevant": {
+        "correct": 43,
+        "valid": 120,
+        "abstain": 0
+      },
+      "question": {
+        "correct": 36,
+        "valid": 120,
+        "abstain": 0
+      },
+      "reorder": {
+        "correct": 48,
+        "valid": 120,
+        "abstain": 0
+      },
+      "missing_owner": {
+        "correct": 0,
+        "valid": 120,
+        "abstain": 0
+      },
+      "missing_item": {
+        "correct": 0,
+        "valid": 120,
+        "abstain": 0
+      },
+      "other_owner": {
+        "correct": 47,
+        "valid": 120,
+        "abstain": 0
+      },
+      "other_item": {
+        "correct": 41,
+        "valid": 120,
+        "abstain": 0
+      },
+      "paraphrase": {
+        "correct": 47,
+        "valid": 120,
+        "abstain": 0
+      },
+      "new_items": {
+        "correct": 41,
+        "valid": 120,
+        "abstain": 0
+      },
+      "no_evidence": {
+        "correct": 0,
+        "valid": 120,
+        "abstain": 120
+      },
+      "new_owner_lookup": {
+        "correct": 7,
+        "valid": 11,
+        "abstain": 0
+      },
+      "new_color_lookup": {
+        "correct": 51,
+        "valid": 120,
+        "abstain": 0
+      },
+      "no_liquid": {
+        "correct": 48,
+        "valid": 120,
+        "abstain": 0
+      },
+      "paired": {
+        "binding": {
+          "both_correct": 0,
+          "changed": 0
+        },
+        "property": {
+          "both_correct": 24,
+          "changed": 56
+        },
+        "irrelevant": {
+          "both_correct": 37,
+          "changed": 57
+        },
+        "question": {
+          "both_correct": 0,
+          "changed": 1
+        },
+        "reorder": {
+          "both_correct": 48,
+          "changed": 0
+        },
+        "missing_owner": {
+          "both_correct": 0,
+          "changed": 0
+        },
+        "missing_item": {
+          "both_correct": 0,
+          "changed": 34
+        },
+        "other_owner": {
+          "both_correct": 47,
+          "changed": 1
+        },
+        "other_item": {
+          "both_correct": 35,
+          "changed": 31
+        },
+        "paraphrase": {
+          "both_correct": 45,
+          "changed": 5
+        },
+        "new_items": {
+          "both_correct": 26,
+          "changed": 57
+        },
+        "no_evidence": {
+          "both_correct": 0,
+          "changed": 120
+        },
+        "no_liquid": {
+          "both_correct": 48,
+          "changed": 0
+        }
+      },
+      "two_pass": {
+        "base": {
+          "valid_bridge": 120,
+          "correct_bridge": 120,
+          "correct": 120
+        },
+        "binding": {
+          "valid_bridge": 120,
+          "correct_bridge": 120,
+          "correct": 120
+        },
+        "property": {
+          "valid_bridge": 120,
+          "correct_bridge": 120,
+          "correct": 120
+        }
+      },
+      "all_supported": 0,
+      "complete": 0
+    }
+  },
+  "initial": {
+    "U": {
+      "owner": {
+        "correct": 0,
+        "valid": 0,
+        "abstain": 0
+      },
+      "item": {
+        "correct": 0,
+        "valid": 0,
+        "abstain": 0
+      },
+      "base": {
+        "correct": 0,
+        "valid": 0,
+        "abstain": 0
+      }
+    },
+    "D": {
+      "owner": {
+        "correct": 0,
+        "valid": 0,
+        "abstain": 0
+      },
+      "item": {
+        "correct": 0,
+        "valid": 0,
+        "abstain": 0
+      },
+      "base": {
+        "correct": 0,
+        "valid": 0,
+        "abstain": 0
+      }
+    }
+  }
+}
