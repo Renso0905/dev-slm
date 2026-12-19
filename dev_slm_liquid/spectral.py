@@ -9,7 +9,7 @@ def audit(cell, step, code, head, channel, *, posterior=None, prior=None):
     if head not in ("candidate", "rate") or step.z.ndim != 1:
         raise ValueError("Select one event and one preactivation")
     z = step.z.detach().double()
-    weights = dict(cell.named_parameters())
+    weights = {k:p for k,p in cell.named_parameters() if p.requires_grad}
     gate = 2 * (cell.G.weight.double() @ code.double()).sigmoid() if hasattr(cell, "G") else 1.0
     row = cell.H.weight[channel] if head == "candidate" else cell.L.weight[channel]
     regulation = step.gain.detach() if head == "candidate" and cell.design is None else 1.0

@@ -107,6 +107,18 @@ class GuardedCore(TransformerBlock):
         if design.channel_gate:
             self.channel_scale = torch.nn.Parameter(torch.zeros(cfg.d_model))
 
+    role_bias = None
+
+    def _compute_relational_values(self, h):
+        if self.role_bias is None:
+            return super()._compute_relational_values(h)
+        logits = F.linear(h, self.w_rel_sym.weight.to(h.dtype))
+        logits = (logits.float() + self.role_bias.float()).view(
+            *h.shape[:2], self.relational_kv_heads, self.relational_num_symbols
+        )
+        probs = logits.softmax(-1).to(h.dtype)
+        return torch.einsum("btkm,kmd->bktd", probs, self.rel_sym_bank.to(h.dtype))
+
     def adamw_no_decay_parameters(self):
         params = super().adamw_no_decay_parameters()
         if self.design.channel_gate:

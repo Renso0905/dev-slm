@@ -20,6 +20,7 @@ from dev_slm.train.development_runtime import TENSORS
 from .architecture import DEFAULT, Architecture, GuardedCore
 from .contexts import Bank
 from .liquid import EXTRA, Liquid
+from .relational import V3, RelationalLiquid, routed_bias
 from .scan import Cursor, EventCache, scan
 
 
@@ -130,11 +131,16 @@ class Unified(RecursiveSLM):
                 self.g_alpha = nn.Parameter(self.g_alpha.detach().repeat(2))
             self.core = GuardedCore(self.cfg, self.core, design)
         torch.random.default_generator.manual_seed(seed + 1)
-        self.cell = None if arm == "U" else Liquid(arm, design=design)
+        if isinstance(design, V3):
+            if arm != "BACA":
+                raise ValueError("V3 requires BACA")
+            self.cell = RelationalLiquid(design)
+        else:
+            self.cell = None if arm == "U" else Liquid(arm, design=design)
 
     def counts(self):
         counts = estimate_recursive_params(self.cfg)
-        counts["liquid"] = EXTRA[self.arm]
+        counts["liquid"] = self.design.parameters if isinstance(self.design, V3) else EXTRA[self.arm]
         extra_gate = self.cfg.d_model if self.design and self.design.channel_gate else 0
         if extra_gate:
             counts["channel_gate"] = extra_gate
@@ -165,7 +171,7 @@ class Unified(RecursiveSLM):
                 cache.cursors
                 if cache
                 else tuple(
-                    Cursor(row, Bank(row.scope, calibration=self.calibration), self.cell.P.weight.new_zeros(32))
+                    Cursor(row, Bank(row.scope, calibration=self.calibration), self.cell.initial_state())
                     for row in rows
                 )
             )
@@ -179,9 +185,34 @@ class Unified(RecursiveSLM):
             return _depth_attn_mix(torch.stack(sources, dim=2), self.depth_norm, query)
         return super()._compute_loop_input(x_pre, recent_states, loop_idx)
 
+    @torch.no_grad()
+    def retrieval_queries(self, input_ids, attention_allow_mask=None, tail_tokens=16):
+        """Paired dense queries for authorized candidate ranking. No observation writes."""
+        hidden = self.forward_prelude_hidden(input_ids, attention_allow_mask=attention_allow_mask)
+        tail = hidden[:, -tail_tokens:].float()
+        with torch.autocast(hidden.device.type, enabled=False):
+            query = self.w_q_mem(tail.mean(1))
+            base = F.normalize(query, dim=-1)
+            if self.frozen_h is None or not hasattr(self.cell, "O_mem"):
+                return base, base
+            delta = self.cell.memory_delta(self.frozen_h, tail).mean(1)
+            return base, F.normalize(query + delta, dim=-1)
+
+    @torch.no_grad()
+    def encode_query_vector(self, input_ids, *, attention_allow_mask=None, tail_tokens=16):
+        if not isinstance(self.design, V3):
+            return super().encode_query_vector(
+                input_ids, attention_allow_mask=attention_allow_mask, tail_tokens=tail_tokens
+            )
+        return self.retrieval_queries(input_ids, attention_allow_mask, tail_tokens)[1]
+
     def _core_loop_step_cached(self, h, x_pre, v0, add_mask, *, loop_idx, **kwargs):
         delta = self.prelude.delta if isinstance(self.prelude, ObservedPrelude) else None
-        if self.frozen_h is not None:
+        relational = None
+        if isinstance(self.design, V3):
+            relational = self.frozen_h if self.frozen_h is not None else delta
+            delta = None
+        elif self.frozen_h is not None:
             delta = self.cell.residual(self.frozen_h)
             if delta.ndim == 1:
                 delta = delta.view(1, 1, -1)
@@ -195,14 +226,29 @@ class Unified(RecursiveSLM):
             states = kwargs.get("recent_states")
             x = self._compute_loop_input(x, states if states is not None else (h,), loop_idx)
         x = x + self.loop_embedding[slot].to(x.dtype)
+        core = self.core
+        query_delta = None
+        if relational is not None:
+            if self.design.variant == "B":
+                if not loop_idx:
+                    delta = self.cell.residual(self.cell.recall(relational, x))
+            else:
+                read = self.cell.recall(relational, x)
+                # A call-local view prevents writes to the shared Core during cache
+                # reuse, episode projection or gradient checkpoint replay.
+                core = copy(self.core)
+                core.role_bias = self.cell.O_rel(read)
+                if kwargs.get("enc_mem") is not None and hasattr(self.cell, "O_mem"):
+                    query_delta = self.cell.O_mem(read).float()
         if not loop_idx and delta is not None:
             x = x + delta.to(x.dtype)
         mem = kwargs.get("enc_mem")
         bias = None
         if mem is not None:
             keys, values = (mem.k_mem_core, mem.v_mem_core) if loop_idx else (mem.k_mem_entry, mem.v_mem_entry)
-            bias = keys, values, self._compute_mem_bias(x, mem), mem.chunk_size
-        out, _, kv, conv = self.core.forward_cached(
+            scores = self._compute_mem_bias(x, mem) if query_delta is None else routed_bias(self, x, mem, query_delta)
+            bias = keys, values, scores, mem.chunk_size
+        out, _, kv, conv = core.forward_cached(
             x,
             self.rope,
             attn_mask=add_mask,
@@ -253,7 +299,8 @@ class Unified(RecursiveSLM):
         if isinstance(view.prelude, ObservedPrelude):
             tap = view.prelude
             metrics["completed_events"] = sum(c.bank.cursor for c in tap.cursors)
-            metrics["liquid_rms"] = float(tap.delta.detach().square().mean().sqrt())
+            metric = "slot_rms" if isinstance(self.design, V3) else "liquid_rms"
+            metrics[metric] = float(tap.delta.detach().square().mean().sqrt())
             metrics["ambiguous"] = sum(
                 len(c.bank.unresolved) + (len(c.bank.probe.pending) if c.bank.probe else 0) for c in tap.cursors
             )
