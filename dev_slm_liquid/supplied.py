@@ -156,14 +156,14 @@ def loss(model, tok, examples):
     return value, x.numel(), int(memory.chunk_tok_valid.sum())
 
 
-def fresh(arm):
+def fresh(arm, *, init_seed=1701):
     if arm not in ("U", "D"):
         raise ValueError("Unknown Phase 1 arm")
-    return scratch("U" if arm == "U" else "BACA", gain=0.125, design=DEFAULT if arm == "U" else V3())
+    return scratch("U" if arm == "U" else "BACA", seed=init_seed, gain=0.125, design=DEFAULT if arm == "U" else V3())
 
 
-def train(tok, arm, device, steps, size, output):
-    model = fresh(arm).to(device).train()
+def train(tok, arm, device, steps, size, output, *, init_seed=1701):
+    model = fresh(arm, init_seed=init_seed).to(device).train()
     opt = HybridMuonAdamW(model, lr=0.001, weight_decay=0.1, new_branch=model.cell)
     schedule = WSDSchedule(steps, max(1, steps // 20), steps // 5)
     stream, positions, sources, curve = "", 0, 0, []
@@ -218,8 +218,9 @@ if __name__ == "__main__":
     p.add_argument("output", type=Path)
     p.add_argument("--steps", type=int, default=1200)
     p.add_argument("--size", type=int, default=24)
+    p.add_argument("--init-seed", type=int, default=1701, help="Shared initialization only. The stream stays fixed.")
     args = p.parse_args()
     tokenizer = load(args.tokenizer)
     args.output.mkdir(parents=True, exist_ok=False)
     for name in ("U", "D"):
-        train(tokenizer, name, "cuda", args.steps, args.size, args.output / f"{name}.pt")
+        train(tokenizer, name, "cuda", args.steps, args.size, args.output / f"{name}.pt", init_seed=args.init_seed)

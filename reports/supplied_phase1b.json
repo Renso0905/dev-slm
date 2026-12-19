@@ -1,0 +1,1907 @@
+{
+  "protocol": "supplied-1b-replication",
+  "original_seed": 1701,
+  "worlds": 120,
+  "assignments_per_world": 6,
+  "budget": {
+    "steps": 1200,
+    "size": 24,
+    "stream": "04ca20764e23e08a86c9abb3baab1d16a3cbf309f94aadd559dbe39f00ce6c25",
+    "input_positions": 283200,
+    "evidence_tokens": 950400,
+    "ntp_targets": 57600,
+    "loops": 4,
+    "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c"
+  },
+  "parameters": {
+    "U": 1968936,
+    "D": 1993864
+  },
+  "pairs": {
+    "1701": {
+      "shared_tensors": 112,
+      "shared_fingerprint": "7f90252445c83792ec662f3f40288d6f84ee10accd6f5b872a872d80e3606f90",
+      "U": {
+        "fingerprint": "f6ffa76e911c8b49a31008ca678d928f3a13d9ee9243a6d7548a604d250b7e12",
+        "final_mean_nll": 0.08112647837766417,
+        "initial": {
+          "owner": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          }
+        },
+        "results": {
+          "owner": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "binding": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "property": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "irrelevant": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "question": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "reorder": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_owner": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 120
+          },
+          "missing_item": {
+            "correct": 0,
+            "valid": 83,
+            "abstain": 0
+          },
+          "other_owner": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_item": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paraphrase": {
+            "correct": 102,
+            "valid": 120,
+            "abstain": 14
+          },
+          "new_items": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 120
+          },
+          "no_evidence": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 120
+          },
+          "new_owner_lookup": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "new_color_lookup": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 120
+          },
+          "paired": {
+            "binding": {
+              "both_correct": 120,
+              "changed": 120
+            },
+            "property": {
+              "both_correct": 120,
+              "changed": 120
+            },
+            "irrelevant": {
+              "both_correct": 120,
+              "changed": 0
+            },
+            "question": {
+              "both_correct": 120,
+              "changed": 120
+            },
+            "reorder": {
+              "both_correct": 120,
+              "changed": 0
+            },
+            "missing_owner": {
+              "both_correct": 120,
+              "changed": 120
+            },
+            "missing_item": {
+              "both_correct": 0,
+              "changed": 92
+            },
+            "other_owner": {
+              "both_correct": 120,
+              "changed": 0
+            },
+            "other_item": {
+              "both_correct": 120,
+              "changed": 0
+            },
+            "paraphrase": {
+              "both_correct": 102,
+              "changed": 18
+            },
+            "new_items": {
+              "both_correct": 0,
+              "changed": 120
+            },
+            "no_evidence": {
+              "both_correct": 0,
+              "changed": 120
+            }
+          },
+          "two_pass": {
+            "base": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "binding": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "property": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            }
+          },
+          "all_supported": 120,
+          "complete": 0
+        },
+        "balanced": {
+          "correct": 720,
+          "all_six": 120,
+          "constant": 0
+        }
+      },
+      "D": {
+        "fingerprint": "9de9e5361c57dbbd5c2eb2dcf61cdee87dd5d174147e4105256045438f512c9d",
+        "final_mean_nll": 0.4576888410220636,
+        "initial": {
+          "owner": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          }
+        },
+        "results": {
+          "owner": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 48,
+            "valid": 120,
+            "abstain": 0
+          },
+          "binding": {
+            "correct": 36,
+            "valid": 120,
+            "abstain": 0
+          },
+          "property": {
+            "correct": 42,
+            "valid": 120,
+            "abstain": 0
+          },
+          "irrelevant": {
+            "correct": 43,
+            "valid": 120,
+            "abstain": 0
+          },
+          "question": {
+            "correct": 36,
+            "valid": 120,
+            "abstain": 0
+          },
+          "reorder": {
+            "correct": 48,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_owner": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_item": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_owner": {
+            "correct": 47,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_item": {
+            "correct": 41,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paraphrase": {
+            "correct": 47,
+            "valid": 120,
+            "abstain": 0
+          },
+          "new_items": {
+            "correct": 41,
+            "valid": 120,
+            "abstain": 0
+          },
+          "no_evidence": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 120
+          },
+          "new_owner_lookup": {
+            "correct": 7,
+            "valid": 11,
+            "abstain": 0
+          },
+          "new_color_lookup": {
+            "correct": 51,
+            "valid": 120,
+            "abstain": 0
+          },
+          "no_liquid": {
+            "correct": 48,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paired": {
+            "binding": {
+              "both_correct": 0,
+              "changed": 0
+            },
+            "property": {
+              "both_correct": 24,
+              "changed": 56
+            },
+            "irrelevant": {
+              "both_correct": 37,
+              "changed": 57
+            },
+            "question": {
+              "both_correct": 0,
+              "changed": 1
+            },
+            "reorder": {
+              "both_correct": 48,
+              "changed": 0
+            },
+            "missing_owner": {
+              "both_correct": 0,
+              "changed": 0
+            },
+            "missing_item": {
+              "both_correct": 0,
+              "changed": 34
+            },
+            "other_owner": {
+              "both_correct": 47,
+              "changed": 1
+            },
+            "other_item": {
+              "both_correct": 35,
+              "changed": 31
+            },
+            "paraphrase": {
+              "both_correct": 45,
+              "changed": 5
+            },
+            "new_items": {
+              "both_correct": 26,
+              "changed": 57
+            },
+            "no_evidence": {
+              "both_correct": 0,
+              "changed": 120
+            },
+            "no_liquid": {
+              "both_correct": 48,
+              "changed": 0
+            }
+          },
+          "two_pass": {
+            "base": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "binding": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "property": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            }
+          },
+          "all_supported": 0,
+          "complete": 0
+        },
+        "balanced": {
+          "correct": 239,
+          "all_six": 0,
+          "constant": 118
+        }
+      }
+    },
+    "1702": {
+      "shared_tensors": 112,
+      "shared_fingerprint": "32df2e458433872c16175a51ed423c08cdc2f9bcf63e80a3ce09d03b142faf52",
+      "U": {
+        "fingerprint": "46af69e09d1b20bf9ce9c15080c6b0a818da4cb46b55df11885ee1a0b6a1bc69",
+        "final_mean_nll": 0.4575682848259612,
+        "initial": {
+          "owner": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          }
+        },
+        "results": {
+          "owner": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 44,
+            "valid": 120,
+            "abstain": 0
+          },
+          "binding": {
+            "correct": 42,
+            "valid": 120,
+            "abstain": 0
+          },
+          "property": {
+            "correct": 45,
+            "valid": 120,
+            "abstain": 0
+          },
+          "irrelevant": {
+            "correct": 46,
+            "valid": 120,
+            "abstain": 0
+          },
+          "question": {
+            "correct": 41,
+            "valid": 120,
+            "abstain": 0
+          },
+          "reorder": {
+            "correct": 44,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_owner": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_item": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_owner": {
+            "correct": 44,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_item": {
+            "correct": 39,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paraphrase": {
+            "correct": 46,
+            "valid": 120,
+            "abstain": 0
+          },
+          "new_items": {
+            "correct": 49,
+            "valid": 120,
+            "abstain": 0
+          },
+          "no_evidence": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 120
+          },
+          "new_owner_lookup": {
+            "correct": 7,
+            "valid": 7,
+            "abstain": 0
+          },
+          "new_color_lookup": {
+            "correct": 45,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paired": {
+            "binding": {
+              "both_correct": 0,
+              "changed": 1
+            },
+            "property": {
+              "both_correct": 27,
+              "changed": 59
+            },
+            "irrelevant": {
+              "both_correct": 31,
+              "changed": 72
+            },
+            "question": {
+              "both_correct": 0,
+              "changed": 0
+            },
+            "reorder": {
+              "both_correct": 44,
+              "changed": 0
+            },
+            "missing_owner": {
+              "both_correct": 0,
+              "changed": 1
+            },
+            "missing_item": {
+              "both_correct": 0,
+              "changed": 36
+            },
+            "other_owner": {
+              "both_correct": 44,
+              "changed": 0
+            },
+            "other_item": {
+              "both_correct": 31,
+              "changed": 35
+            },
+            "paraphrase": {
+              "both_correct": 32,
+              "changed": 37
+            },
+            "new_items": {
+              "both_correct": 34,
+              "changed": 32
+            },
+            "no_evidence": {
+              "both_correct": 0,
+              "changed": 120
+            }
+          },
+          "two_pass": {
+            "base": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "binding": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "property": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            }
+          },
+          "all_supported": 0,
+          "complete": 0
+        },
+        "balanced": {
+          "correct": 240,
+          "all_six": 0,
+          "constant": 119
+        }
+      },
+      "D": {
+        "fingerprint": "31cda0497932506d34d56a9055430ff31356d98e13d156b5942d819e600ecb8b",
+        "final_mean_nll": 0.45742225215055443,
+        "initial": {
+          "owner": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          }
+        },
+        "results": {
+          "owner": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 47,
+            "valid": 120,
+            "abstain": 0
+          },
+          "binding": {
+            "correct": 34,
+            "valid": 120,
+            "abstain": 0
+          },
+          "property": {
+            "correct": 36,
+            "valid": 120,
+            "abstain": 0
+          },
+          "irrelevant": {
+            "correct": 43,
+            "valid": 120,
+            "abstain": 0
+          },
+          "question": {
+            "correct": 34,
+            "valid": 120,
+            "abstain": 0
+          },
+          "reorder": {
+            "correct": 47,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_owner": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_item": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_owner": {
+            "correct": 48,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_item": {
+            "correct": 41,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paraphrase": {
+            "correct": 37,
+            "valid": 120,
+            "abstain": 0
+          },
+          "new_items": {
+            "correct": 49,
+            "valid": 120,
+            "abstain": 0
+          },
+          "no_evidence": {
+            "correct": 0,
+            "valid": 94,
+            "abstain": 94
+          },
+          "new_owner_lookup": {
+            "correct": 20,
+            "valid": 20,
+            "abstain": 0
+          },
+          "new_color_lookup": {
+            "correct": 51,
+            "valid": 120,
+            "abstain": 0
+          },
+          "no_liquid": {
+            "correct": 48,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paired": {
+            "binding": {
+              "both_correct": 0,
+              "changed": 1
+            },
+            "property": {
+              "both_correct": 25,
+              "changed": 60
+            },
+            "irrelevant": {
+              "both_correct": 38,
+              "changed": 69
+            },
+            "question": {
+              "both_correct": 0,
+              "changed": 1
+            },
+            "reorder": {
+              "both_correct": 47,
+              "changed": 0
+            },
+            "missing_owner": {
+              "both_correct": 0,
+              "changed": 1
+            },
+            "missing_item": {
+              "both_correct": 0,
+              "changed": 39
+            },
+            "other_owner": {
+              "both_correct": 47,
+              "changed": 1
+            },
+            "other_item": {
+              "both_correct": 35,
+              "changed": 39
+            },
+            "paraphrase": {
+              "both_correct": 26,
+              "changed": 46
+            },
+            "new_items": {
+              "both_correct": 33,
+              "changed": 40
+            },
+            "no_evidence": {
+              "both_correct": 0,
+              "changed": 120
+            },
+            "no_liquid": {
+              "both_correct": 47,
+              "changed": 1
+            }
+          },
+          "two_pass": {
+            "base": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "binding": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "property": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            }
+          },
+          "all_supported": 0,
+          "complete": 0
+        },
+        "balanced": {
+          "correct": 238,
+          "all_six": 0,
+          "constant": 118
+        }
+      }
+    },
+    "1703": {
+      "shared_tensors": 112,
+      "shared_fingerprint": "4eac78daa8f883aad9ce2241fb42f62cc8be9346e8e4bdd357893194ba5cbfe6",
+      "U": {
+        "fingerprint": "f9b9157e4d6bb5c7006262360bca146fe3db3fd73e98c0c3b1a388475821e514",
+        "final_mean_nll": 0.4567497913484385,
+        "initial": {
+          "owner": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          }
+        },
+        "results": {
+          "owner": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 37,
+            "valid": 120,
+            "abstain": 0
+          },
+          "binding": {
+            "correct": 42,
+            "valid": 120,
+            "abstain": 0
+          },
+          "property": {
+            "correct": 41,
+            "valid": 120,
+            "abstain": 0
+          },
+          "irrelevant": {
+            "correct": 41,
+            "valid": 120,
+            "abstain": 0
+          },
+          "question": {
+            "correct": 39,
+            "valid": 120,
+            "abstain": 0
+          },
+          "reorder": {
+            "correct": 37,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_owner": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_item": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_owner": {
+            "correct": 38,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_item": {
+            "correct": 42,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paraphrase": {
+            "correct": 37,
+            "valid": 120,
+            "abstain": 0
+          },
+          "new_items": {
+            "correct": 39,
+            "valid": 120,
+            "abstain": 0
+          },
+          "no_evidence": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 120
+          },
+          "new_owner_lookup": {
+            "correct": 17,
+            "valid": 17,
+            "abstain": 0
+          },
+          "new_color_lookup": {
+            "correct": 37,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paired": {
+            "binding": {
+              "both_correct": 0,
+              "changed": 1
+            },
+            "property": {
+              "both_correct": 32,
+              "changed": 72
+            },
+            "irrelevant": {
+              "both_correct": 34,
+              "changed": 76
+            },
+            "question": {
+              "both_correct": 0,
+              "changed": 3
+            },
+            "reorder": {
+              "both_correct": 37,
+              "changed": 0
+            },
+            "missing_owner": {
+              "both_correct": 0,
+              "changed": 2
+            },
+            "missing_item": {
+              "both_correct": 0,
+              "changed": 35
+            },
+            "other_owner": {
+              "both_correct": 36,
+              "changed": 3
+            },
+            "other_item": {
+              "both_correct": 28,
+              "changed": 45
+            },
+            "paraphrase": {
+              "both_correct": 36,
+              "changed": 3
+            },
+            "new_items": {
+              "both_correct": 15,
+              "changed": 78
+            },
+            "no_evidence": {
+              "both_correct": 0,
+              "changed": 120
+            }
+          },
+          "two_pass": {
+            "base": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "binding": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "property": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            }
+          },
+          "all_supported": 0,
+          "complete": 0
+        },
+        "balanced": {
+          "correct": 240,
+          "all_six": 0,
+          "constant": 117
+        }
+      },
+      "D": {
+        "fingerprint": "f98df3ab591151ec1d3e2f95f622507d30dd81b13bef261c91dfe32be44a1b5a",
+        "final_mean_nll": 0.4571876931031511,
+        "initial": {
+          "owner": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          }
+        },
+        "results": {
+          "owner": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 43,
+            "valid": 120,
+            "abstain": 0
+          },
+          "binding": {
+            "correct": 38,
+            "valid": 120,
+            "abstain": 0
+          },
+          "property": {
+            "correct": 41,
+            "valid": 120,
+            "abstain": 0
+          },
+          "irrelevant": {
+            "correct": 42,
+            "valid": 120,
+            "abstain": 0
+          },
+          "question": {
+            "correct": 40,
+            "valid": 120,
+            "abstain": 0
+          },
+          "reorder": {
+            "correct": 43,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_owner": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_item": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_owner": {
+            "correct": 44,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_item": {
+            "correct": 47,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paraphrase": {
+            "correct": 42,
+            "valid": 120,
+            "abstain": 0
+          },
+          "new_items": {
+            "correct": 39,
+            "valid": 120,
+            "abstain": 0
+          },
+          "no_evidence": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 120
+          },
+          "new_owner_lookup": {
+            "correct": 9,
+            "valid": 19,
+            "abstain": 0
+          },
+          "new_color_lookup": {
+            "correct": 43,
+            "valid": 120,
+            "abstain": 0
+          },
+          "no_liquid": {
+            "correct": 43,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paired": {
+            "binding": {
+              "both_correct": 0,
+              "changed": 0
+            },
+            "property": {
+              "both_correct": 39,
+              "changed": 78
+            },
+            "irrelevant": {
+              "both_correct": 40,
+              "changed": 74
+            },
+            "question": {
+              "both_correct": 0,
+              "changed": 3
+            },
+            "reorder": {
+              "both_correct": 43,
+              "changed": 0
+            },
+            "missing_owner": {
+              "both_correct": 0,
+              "changed": 1
+            },
+            "missing_item": {
+              "both_correct": 0,
+              "changed": 45
+            },
+            "other_owner": {
+              "both_correct": 42,
+              "changed": 4
+            },
+            "other_item": {
+              "both_correct": 34,
+              "changed": 44
+            },
+            "paraphrase": {
+              "both_correct": 41,
+              "changed": 4
+            },
+            "new_items": {
+              "both_correct": 9,
+              "changed": 89
+            },
+            "no_evidence": {
+              "both_correct": 0,
+              "changed": 120
+            },
+            "no_liquid": {
+              "both_correct": 43,
+              "changed": 0
+            }
+          },
+          "two_pass": {
+            "base": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "binding": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "property": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            }
+          },
+          "all_supported": 0,
+          "complete": 0
+        },
+        "balanced": {
+          "correct": 240,
+          "all_six": 0,
+          "constant": 120
+        }
+      }
+    },
+    "1704": {
+      "shared_tensors": 112,
+      "shared_fingerprint": "882caaa1b377635058eae7ba1e768bf2506b0a713c3892f7b5744466b0f48950",
+      "U": {
+        "fingerprint": "25722924c11de6b5afab99ba18f41a418c55cbc730854b69be5c2260475a72c4",
+        "final_mean_nll": 0.45767345513545477,
+        "initial": {
+          "owner": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          }
+        },
+        "results": {
+          "owner": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 49,
+            "valid": 120,
+            "abstain": 0
+          },
+          "binding": {
+            "correct": 32,
+            "valid": 120,
+            "abstain": 0
+          },
+          "property": {
+            "correct": 37,
+            "valid": 120,
+            "abstain": 0
+          },
+          "irrelevant": {
+            "correct": 49,
+            "valid": 120,
+            "abstain": 0
+          },
+          "question": {
+            "correct": 31,
+            "valid": 120,
+            "abstain": 0
+          },
+          "reorder": {
+            "correct": 49,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_owner": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_item": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_owner": {
+            "correct": 49,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_item": {
+            "correct": 49,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paraphrase": {
+            "correct": 46,
+            "valid": 120,
+            "abstain": 0
+          },
+          "new_items": {
+            "correct": 40,
+            "valid": 120,
+            "abstain": 0
+          },
+          "no_evidence": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 120
+          },
+          "new_owner_lookup": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "new_color_lookup": {
+            "correct": 40,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paired": {
+            "binding": {
+              "both_correct": 0,
+              "changed": 0
+            },
+            "property": {
+              "both_correct": 20,
+              "changed": 57
+            },
+            "irrelevant": {
+              "both_correct": 41,
+              "changed": 67
+            },
+            "question": {
+              "both_correct": 0,
+              "changed": 1
+            },
+            "reorder": {
+              "both_correct": 49,
+              "changed": 0
+            },
+            "missing_owner": {
+              "both_correct": 0,
+              "changed": 1
+            },
+            "missing_item": {
+              "both_correct": 0,
+              "changed": 32
+            },
+            "other_owner": {
+              "both_correct": 49,
+              "changed": 0
+            },
+            "other_item": {
+              "both_correct": 41,
+              "changed": 34
+            },
+            "paraphrase": {
+              "both_correct": 43,
+              "changed": 17
+            },
+            "new_items": {
+              "both_correct": 23,
+              "changed": 66
+            },
+            "no_evidence": {
+              "both_correct": 0,
+              "changed": 120
+            }
+          },
+          "two_pass": {
+            "base": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "binding": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "property": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            }
+          },
+          "all_supported": 0,
+          "complete": 0
+        },
+        "balanced": {
+          "correct": 241,
+          "all_six": 0,
+          "constant": 119
+        }
+      },
+      "D": {
+        "fingerprint": "ddedc6c14fbc5bbf2301c84a0395ac5262e2c6bdae17e89f733edd0616cbac4a",
+        "final_mean_nll": 0.45754887032283476,
+        "initial": {
+          "owner": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          }
+        },
+        "results": {
+          "owner": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 48,
+            "valid": 120,
+            "abstain": 0
+          },
+          "binding": {
+            "correct": 38,
+            "valid": 120,
+            "abstain": 0
+          },
+          "property": {
+            "correct": 37,
+            "valid": 120,
+            "abstain": 0
+          },
+          "irrelevant": {
+            "correct": 49,
+            "valid": 120,
+            "abstain": 0
+          },
+          "question": {
+            "correct": 38,
+            "valid": 120,
+            "abstain": 0
+          },
+          "reorder": {
+            "correct": 48,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_owner": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_item": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_owner": {
+            "correct": 48,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_item": {
+            "correct": 49,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paraphrase": {
+            "correct": 48,
+            "valid": 120,
+            "abstain": 0
+          },
+          "new_items": {
+            "correct": 37,
+            "valid": 120,
+            "abstain": 0
+          },
+          "no_evidence": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 120
+          },
+          "new_owner_lookup": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "new_color_lookup": {
+            "correct": 42,
+            "valid": 120,
+            "abstain": 0
+          },
+          "no_liquid": {
+            "correct": 47,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paired": {
+            "binding": {
+              "both_correct": 1,
+              "changed": 1
+            },
+            "property": {
+              "both_correct": 21,
+              "changed": 51
+            },
+            "irrelevant": {
+              "both_correct": 41,
+              "changed": 47
+            },
+            "question": {
+              "both_correct": 1,
+              "changed": 1
+            },
+            "reorder": {
+              "both_correct": 48,
+              "changed": 0
+            },
+            "missing_owner": {
+              "both_correct": 0,
+              "changed": 0
+            },
+            "missing_item": {
+              "both_correct": 0,
+              "changed": 29
+            },
+            "other_owner": {
+              "both_correct": 48,
+              "changed": 0
+            },
+            "other_item": {
+              "both_correct": 40,
+              "changed": 30
+            },
+            "paraphrase": {
+              "both_correct": 48,
+              "changed": 0
+            },
+            "new_items": {
+              "both_correct": 27,
+              "changed": 46
+            },
+            "no_evidence": {
+              "both_correct": 0,
+              "changed": 120
+            },
+            "no_liquid": {
+              "both_correct": 47,
+              "changed": 1
+            }
+          },
+          "two_pass": {
+            "base": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "binding": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "property": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            }
+          },
+          "all_supported": 0,
+          "complete": 0
+        },
+        "balanced": {
+          "correct": 241,
+          "all_six": 0,
+          "constant": 119
+        }
+      }
+    },
+    "1705": {
+      "shared_tensors": 112,
+      "shared_fingerprint": "50b34d407cd0f304a5457b36ebaf20e25d07e65feff89ae71e0fd259f115884d",
+      "U": {
+        "fingerprint": "17dad03e258c374f86d0d5780eb6a33b4e1839e66fd334a6e6cfdf97f3b86849",
+        "final_mean_nll": 0.45741888891332566,
+        "initial": {
+          "owner": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          }
+        },
+        "results": {
+          "owner": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 42,
+            "valid": 120,
+            "abstain": 0
+          },
+          "binding": {
+            "correct": 44,
+            "valid": 120,
+            "abstain": 0
+          },
+          "property": {
+            "correct": 40,
+            "valid": 120,
+            "abstain": 0
+          },
+          "irrelevant": {
+            "correct": 44,
+            "valid": 120,
+            "abstain": 0
+          },
+          "question": {
+            "correct": 44,
+            "valid": 120,
+            "abstain": 0
+          },
+          "reorder": {
+            "correct": 42,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_owner": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_item": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_owner": {
+            "correct": 41,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_item": {
+            "correct": 43,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paraphrase": {
+            "correct": 47,
+            "valid": 120,
+            "abstain": 0
+          },
+          "new_items": {
+            "correct": 44,
+            "valid": 120,
+            "abstain": 0
+          },
+          "no_evidence": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 120
+          },
+          "new_owner_lookup": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "new_color_lookup": {
+            "correct": 47,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paired": {
+            "binding": {
+              "both_correct": 0,
+              "changed": 1
+            },
+            "property": {
+              "both_correct": 18,
+              "changed": 47
+            },
+            "irrelevant": {
+              "both_correct": 39,
+              "changed": 46
+            },
+            "question": {
+              "both_correct": 0,
+              "changed": 2
+            },
+            "reorder": {
+              "both_correct": 42,
+              "changed": 0
+            },
+            "missing_owner": {
+              "both_correct": 0,
+              "changed": 2
+            },
+            "missing_item": {
+              "both_correct": 0,
+              "changed": 27
+            },
+            "other_owner": {
+              "both_correct": 41,
+              "changed": 1
+            },
+            "other_item": {
+              "both_correct": 35,
+              "changed": 33
+            },
+            "paraphrase": {
+              "both_correct": 35,
+              "changed": 23
+            },
+            "new_items": {
+              "both_correct": 27,
+              "changed": 51
+            },
+            "no_evidence": {
+              "both_correct": 0,
+              "changed": 120
+            }
+          },
+          "two_pass": {
+            "base": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "binding": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "property": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            }
+          },
+          "all_supported": 0,
+          "complete": 0
+        },
+        "balanced": {
+          "correct": 241,
+          "all_six": 0,
+          "constant": 117
+        }
+      },
+      "D": {
+        "fingerprint": "c1703a37bd4d06f979af926d06045832558976d8d6570aba1f8e023430bb55a3",
+        "final_mean_nll": 0.4573471629624305,
+        "initial": {
+          "owner": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          }
+        },
+        "results": {
+          "owner": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "item": {
+            "correct": 120,
+            "valid": 120,
+            "abstain": 0
+          },
+          "base": {
+            "correct": 37,
+            "valid": 120,
+            "abstain": 0
+          },
+          "binding": {
+            "correct": 42,
+            "valid": 120,
+            "abstain": 0
+          },
+          "property": {
+            "correct": 42,
+            "valid": 120,
+            "abstain": 0
+          },
+          "irrelevant": {
+            "correct": 37,
+            "valid": 120,
+            "abstain": 0
+          },
+          "question": {
+            "correct": 44,
+            "valid": 120,
+            "abstain": 0
+          },
+          "reorder": {
+            "correct": 37,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_owner": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "missing_item": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_owner": {
+            "correct": 38,
+            "valid": 120,
+            "abstain": 0
+          },
+          "other_item": {
+            "correct": 42,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paraphrase": {
+            "correct": 37,
+            "valid": 120,
+            "abstain": 0
+          },
+          "new_items": {
+            "correct": 34,
+            "valid": 120,
+            "abstain": 0
+          },
+          "no_evidence": {
+            "correct": 0,
+            "valid": 120,
+            "abstain": 120
+          },
+          "new_owner_lookup": {
+            "correct": 0,
+            "valid": 0,
+            "abstain": 0
+          },
+          "new_color_lookup": {
+            "correct": 41,
+            "valid": 120,
+            "abstain": 0
+          },
+          "no_liquid": {
+            "correct": 37,
+            "valid": 120,
+            "abstain": 0
+          },
+          "paired": {
+            "binding": {
+              "both_correct": 0,
+              "changed": 0
+            },
+            "property": {
+              "both_correct": 30,
+              "changed": 70
+            },
+            "irrelevant": {
+              "both_correct": 29,
+              "changed": 83
+            },
+            "question": {
+              "both_correct": 2,
+              "changed": 3
+            },
+            "reorder": {
+              "both_correct": 37,
+              "changed": 0
+            },
+            "missing_owner": {
+              "both_correct": 0,
+              "changed": 0
+            },
+            "missing_item": {
+              "both_correct": 0,
+              "changed": 37
+            },
+            "other_owner": {
+              "both_correct": 37,
+              "changed": 1
+            },
+            "other_item": {
+              "both_correct": 30,
+              "changed": 44
+            },
+            "paraphrase": {
+              "both_correct": 35,
+              "changed": 7
+            },
+            "new_items": {
+              "both_correct": 12,
+              "changed": 76
+            },
+            "no_evidence": {
+              "both_correct": 0,
+              "changed": 120
+            },
+            "no_liquid": {
+              "both_correct": 37,
+              "changed": 0
+            }
+          },
+          "two_pass": {
+            "base": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "binding": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            },
+            "property": {
+              "valid_bridge": 120,
+              "correct_bridge": 120,
+              "correct": 120
+            }
+          },
+          "all_supported": 0,
+          "complete": 0
+        },
+        "balanced": {
+          "correct": 240,
+          "all_six": 0,
+          "constant": 119
+        }
+      }
+    }
+  }
+}
