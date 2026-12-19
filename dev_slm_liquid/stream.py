@@ -1,5 +1,6 @@
 """Synthetic transition logs. Only the visible record renderer creates event metadata."""
 
+import re
 from copy import copy
 from dataclasses import dataclass, replace
 from random import Random
@@ -12,6 +13,49 @@ from dev_slm.train.trainer import development_loss as base_loss
 
 from .contexts import Event
 from .scan import Row
+
+
+@dataclass(frozen=True)
+class ObservationText:
+    """A completed external observation. Unrecognized text gets no fabricated outcome."""
+
+    text: str
+    categories: tuple[str, ...] = ()
+
+    def encode(self, tok, uid, *, allow_correction=False):
+        check_text(self.text)
+        ids = tok.encode(self.text)
+        if not ids or len(ids) > 1024 or any(i < 16 and i != 11 for i in ids):
+            raise ValueError("Empty, overlong or control-bearing observation")
+        # Corrections require an explicit authorized revision. A sentence cannot grant authority.
+        parsed = re.fullmatch(
+            r"(?P<cue>[\w-]+) panel\. (?P<correct>Correction\. )?At the (?P<obj>[\w-]+), "
+            r"(?:to light the indicator )?I press "
+            r"(?P<button>[\w-]+)\nThe indicator is (?P<label>[\w-]+)\n?",
+            self.text,
+        )
+        if not parsed or parsed["correct"] and not allow_correction:
+            return ids, Event(uid, 0, len(ids))
+        cue = tok.encode(parsed["cue"])
+        if not cue or ids[: len(cue)] != cue:
+            raise ValueError("Unstable cue tokens")
+        label = parsed["label"]
+        if self.categories:
+            outcome = label if label in self.categories else None
+        else:
+            outcome = {"on": True, "off": False}.get(label)
+        return ids, Event(
+            uid,
+            0,
+            len(ids),
+            len(cue),
+            parsed["obj"],
+            parsed["button"],
+            "indicator",
+            outcome,
+            categories=self.categories,
+            correction=bool(parsed["correct"]),
+        )
 
 
 @dataclass(frozen=True)
@@ -121,6 +165,24 @@ class Delivery:
 
 def batch(tok, items):
     observations, events = zip(*items)
+    # Validate visible facts before inserting registers. The renderer may provide offsets
+    # and provenance, never a consequence absent from the actual text.
+    for row, spans in zip(observations, events, strict=True):
+        for event in spans:
+            if not (event.kind or event.object or event.action or event.correction or event.outcome is not None):
+                continue
+            ids = list(row.ids[event.start : event.end])
+            encoded, visible = ObservationText(tok.decode(ids), event.categories).encode(
+                tok, event.uid, allow_correction=True
+            )
+            if (
+                ids != encoded
+                or event.key != visible.key
+                or visible.outcome != event.outcome
+                or event.cue_end != event.start + visible.cue_end
+                or visible.correction != event.correction
+            ):
+                raise ValueError("Observation metadata differs from visible text")
     rows = tuple(plan(o, es) for o, es in zip(observations, events))
     if len({r.scope for r in rows}) != len(rows):
         raise ValueError("Repeated world in a batch")

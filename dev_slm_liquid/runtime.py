@@ -12,6 +12,7 @@ from dev_slm.eval.generalization import _fingerprint
 from dev_slm.train.development import Pilot, digest
 from dev_slm.train.optim import CooldownEMA, HybridMuonAdamW, WSDSchedule
 
+from .architecture import DEFAULT, Architecture
 from .contexts import CODEBOOK
 from .liquid import EXTRA, Calibration
 from .mesu import Envelope
@@ -20,7 +21,7 @@ from .stream import development_loss
 
 
 def manifest(model):
-    return dict(
+    meta = dict(
         schema="unified-liquid-v1",
         event_schema="observed-reading-v1",
         codebook=CODEBOOK,
@@ -35,11 +36,24 @@ def manifest(model):
         protocol=digest([Pilot().identity, "liquid-v1", "balanced-switch-v1"]),
     )
 
+    if model.design is not None:
+        meta.update(schema="unified-liquid-v2", design=asdict(model.design))
+        meta["protocol"] = digest([meta["protocol"], meta["schema"], meta["design"]])
+    return meta
 
-def initialize(path, tokenizer, arm="BACA", *, seed=1701, gain=1.0, rotate=False):
+
+def checkpoint_design(meta):
+    if meta["schema"] == "unified-liquid-v1":
+        return None
+    if meta["schema"] != "unified-liquid-v2" or not isinstance(meta.get("design"), dict):
+        raise ValueError("Unknown architecture schema")
+    return Architecture(**meta["design"])
+
+
+def initialize(path, tokenizer, arm="BACA", *, seed=1701, gain=1.0, rotate=False, design=DEFAULT):
     if sha(tokenizer) != TOKENIZER:
         raise ValueError("Wrong tokenizer")
-    model = scratch(arm, seed, gain, rotate=rotate)
+    model = scratch(arm, seed, gain, rotate=rotate, design=design)
     meta = dict(manifest(model), steps=0, positions=0, state_sha256=_fingerprint(model))
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("xb") as f:
@@ -49,7 +63,7 @@ def initialize(path, tokenizer, arm="BACA", *, seed=1701, gain=1.0, rotate=False
 
 def load_initial(path, arm, *, seed=1701, gain=1.0, device="cpu", rotate=False):
     payload = torch.load(path, map_location="cpu", weights_only=True)
-    model = scratch(arm, seed, gain, rotate=rotate)
+    model = scratch(arm, seed, gain, rotate=rotate, design=checkpoint_design(payload["meta"]))
     expected = dict(manifest(model), steps=0, positions=0, state_sha256=_fingerprint(model))
     if payload.keys() != {"meta", "weights"} or payload["meta"] != expected:
         raise ValueError("Wrong variant or initialization")
@@ -111,6 +125,9 @@ class Joint:
         if products:
             model.calibration = Calibration.fit(torch.stack(products))
         opt.step()
+        if model.design:
+            with torch.no_grad():
+                model.exit_gate.clamp_(0.0, 1.0)
         model.clamp_null_mem_bias()
         self.ema.update(model, step=self.updates)
         if self.envelope:
@@ -154,7 +171,13 @@ class Joint:
     def restore(cls, path, *, arm, stream, device="cpu"):
         state = torch.load(path, map_location="cpu", weights_only=True)
         meta = state["meta"]
-        model = scratch(arm, meta["seed"], meta["initial_gain"], rotate=meta["tier"].endswith("-ROT"))
+        model = scratch(
+            arm,
+            meta["seed"],
+            meta["initial_gain"],
+            rotate=meta["tier"].endswith("-ROT"),
+            design=checkpoint_design(meta),
+        )
         if meta != manifest(model) or state["stream"] != stream or state["positions"] % 1024:
             raise ValueError("Wrong joint checkpoint or stream cursor")
         model.load_state_dict(state["weights"], strict=True)

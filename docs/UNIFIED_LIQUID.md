@@ -1,8 +1,12 @@
-# Restarting Unified 2M with event memory
+# Bi-Liquid BACA � Unified 2M with event memory
 
 [Issue 60](https://github.com/Renso0905/dev-slm/issues/60) · [Local smoke measurements](../reports/unified_liquid_smoke.json) · [Tests](../tests/test_liquid.py)
 
 The experimental package starts at step zero from seed 1701 and the existing V8K tokenizer. It leaves the original Unified and Readout implementations, hashes, data and launchers intact. The reference for a learning comparison is a freshly initialized U trained on the same trajectories.
+
+## Architecture revision 2
+
+New initializations use version 2. The [architecture review](BI_LIQUID_REVIEW.md) covers the changes, comparison flags and remaining uncertainty. The historical profiles below describe version 1. The strict loader dispatches by schema. Use `scratch(design=None)` to construct the original model from seed. Keep version 2 files in a separate directory such as `checkpoints/unified_liquid/v2`. Use identical settings for a matched comparison.
 
 ## How to read the action check
 

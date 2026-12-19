@@ -7,6 +7,8 @@ import torch
 from torch import Tensor, nn
 from torch.nn import functional as F
 
+from .architecture import DEFAULT
+
 EXTRA = dict(U=0, S=22624, G=22720, A=22624, F=21568, BLC=22624, BACA=23648)
 
 
@@ -58,14 +60,17 @@ class Step:
     z: Tensor | None = None
     gate: Tensor | None = None
     saturated: Tensor | None = None
+    write: Tensor | None = None
+    candidate: Tensor | None = None
 
 
 class Liquid(nn.Module):
-    def __init__(self, arm="BACA"):
+    def __init__(self, arm="BACA", *, design=DEFAULT):
         super().__init__()
         if arm not in EXTRA or arm == "U":
             raise ValueError("Unknown cell")
         self.arm = arm
+        self.design = design
         self.P = nn.Linear(256, 32, bias=False)
         self.O = nn.Linear(32, 256, bias=False)
         nn.init.xavier_uniform_(self.P.weight)
@@ -129,7 +134,7 @@ class Liquid(nn.Module):
             gain = torch.ones_like(v)
             if self.arm == "BACA":
                 gain, trace = regulate(v, trace, qualified, calibration, habituate, desensitize)
-            candidate = self.H(gain * v)
+            candidate = self.H(gain * v if self.design is None else v)
             logits = self.L(v) if self.arm != "F" else None
             if intervention is not None:
                 candidate, logits = intervention(z, candidate, logits)
@@ -139,6 +144,14 @@ class Liquid(nn.Module):
                 saturated = (rate <= self.nominal / 2) | (rate >= self.nominal * 2)
                 rate = rate.clamp(self.nominal / 2, self.nominal * 2)
             write = -torch.expm1(-rate * t)
+            if self.arm == "BACA" and self.design is not None:
+                # Trace gains live on product channels. Map attenuation to destination
+                # channels in proportion to their absolute contribution to H.
+                magnitude = v.detach().abs()
+                weights = self.H.weight.detach().abs()
+                total = F.linear(magnitude, weights)
+                suppressed = F.linear(magnitude * (1 - gain), weights)
+                write = write * (1 - (suppressed / total.clamp_min(1e-12)).clamp(0, 0.5))
             old = zero if self.arm == "S" else h
             new = torch.where(t == 0, h, torch.lerp(old, candidate.tanh(), write))
-            return Step(new, trace, v, gain, rate, z, gate, saturated)
+            return Step(new, trace, v, gain, rate, z, gate, saturated, write, candidate)

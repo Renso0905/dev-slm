@@ -4,13 +4,16 @@ import torch
 
 
 def audit(cell, step, code, head, channel, *, posterior=None, prior=None):
+    if cell.arm in ("A", "G") or (head == "rate" and cell.arm == "F"):
+        raise ValueError("Requested channel has no bilinear projection")
     if head not in ("candidate", "rate") or step.z.ndim != 1:
         raise ValueError("Select one event and one preactivation")
     z = step.z.detach().double()
     weights = dict(cell.named_parameters())
     gate = 2 * (cell.G.weight.double() @ code.double()).sigmoid() if hasattr(cell, "G") else 1.0
     row = cell.H.weight[channel] if head == "candidate" else cell.L.weight[channel]
-    gains = gate * step.gain.detach() if head == "candidate" else gate
+    regulation = step.gain.detach() if head == "candidate" and cell.design is None else 1.0
+    gains = gate * regulation
     mat = cell.A.weight.double().T @ ((row.double() * gains)[:, None] * cell.B.weight.double())
     q = (mat + mat.T) / 2
     values, vectors = torch.linalg.eigh(q.detach())
@@ -18,7 +21,7 @@ def audit(cell, step, code, head, channel, *, posterior=None, prior=None):
     values, vectors = values[order], vectors[:, order]
     terms = values * (vectors.T @ z).square()
     energy = values.square().sum()
-    observed = row.detach() @ (step.product.detach() * (step.gain if head == "candidate" else 1.0))
+    observed = row.detach() @ (step.product.detach() * regulation)
     result = dict(
         zero_energy=bool(energy == 0),
         score=float(terms.sum()),

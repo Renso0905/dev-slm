@@ -14,9 +14,10 @@ from dev_slm.eval.generalization import _fingerprint
 from dev_slm.model.initialize import TIER
 from dev_slm.model.layers import TiedFactorizedEmbedding
 from dev_slm.model.pointer import MAX_SPAN, PointerCoda, sequence_logp
-from dev_slm.model.recursive import RecursiveSLM
+from dev_slm.model.recursive import RecursiveSLM, _depth_attn_mix
 from dev_slm.train.development_runtime import TENSORS
 
+from .architecture import DEFAULT, Architecture, GuardedCore
 from .contexts import Bank
 from .liquid import EXTRA, Liquid
 from .scan import Cursor, EventCache, scan
@@ -105,7 +106,10 @@ class Unified(RecursiveSLM):
     calibration = None
     training_rows = ()
 
-    def __init__(self, arm, seed):
+    def __init__(self, arm, seed, design=DEFAULT):
+        if design is not None and not isinstance(design, Architecture):
+            raise ValueError("Unknown architecture")
+        self.design = design
         if arm not in EXTRA:
             raise ValueError("Unknown Unified arm")
         cfg = RECURSIVE_M3_TIERS[TIER]
@@ -119,14 +123,23 @@ class Unified(RecursiveSLM):
         pointer = EventPointer(cfg.d_model)
         pointer.load_state_dict(self.pointer.state_dict())
         self.pointer = pointer
+        if design is not None:
+            if design.sensory_only:
+                self.cfg = replace(self.cfg, relational_kv_heads=0)
+                self.cfg.validate()
+                self.g_alpha = nn.Parameter(self.g_alpha.detach().repeat(2))
+            self.core = GuardedCore(self.cfg, self.core, design)
         torch.random.default_generator.manual_seed(seed + 1)
-        self.cell = None if arm == "U" else Liquid(arm)
+        self.cell = None if arm == "U" else Liquid(arm, design=design)
 
     def counts(self):
         counts = estimate_recursive_params(self.cfg)
         counts["liquid"] = EXTRA[self.arm]
+        extra_gate = self.cfg.d_model if self.design and self.design.channel_gate else 0
+        if extra_gate:
+            counts["channel_gate"] = extra_gate
         for key in ("inference_total", "train_total"):
-            counts[key] += counts["liquid"]
+            counts[key] += counts["liquid"] + extra_gate
         return counts
 
     def parameter_groups_for_optim(self):
@@ -159,24 +172,40 @@ class Unified(RecursiveSLM):
             view.prelude = ObservedPrelude(self.prelude, self, ids, cursors)
         return view
 
+    def _compute_loop_input(self, x_pre, recent_states, loop_idx=1):
+        if self.design and self.design.shared_depth and recent_states:
+            sources = [x_pre, *recent_states[-self.cfg.loop_attn_res_window :]]
+            query = self.w_depth_q[min(loop_idx, self.cfg.r_train_max - 1) - 1]
+            return _depth_attn_mix(torch.stack(sources, dim=2), self.depth_norm, query)
+        return super()._compute_loop_input(x_pre, recent_states, loop_idx)
+
     def _core_loop_step_cached(self, h, x_pre, v0, add_mask, *, loop_idx, **kwargs):
         delta = self.prelude.delta if isinstance(self.prelude, ObservedPrelude) else None
-        if loop_idx == 0 and self.frozen_h is not None:
+        if self.frozen_h is not None:
             delta = self.cell.residual(self.frozen_h).view(1, 1, -1)
-        if loop_idx or delta is None:
+        if self.design is None and (loop_idx or delta is None):
             return super()._core_loop_step_cached(h, x_pre, v0, add_mask, loop_idx=loop_idx, **kwargs)
+        slot = min(loop_idx, self.cfg.r_train_max - 1)
         x = self.loop_norm(x_pre)
-        x = x + self.loop_embedding[0].to(x.dtype) + delta.to(x.dtype)
+        if loop_idx:
+            if self.design.condition_anchor and delta is not None:
+                x = x + delta.to(x.dtype)
+            states = kwargs.get("recent_states")
+            x = self._compute_loop_input(x, states if states is not None else (h,), loop_idx)
+        x = x + self.loop_embedding[slot].to(x.dtype)
+        if not loop_idx and delta is not None:
+            x = x + delta.to(x.dtype)
         mem = kwargs.get("enc_mem")
         bias = None
         if mem is not None:
-            bias = mem.k_mem_entry, mem.v_mem_entry, self._compute_mem_bias(x, mem), mem.chunk_size
+            keys, values = (mem.k_mem_core, mem.v_mem_core) if loop_idx else (mem.k_mem_entry, mem.v_mem_entry)
+            bias = keys, values, self._compute_mem_bias(x, mem), mem.chunk_size
         out, _, kv, conv = self.core.forward_cached(
             x,
             self.rope,
             attn_mask=add_mask,
             is_causal=add_mask is None,
-            use_entry_lora=True,
+            use_entry_lora=loop_idx == 0,
             v0=v0,
             v0_alpha=self.value_residual_alpha(x.dtype),
             past_kv=kwargs.get("past_kv"),
@@ -185,7 +214,10 @@ class Unified(RecursiveSLM):
             mem_kv_bias=bias,
             read_state=kwargs.get("read_state"),
         )
-        return torch.lerp(x, out, self.exit_gate[0].to(x.dtype)), kv, conv
+        gate = self.exit_gate[slot]
+        if self.design:
+            gate = gate.clamp(0.0, 1.0)
+        return torch.lerp(x, out, gate.to(x.dtype)), kv, conv
 
     def forward_hidden(self, input_ids, *, rows=(), **kwargs):
         cache = kwargs.get("past_cache")
@@ -226,12 +258,12 @@ class Unified(RecursiveSLM):
         return loss, metrics
 
 
-def scratch(arm="BACA", seed=1701, gain=1.0, *, rotate=False):
+def scratch(arm="BACA", seed=1701, gain=1.0, *, rotate=False, design=DEFAULT):
     if gain not in (1.0, 0.125):
         raise ValueError("Unknown initialization")
     with torch.random.fork_rng(devices=[]), torch.device("cpu"):
         torch.random.default_generator.manual_seed(seed)
-        model = Unified(arm, seed)
+        model = Unified(arm, seed, design)
         if rotate:
             cfg = model.cfg
             model.cfg = replace(cfg, tier=cfg.tier + "-ROT")

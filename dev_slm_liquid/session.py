@@ -1,5 +1,6 @@
 """Scoped visible-record journal. No model answer, draft or alternative is a write."""
 
+import re
 from copy import copy
 from dataclasses import dataclass, replace
 
@@ -10,8 +11,8 @@ from dev_slm.memory.library import Scope, tokenizer_id
 from dev_slm_readout.reader import LibraryReader
 
 from .contexts import Bank, Evidence
-from .scan import cue_key
-from .stream import Reading
+from .scan import cue_key, pool
+from .stream import ObservationText, Reading
 
 
 @dataclass(frozen=True)
@@ -20,7 +21,7 @@ class Record:
     uid: str
     source: str
     revision: int
-    reading: Reading
+    reading: Reading | ObservationText
 
 
 class Session:
@@ -59,10 +60,16 @@ class Session:
         if cell is None:
             return
         device = cell.P.weight.device
-        x = self.model.forward_prelude_hidden(torch.tensor([ids], device=device)).float()[0].mean(0)
+        tokens = torch.tensor(ids, device=device)
+        features = self.model.forward_prelude_hidden(tokens[None]).float()[0]
         cue = tuple(ids[: e.cue_end])
+        if cell.design:
+            features = features[tokens >= 16]
+            cue = tuple(i for i in cue if i >= 16)
+        key = cue_key(self.model, cue) if cell.arm == "BACA" else None
+        x = pool(cell, features, key)
         if cell.arm == "BACA":
-            bank.observe(cell, Evidence(e, x, cue, cue_key(self.model, cue)))
+            bank.observe(cell, Evidence(e, x, cue, key))
         else:
             if bank.current is None:
                 bank._open(x)
@@ -74,6 +81,11 @@ class Session:
         for record in journal:
             self._advance(bank, record)
         return bank
+
+    def observe_text(self, scope, uid, text, *, source="observations", revision=1, categories=()):
+        if self.model.design is None:
+            raise ValueError("Text ingestion requires version 2")
+        self.observe(Record(scope, uid, source, revision, ObservationText(text, tuple(categories))))
 
     def observe(self, record):
         self._check(record.scope)
@@ -111,6 +123,8 @@ class Session:
     @torch.no_grad()
     def answer(self, scope, manager, prompt, *, options=(), cue="", max_ids=16):
         self._check(scope)
+        if not cue and self.model.design and (match := re.match(r"([\w-]+) panel\.", prompt)):
+            cue = match[1]
         if cue and not prompt.startswith(cue + " "):
             raise ValueError("Cue must be a visible leading span")
         if self.library_revision is not None and self.library_revision != (manager, manager.revision):
@@ -122,10 +136,14 @@ class Session:
         view._modules = self.model._modules.copy()
         view.core = copy(self.model.core)
         selected = self.bank.active
-        if cue and view.arm == "BACA":
-            selected, _ = self.bank.match(cue_key(view, self.tok.encode(cue)))
+        if view.arm == "BACA":
+            ids = self.tok.encode(cue) if cue else ()
+            if view.design:
+                ids = [i for i in ids if i >= 16]
+            selected, h = self.bank.read(cue_key(view, ids), soft=bool(view.design and view.design.soft_read))
+        elif selected is not None:
+            h = self.bank.slots[selected].h
         if selected is not None:
-            h = self.bank.tentative if selected == self.bank.active and self.bank.probe else self.bank.slots[selected].h
             view.frozen_h = h.detach()
         # One bounded pool for generation and ranking. Never put choices in the search query.
         read = manager.read(scope, prompt, calls=4, budget=96)

@@ -28,14 +28,25 @@ class Event:
     object: str = ""
     action: str = ""
     kind: str = ""
-    outcome: bool | None = None
+    outcome: bool | str | None = None
     source: str = "log"
     revision: int = 1
     dt: float = 1.0
     instruction: bool = False
     correction: bool = False
+    categories: tuple[str, ...] = ()
 
     def __post_init__(self):
+        if self.categories:
+            if (
+                not isinstance(self.categories, tuple)
+                or not 2 <= len(self.categories) <= 32
+                or not all(isinstance(v, str) and v for v in self.categories)
+                or len(set(self.categories)) != len(self.categories)
+                or self.outcome is not None
+                and self.outcome not in self.categories
+            ):
+                raise ValueError("Invalid visible outcome vocabulary")
         if (
             not self.uid
             or not self.source
@@ -46,17 +57,24 @@ class Event:
             or not isfinite(self.dt)
             or self.dt < 0
             or self.outcome is not None
-            and (type(self.outcome) is not bool or not all(self.key))
+            and ((not self.categories and type(self.outcome) is not bool) or not all(self.key))
         ):
             raise ValueError("Malformed observation")
 
     @property
     def key(self):
-        return self.object, self.action, self.kind
+        key = self.object, self.action, self.kind
+        return (*key, self.categories) if self.categories else key
+
+    def prior(self):
+        if self.categories:
+            return Categories(self.categories, (0,) * len(self.categories))
+        return History()
 
 
 @dataclass(frozen=True)
 class History:
+    neutral = 0.5
     s: int = 0
     f: int = 0
 
@@ -69,6 +87,28 @@ class History:
 
     def add(self, y):
         return History(self.s + int(y), self.f + int(not y))
+
+
+@dataclass(frozen=True)
+class Categories:
+    labels: tuple[str, ...]
+    counts: tuple[int, ...]
+
+    @property
+    def n(self):
+        return sum(self.counts)
+
+    @property
+    def neutral(self):
+        return 1 / len(self.labels)
+
+    def probability(self, y):
+        return (1 + self.counts[self.labels.index(y)]) / (self.n + len(self.labels))
+
+    def add(self, y):
+        counts = list(self.counts)
+        counts[self.labels.index(y)] += 1
+        return replace(self, counts=tuple(counts))
 
 
 @dataclass(frozen=True)
@@ -129,14 +169,17 @@ class Bank:
     def current(self):
         return self.slots.get(self.active)
 
-    def _open(self, x):
+    def _open(self, x, carry=0.0):
+        parent = self.current
         if len(self.slots) == 8:
             victim = min((i for i in self.slots if i != self.active), key=lambda i: self.slots[i].last)
             del self.slots[victim]
             self.evictions += 1
         self.active = next(i for i in self.order if i not in self.slots)
         h = x.new_zeros(32, dtype=torch.float32)
-        self.slots[self.active] = Slot(h, Trace(h, h))
+        # Only the neural prior can cross a confirmed in-scope split.
+        initial = parent.h * carry if carry and parent is not None else h
+        self.slots[self.active] = Slot(initial, Trace(h, h))
         self.last_key, self.evidence = None, 0.0
 
     def match(self, key):
@@ -145,7 +188,7 @@ class Bank:
         scores = []
         for i, s in self.slots.items():
             if s.prototype is not None:
-                sim = float(s.prototype @ key)
+                sim = float(s.prototype.detach() @ key.detach())
                 scores.append((sim + 0.1 * (i == self.active), sim, i))
         scores.sort(reverse=True)
         if not scores:
@@ -155,9 +198,27 @@ class Bank:
             return i, False
         return self.active, True
 
+    def read(self, key, *, soft=False):
+        """Pure pre-action selection. The confirmed routing decision still belongs to observe()."""
+        selected, ambiguous = self.match(key)
+        if selected is None:
+            return None, None
+
+        def state(i):
+            return self.tentative if i == self.active and self.probe else self.slots[i].h
+
+        eligible = [i for i, s in self.slots.items() if s.prototype is not None]
+        if not soft or ambiguous or self.probe or key is None or len(eligible) < 2:
+            return selected, state(selected)
+        # Gradients can shape cue geometry without writing outcomes to other slots.
+        with torch.autocast(key.device.type, enabled=False):
+            scores = torch.stack([self.slots[i].prototype @ key + 0.10 * (i == self.active) for i in eligible])
+            weights = (scores / 0.1).softmax(0)
+            return selected, weights @ torch.stack([state(i) for i in eligible])
+
     def _apply(self, cell, item, *, bypass=False, ambiguous=False):
         s, e = self.current, item.event
-        hist = s.counts.get(e.key, History())
+        hist = s.counts.get(e.key, e.prior())
         sig = item.cue, e.key
         changed = sig != s.signature or e.correction
         empty = torch.zeros_like(s.h)
@@ -181,7 +242,7 @@ class Bank:
         counts = s.counts.copy()
         if e.outcome is not None:
             counts.pop(e.key, None)
-            counts[e.key] = (History() if e.correction else hist).add(e.outcome)
+            counts[e.key] = (e.prior() if e.correction else hist).add(e.outcome)
         prototype = s.prototype
         if item.key is not None and not ambiguous:
             prototype = item.key if prototype is None else F.normalize(0.9 * prototype + 0.1 * item.key, dim=0)
@@ -198,11 +259,11 @@ class Bank:
             # Compare the same visible outcomes against sufficiently sampled alternatives.
             fits = []
             for i, s in self.slots.items():
-                hist = s.counts.get(self.probe.key, History())
+                hist = s.counts.get(self.probe.key, pending[0].event.prior())
                 if i == self.active or hist.n < 8:
                     continue
                 score = sum(
-                    log(2 * hist.probability(o.event.outcome))
+                    log(hist.probability(o.event.outcome) / hist.neutral)
                     for o in pending
                     if o.event.key == self.probe.key and o.event.outcome is not None
                 )
@@ -215,7 +276,7 @@ class Bank:
             elif fits:
                 decision = "uncertain"
             else:
-                self._open(pending[0].x)
+                self._open(pending[0].x, cell.design.split_carry if cell.design else 0.0)
         self.probe, self.last_key, self.evidence = None, None, 0.0
         if decision == "uncertain":
             self.unresolved.update(item.event.uid for item in pending)
@@ -243,9 +304,9 @@ class Bank:
             self.slots[i] = replace(self.current, signature=())
             self.last_key, self.evidence = None, 0.0
             decision = "restore"
-        hist = self.current.counts.get(e.key, History())
+        hist = self.current.counts.get(e.key, e.prior())
         q = hist.probability(e.outcome) if e.outcome is not None else None
-        inc = log(0.5 / q) if q is not None and hist.n >= 8 else 0.0
+        inc = log(hist.neutral / q) if q is not None and hist.n >= 8 else 0.0
         if self.probe:
             p = self.probe
             comparable = e.key == p.key and e.outcome is not None
