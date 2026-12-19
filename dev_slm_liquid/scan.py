@@ -55,6 +55,7 @@ class Cursor:
 @dataclass
 class EventCache(RecursiveKVCache):
     cursors: tuple = ()
+    routing_ids: torch.Tensor | None = None
 
     def expand_batch(self, batch_size):
         if len(self.cursors) != 1:
@@ -62,7 +63,8 @@ class EventCache(RecursiveKVCache):
         c = self.cursors[0]
         if c.pending or any(e.end > c.offset for e in c.row.completed()):
             raise ValueError("Finish observations before forking answer choices")
-        return EventCache(**vars(super().expand_batch(batch_size)), cursors=self.cursors * batch_size)
+        ids = self.routing_ids.expand(batch_size, -1) if self.routing_ids is not None else None
+        return EventCache(**vars(super().expand_batch(batch_size)), cursors=self.cursors * batch_size, routing_ids=ids)
 
 
 def cue_key(model, ids):
