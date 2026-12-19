@@ -9,6 +9,7 @@ from torch.nn import functional as F
 from dev_slm.model.recursive import EncodedEpisodicMemory
 
 from .relational import V3
+from .walk import RelationWalk
 
 
 @dataclass(frozen=True)
@@ -99,6 +100,22 @@ class V414(V413):
         super().__post_init__()
         if type(self.subject_capacity) is not int or not 1 <= self.subject_capacity <= 16:
             raise ValueError("Expected between 1 and 16 subject states per context")
+
+
+@dataclass(frozen=True)
+class V415(V414):
+    """One directed hop per Core pass, with an optional unaligned initialization."""
+
+    aligned: bool = True
+
+    def __post_init__(self):
+        super().__post_init__()
+        if type(self.aligned) is not bool or not self.bridge:
+            raise ValueError("Expected an enabled bridge and boolean alignment")
+
+    @property
+    def parameters(self):
+        return super().parameters + 64 * 32 + 64 + 32 * 32
 
 
 class FactorRouter(nn.Module):
@@ -208,6 +225,8 @@ class Binding(nn.Module):
             self.strength = nn.Parameter(torch.zeros(()))
         if isinstance(design, V413):
             self.factors = FactorRouter()
+        if isinstance(design, V415):
+            self.walk = RelationWalk(aligned=design.aligned)
 
     def encode(self, memory):
         src = memory.sources
@@ -244,7 +263,7 @@ class Binding(nn.Module):
             evidence = Evidence(valid, F.normalize(left, dim=-1), features, matrix, forward, reverse, links, summary)
             return BoundMemory(**vars(memory), evidence=evidence)
 
-    def step(self, memory, query, previous, request=None, factors=None):
+    def step(self, memory, query, previous, request=None, factors=None, walk_inputs=None):
         """All state is per token and per chunk. Carry it only between Core passes."""
         with torch.autocast(query.device.type, enabled=False):
             ev = memory.evidence
@@ -280,13 +299,18 @@ class Binding(nn.Module):
                     raise ValueError("Missing causal evidence factors")
                 scores = scores + factors
             start = _with_null(scores, ev.valid[:, None])
-            history = None
+            history = pointer = None
             if previous is not None and self.design.bridge:
                 history, pointer = pack(previous).split((32, ev.valid.size(1)), dim=-1)
                 start = torch.lerp(start, pointer @ ev.links, carry)
             target = start @ ev.forward
             if self.design.reverse:
                 target = torch.lerp(target, start @ ev.reverse, direction)
+            if hasattr(self, "walk"):
+                if walk_inputs is None:
+                    raise ValueError("Missing causal walk inputs")
+                ids, embedding, mask = walk_inputs
+                target = self.walk(memory, ids, embedding, length, mask, pointer, target)
             # Unmatched or diffuse paths can steer attention toward the existing null
             # value. The language model still decides whether to emit an abstention.
             confidence = target.square().sum(-1, keepdim=True).clamp(0, 1)
