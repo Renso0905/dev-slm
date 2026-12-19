@@ -91,3 +91,16 @@ $env:OMP_NUM_THREADS = '3'
 The pilot uses separate causal Prelude rows per observation to reproduce session ingestion, including control filtering and isolated cue keys. The full journal state enters training only from the goal onwards to avoid leaking later readings into earlier targets. During free generation the session holds one state across the prompt and continuation. This parity check covers observation features in the fixed curriculum. The historical mixed-layout stream still uses contextual Prelude features and the original register boundary.
 
 The older four-question screen now asks about the demonstrated A valve after 7–10 intervening B events. Its original measurements predate this change. Use the paired fixed screen for a chance control.
+
+### RTX 3080 pilot, seed 1701
+
+[Recorded curves and counts](../reports/bi_liquid_fixed_gates.json). Both U readouts answered 64/64 visible choices correctly without invalid responses. The unrotated model supplied the common backbone. Every switch run used the same 45,024 language-model positions and 43,584 next-token targets after the shared 372,472-position first stage.
+
+| Arm | Noise | Reversal | Return to A | Valid state flips |
+| --- | ---: | ---: | ---: | ---: |
+| U | 16/16 | 14/16 | 8/16 | n/a |
+| BLC | 16/16 | 11/16 | 8/16 | 0/16 |
+| BACA v2 | 16/16 | 11/16 | 8/16 | 0/16 |
+| BACA v2 with persistent depth conditioning | 16/16 | 11/16 | 8/16 | 0/16 |
+
+Gate 1 passed. Gates 2 and 3 failed. Noise was at ceiling, so it could not distinguish the arms. All requested state pairs were available. The largest absolute difference in pooled features was below 0.000001. The intervention produced no valid change between buttons. The swap criterion alone cannot distinguish invalid output on a cue-only prompt from an unchanged valid button. Before changing architecture, measure cue-only validity and the change in the two buttons' log-probability margin under the same swaps.
