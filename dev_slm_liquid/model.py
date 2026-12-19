@@ -19,7 +19,7 @@ from dev_slm.model.recursive import RecursiveSLM, _depth_attn_mix
 from dev_slm.train.development_runtime import TENSORS
 
 from .architecture import DEFAULT, Architecture, GuardedCore
-from .binding import V4, V41, Binding, BoundMemory
+from .binding import V4, V41, V412, Binding, BoundMemory
 from .contexts import Bank
 from .copy_path import PathSources
 from .liquid import EXTRA, Liquid
@@ -82,7 +82,7 @@ class EventPointer(PointerCoda):
         if read_state is None or read_state.size(-1) <= 64:
             raise ValueError("Missing final binding path")
         with torch.autocast(hidden.device.type, enabled=False):
-            gate = self.path_gate(hidden.float()).sigmoid()
+            gate = 1.0 if self.path_gate is None else self.path_gate(hidden.float()).sigmoid()
             bias = gate * (read_state[..., 64:].float() + 1e-6).log()
             return torch.cat((hidden.float(), bias), -1)
 
@@ -205,6 +205,8 @@ class Unified(RecursiveSLM):
                     self.pointer.path_gate = nn.Linear(cfg.d_model, 1)
                     nn.init.zeros_(self.pointer.path_gate.weight)
                     nn.init.zeros_(self.pointer.path_gate.bias)
+                    if isinstance(design, V412) and design.fixed_gate:
+                        self.pointer.path_gate = None
         else:
             self.cell = None if arm == "U" else Liquid(arm, design=design)
 
@@ -318,7 +320,10 @@ class Unified(RecursiveSLM):
             prior = None if previous is None else previous[..., 32:]
             with torch.autocast(x.device.type, enabled=False):
                 query = self.cell.query_adapter(self.cell.W_k(x.float()))
-            read, next_binding, extra_bias = self.cell.binding.step(mem, query, prior)
+                request = None
+                if getattr(self.design, "routing", None) == "query":
+                    request = torch.cat((self.pointer.q_start(x.float()), self.pointer.q_end(x.float())), -1)
+            read, next_binding, extra_bias = self.cell.binding.step(mem, query, prior, request)
             if relational is not None:
                 read = read + self.cell.recall(relational, x)
             core = copy(self.core)

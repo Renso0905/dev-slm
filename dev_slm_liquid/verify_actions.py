@@ -83,13 +83,15 @@ def cue_probe(model, tok, features, gold, device):
     return out
 
 
-def evaluate(model, tok):
+def evaluate(model, tok, *, device_split="development"):
     if model.training:
         raise ValueError("Expected frozen weights")
     device = model.cell.P.weight.device
     model.cpu()
     gold = torch.tensor([target(tok, c) for c in COLORS])
-    nouns = [x.noun for x in DOMAINS["development"]]
+    if device_split not in ("train", "development"):
+        raise ValueError("Development probes only")
+    nouns = [x.noun for x in DOMAINS[device_split]]
 
     @lru_cache(None)
     def feat(r):
@@ -175,6 +177,8 @@ def evaluate(model, tok):
         all_four=int(hit.all(-1).all(-1).sum()),
         same_response=int((out[:, 1:3, 0] == out[:, 1:3, 1]).sum()),
     )
+    if device_split == "train":
+        return dict(geometry=geometry, decisions=decisions)
     model.cpu()
     cues = cue_probe(model, tok, feat, gold, device)
     return dict(valid_spans=valid, geometry=geometry, dynamics=dynamics, decisions=decisions, cues=cues)

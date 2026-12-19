@@ -49,6 +49,29 @@ class V41(V4):
 
 
 @dataclass(frozen=True)
+class V412(V41):
+    """Independent controls, all off the legacy initialization path."""
+
+    compound: str = "hybrid"
+    routing: str = "query"
+    controlled: bool = True
+    fixed_gate: bool = False
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.compound not in ("sum", "product", "hybrid") or self.routing not in ("none", "query", "record"):
+            raise ValueError("Unknown binding or routing control")
+        if self.addressing != "combined" or not self.path_copy:
+            raise ValueError("4.1.2 requires structured combined keys and path copying")
+        if type(self.controlled) is not bool or type(self.fixed_gate) is not bool:
+            raise ValueError("Expected boolean controls")
+
+    @property
+    def parameters(self):
+        return super().parameters + (1025 if self.routing != "none" else 0) - (257 if self.fixed_gate else 0)
+
+
+@dataclass(frozen=True)
 class Evidence:
     valid: Tensor
     keys: Tensor
@@ -57,6 +80,7 @@ class Evidence:
     forward: Tensor
     reverse: Tensor
     links: Tensor
+    summary: Tensor
 
     def expand_batch(self, size):
         return Evidence(**{k: x.expand(size, *x.shape[1:]) for k, x in vars(self).items()})
@@ -88,6 +112,10 @@ class Binding(nn.Module):
         self.context = nn.Linear(16, 32, bias=False)
         self.controls = nn.Linear(16, 5)
         nn.init.zeros_(self.controls.bias)
+        if isinstance(design, V412) and design.routing != "none":
+            self.request = nn.Linear(32, 16, bias=False)
+            self.record = nn.Linear(32, 16, bias=False)
+            self.strength = nn.Parameter(torch.zeros(()))
 
     def encode(self, memory):
         src = memory.sources
@@ -121,10 +149,10 @@ class Binding(nn.Module):
             mass = valid.float() / within.sum(-1).clamp_min(1)
             scale = mass / mass.sum(-1, keepdim=True).clamp_min(1).sqrt()
             matrix = payload.tanh().transpose(1, 2) @ (F.normalize(address, dim=-1) * scale[..., None])
-            evidence = Evidence(valid, F.normalize(left, dim=-1), features, matrix, forward, reverse, links)
+            evidence = Evidence(valid, F.normalize(left, dim=-1), features, matrix, forward, reverse, links, summary)
             return BoundMemory(**vars(memory), evidence=evidence)
 
-    def step(self, memory, query, previous):
+    def step(self, memory, query, previous, request=None):
         """All state is per token and per chunk. Carry it only between Core passes."""
         with torch.autocast(query.device.type, enabled=False):
             ev = memory.evidence
@@ -143,7 +171,19 @@ class Binding(nn.Module):
 
             q = F.normalize(pack(query), dim=-1)
             direction, carry, strength, support, mix = self.controls(q).sigmoid().split(1, dim=-1)
-            start = _with_null(6 * (q @ ev.keys.transpose(1, 2)), ev.valid[:, None])
+            scores = 6 * (q @ ev.keys.transpose(1, 2))
+            if hasattr(self, "request"):
+                # One score per record, broadcast to its eligible positions. The
+                # capacity control sees the record alone with identical projections.
+                keys = F.normalize(self.record(ev.summary), dim=-1)
+                if self.design.routing == "query":
+                    live = F.normalize(self.request(pack(request)), dim=-1)
+                    relevance = live @ keys.transpose(1, 2)
+                else:
+                    local = F.normalize(self.request(ev.summary), dim=-1)
+                    relevance = (local * keys).sum(-1)[:, None]
+                scores = scores + 6 * self.strength.sigmoid() * relevance
+            start = _with_null(scores, ev.valid[:, None])
             history = None
             if previous is not None and self.design.bridge:
                 history, pointer = pack(previous).split((32, ev.valid.size(1)), dim=-1)
