@@ -1,0 +1,60 @@
+{
+  "fingerprint": "d47e28b7760c098803945c0c888d78140afb87ce87c0642b957dc64d3bd415de",
+  "worlds": 120,
+  "start": 240,
+  "device": "cuda:0",
+  "original_prompt": {
+    "baseline": {
+      "correct": 37,
+      "both_correct": 0
+    },
+    "copy_path": {
+      "correct": 112,
+      "both_correct": 103
+    },
+    "endpoint": {
+      "correct": 112,
+      "both_correct": 103
+    },
+    "unique_prior_max": {
+      "correct": 120,
+      "both_correct": 120
+    }
+  },
+  "different_ending": {
+    "baseline": {
+      "correct": 0,
+      "both_correct": 0
+    },
+    "copy_path": {
+      "correct": 0,
+      "both_correct": 0
+    },
+    "endpoint": {
+      "correct": 111,
+      "both_correct": 103
+    },
+    "unique_prior_max": {
+      "correct": 120,
+      "both_correct": 120
+    }
+  },
+  "question_mark": {
+    "baseline": {
+      "correct": 1,
+      "both_correct": 0
+    },
+    "copy_path": {
+      "correct": 2,
+      "both_correct": 0
+    },
+    "endpoint": {
+      "correct": 107,
+      "both_correct": 98
+    },
+    "unique_prior_max": {
+      "correct": 120,
+      "both_correct": 120
+    }
+  }
+}

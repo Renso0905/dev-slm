@@ -60,7 +60,7 @@ def choose(model, hidden, memory, stop, remaining):
 
 
 @torch.inference_mode()
-def generate(model, tok, examples, *, fork_a=True, fork_b=True):
+def generate(model, tok, examples, *, fork_a=True, fork_b=True, copy_path=None):
     """Greedy first action and newline from the model's own token. No candidate set or teacher forcing."""
     if model.training or any(e.scope.split != "development" for e in examples):
         raise ValueError("Expected frozen development run")
@@ -74,6 +74,8 @@ def generate(model, tok, examples, *, fork_a=True, fork_b=True):
         if fork_b:
             visible = model.forward_prelude_hidden(x, attention_allow_mask=allow)[:, :prefix]
             memory = model.encode_episodic_memory(batch, query_ctx=visible.mean(1))
+            if copy_path is not None:
+                memory = copy_path.bind(memory, x[:, :prefix])
         kwargs = dict(encoded_mem=memory, num_loops=LOOPS)
         h, cache, _ = model.forward_hidden(
             x, rows=rows if model.cell and fork_a else (), attention_allow_mask=allow, use_cache=True, **kwargs

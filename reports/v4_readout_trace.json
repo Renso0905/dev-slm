@@ -1,0 +1,35 @@
+{
+  "worlds": 120,
+  "fingerprint": "d47e28b7760c098803945c0c888d78140afb87ce87c0642b957dc64d3bd415de",
+  "first_action_changes": {
+    "swap_all": 2,
+    "swap_matrix_only": 1,
+    "zero_matrix": 1,
+    "remove_joins": 0,
+    "swap_copy_sources_only": 2
+  },
+  "means": {
+    "matrix_relative_change": 0.030102912336587906,
+    "copy_route": 0.9999764561653137,
+    "single_token_margin": 0.5320926904678345,
+    "swap_all_max_probability_shift": 0.019800404086709023,
+    "swap_matrix_only_max_probability_shift": 0.0005693772691302001,
+    "zero_matrix_max_probability_shift": 0.0005995836690999568,
+    "remove_joins_max_probability_shift": 0.0005966685130260885,
+    "swap_copy_sources_only_max_probability_shift": 0.0198198389261961,
+    "copy_on_bridge": 0.05115503817796707,
+    "copy_on_correct_endpoint": 0.273982435464859,
+    "pass_1_bridge_mass": 0.014981022104620934,
+    "pass_1_endpoint_mass": 0.047798171639442444,
+    "pass_1_common_mass": 0.4073255956172943,
+    "pass_2_bridge_mass": 0.01694708690047264,
+    "pass_2_endpoint_mass": 0.04669398069381714,
+    "pass_2_common_mass": 0.2602642774581909,
+    "pass_3_bridge_mass": 0.014005444012582302,
+    "pass_3_endpoint_mass": 0.03874934837222099,
+    "pass_3_common_mass": 0.24533160030841827,
+    "pass_4_bridge_mass": 0.013784089125692844,
+    "pass_4_endpoint_mass": 0.0378890223801136,
+    "pass_4_common_mass": 0.2414551079273224
+  }
+}
