@@ -77,7 +77,14 @@ class RelationalLiquid(Liquid):
                     if not end <= left < right <= len(x):
                         raise ValueError("Invalid action span")
                     action = x[left:right].mean(0)
-                    subject = action if mode == "action" else subject + action
+                    compound = getattr(self.design, "compound", "sum")
+                    if compound == "sum":
+                        subject = action if mode == "action" else subject + action
+                    else:
+                        # Equalize span scales before a multiplicative conjunction.
+                        u = F.rms_norm(subject, (256,), eps=1e-6)
+                        v = F.rms_norm(action, (256,), eps=1e-6)
+                        subject = u * v if compound == "product" else u + v + u * v
             else:
                 subject = x.mean(0)
             return F.normalize(self.W_k(subject), dim=-1)

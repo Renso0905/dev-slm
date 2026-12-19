@@ -136,6 +136,10 @@ class Liquid(nn.Module):
                 2 * self.G(code.float()).sigmoid() if self.arm == "BACA" and code is not None else torch.ones_like(raw)
             )
             v = gate * raw
+            if getattr(self.design, "controlled", False):
+                # Reduce large drives smoothly before both candidate and clock.
+                # Keep the original rate bounds and learned time scales.
+                v = v * torch.rsqrt(1 + v.square().mean(-1, keepdim=True))
             gain = torch.ones_like(v)
             if self.arm == "BACA":
                 gain, trace = regulate(v, trace, qualified, calibration, habituate, desensitize)
