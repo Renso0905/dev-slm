@@ -22,10 +22,10 @@ PRIMARY = ("original", *CATEGORIES["vocabulary"])
 PANELS = {"repeat": PRIMARY, "fresh": tuple("fresh_" + k for k in PRIMARY)}
 
 
-def fresh(name):
+def fresh(name, *, seed=729510, split="screen"):
     rec, query = FORMATS[name]
-    rng = Random(729510)
-    rows = cases("exception", "screen")
+    rng = Random(seed)
+    rows = cases("exception", split)
     result = []
     for i in range(GROUPS):
         order = rng.sample(range(12), 12)
@@ -39,10 +39,15 @@ def fresh(name):
 
 def panels(tok):
     result = {k: trials(k) for k in FORMATS}
+    extend(tok, result, "fresh_")
+    return result
+
+
+def extend(tok, result, prefix, **options):
     old = [*result.values(), *(cases("exception", s) for s in ALL_SPLITS), *(panel("exception", s) for s in ORDERS)]
     seen = {tuple(tok.encode(r.prompt)) for rows in old for r in rows}
     for name in PRIMARY:
-        rows = fresh(name)
+        rows = fresh(name, **options)
         for a, b in zip(rows[::2], rows[1::2], strict=True):
             x, y = tuple(tok.encode(a.prompt)), tuple(tok.encode(b.prompt))
             absent = set(tok.encode(" " + a.answer + " " + b.answer))
@@ -58,8 +63,7 @@ def panels(tok):
                 "Invalid fresh pair",
             )
             seen.update((x, y))
-        result["fresh_" + name] = rows
-    return result
+        result[prefix + name] = rows
 
 
 @torch.inference_mode()

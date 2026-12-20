@@ -53,14 +53,17 @@ def language(model, rows):
 
 
 @torch.inference_mode()
-def reasoning(model, tok, prepared):
+def reasoning(model, tok, prepared, *, sweep=()):
     results = {}
     for name, (rows, ids) in prepared.items():
         record = {}
         primary = any(name in keys for keys in PANELS.values())
-        for mode in ("4", "uniform", "suffix") if primary else ("4",):
+        modes = ("4", "uniform", "suffix") if primary or name in sweep else ("4",)
+        if name in sweep:
+            modes += ("1", "2", "8")
+        for mode in modes:
             x = ids[:, -3:] if mode == "suffix" else ids
-            _, words, ends = predict(model, x, LOOPS, disable=mode == "uniform")
+            _, words, ends = predict(model, x, int(mode) if mode.isdigit() else LOOPS, disable=mode == "uniform")
             score = measure(rows, words.tolist(), (ends == tok.token_to_id("\n")).tolist(), tok)
             record[mode] = pack(summarize(score))
             if mode == "4":
