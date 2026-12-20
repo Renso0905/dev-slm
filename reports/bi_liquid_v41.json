@@ -1,0 +1,579 @@
+{
+  "protocol": "bi-liquid-baca-v4.1-screen-1",
+  "training_device": "cuda",
+  "tasks": {
+    "facts": {
+      "1701": {
+        "device": "cuda",
+        "budget": {"steps": 200, "size": 8, "stream": "4e1b13cc9c6dcfa0f69c8c4dcc7fba97e6c2c1b2c70504f9bf07ccd27bb83b2f", "input_positions": 13600, "evidence_tokens": 52800, "ntp_targets": 3200, "seed": 1701, "loops": 4, "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c"},
+        "results": {
+          "v4": {
+            "weights": 1998077,
+            "fingerprint": "15c416cc4dfd49c56da786ec63de81d41add96185bf188312127efed5d3488be",
+            "final_window_nll": 0.5234395322576165,
+            "metrics": {
+              "worlds": 120,
+              "owner": {"original": 63, "edited": 64, "both": 34, "changed": 64},
+              "color": {"original": 105, "edited": 101, "both": 87, "changed": 105},
+              "composition": {"original": 33, "edited": 48, "both": 0, "changed": 1},
+              "irrelevant": {"original": 33, "edited": 38, "both": 30, "changed": 71},
+              "guided": {"original": 59, "edited": 59, "both": 27, "changed": 59},
+              "competition": {"original": 25, "edited": 24, "both": 0, "changed": 4},
+              "fresh": {"original": 36, "edited": 36, "both": 0, "changed": 0},
+              "fresh_irrelevant": {"original": 36, "edited": 39, "both": 32, "changed": 69},
+              "renamed_owner": 3,
+              "missing_owner": 0,
+              "missing_item": 0
+            }
+          },
+          "v41": {
+            "weights": 1998334,
+            "fingerprint": "4c11c742f36c47622997b13f31730ac0ff37a456b99f31e0a3da3d8f4bfca135",
+            "final_window_nll": 0.37072027896298093,
+            "metrics": {
+              "worlds": 120,
+              "owner": {"original": 120, "edited": 120, "both": 120, "changed": 120},
+              "color": {"original": 97, "edited": 100, "both": 79, "changed": 93},
+              "composition": {"original": 26, "edited": 39, "both": 1, "changed": 25},
+              "irrelevant": {"original": 26, "edited": 29, "both": 21, "changed": 69},
+              "guided": {"original": 97, "edited": 108, "both": 85, "changed": 97},
+              "competition": {"original": 23, "edited": 19, "both": 0, "changed": 17},
+              "fresh": {"original": 32, "edited": 27, "both": 1, "changed": 23},
+              "fresh_irrelevant": {"original": 32, "edited": 35, "both": 25, "changed": 60},
+              "renamed_owner": 8,
+              "missing_owner": 0,
+              "missing_item": 0
+            }
+          }
+        },
+        "without_gate": {
+          "owner": {"original": 87, "edited": 93, "both": 81, "changed": 101},
+          "item": {"original": 70, "edited": 71, "both": 58, "changed": 71},
+          "compose": {"original": 0, "edited": 0, "both": 0, "changed": 79}
+        }
+      },
+      "1702": {
+        "device": "cuda",
+        "budget": {"steps": 200, "size": 8, "stream": "4e1b13cc9c6dcfa0f69c8c4dcc7fba97e6c2c1b2c70504f9bf07ccd27bb83b2f", "input_positions": 13600, "evidence_tokens": 52800, "ntp_targets": 3200, "seed": 1702, "loops": 4, "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c"},
+        "results": {
+          "v4": {
+            "weights": 1998077,
+            "fingerprint": "9f39be3b593c76c079946e128d8bcdfb3374dfe8283b9a36a7fef9292e3309cf",
+            "final_window_nll": 0.4597062546177767,
+            "metrics": {
+              "worlds": 120,
+              "owner": {"original": 43, "edited": 42, "both": 14, "changed": 37},
+              "color": {"original": 115, "edited": 115, "both": 114, "changed": 115},
+              "composition": {"original": 4, "edited": 7, "both": 0, "changed": 17},
+              "irrelevant": {"original": 4, "edited": 5, "both": 4, "changed": 22},
+              "guided": {"original": 42, "edited": 42, "both": 12, "changed": 37},
+              "competition": {"original": 0, "edited": 0, "both": 0, "changed": 2},
+              "fresh": {"original": 7, "edited": 6, "both": 0, "changed": 8},
+              "fresh_irrelevant": {"original": 7, "edited": 9, "both": 7, "changed": 21},
+              "renamed_owner": 8,
+              "missing_owner": 0,
+              "missing_item": 0
+            }
+          },
+          "v41": {
+            "weights": 1998334,
+            "fingerprint": "92f396652b3d15fb8c9bc95945cc7535f33d382699b9879d6c657c74b047bb39",
+            "final_window_nll": 0.5154171713069081,
+            "metrics": {
+              "worlds": 120,
+              "owner": {"original": 45, "edited": 33, "both": 19, "changed": 46},
+              "color": {"original": 118, "edited": 119, "both": 117, "changed": 119},
+              "composition": {"original": 41, "edited": 39, "both": 0, "changed": 1},
+              "irrelevant": {"original": 41, "edited": 48, "both": 39, "changed": 70},
+              "guided": {"original": 45, "edited": 34, "both": 19, "changed": 45},
+              "competition": {"original": 0, "edited": 0, "both": 0, "changed": 24},
+              "fresh": {"original": 44, "edited": 40, "both": 1, "changed": 2},
+              "fresh_irrelevant": {"original": 44, "edited": 47, "both": 41, "changed": 70},
+              "renamed_owner": 0,
+              "missing_owner": 0,
+              "missing_item": 0
+            }
+          }
+        },
+        "without_gate": {
+          "owner": {"original": 40, "edited": 43, "both": 3, "changed": 9},
+          "item": {"original": 87, "edited": 94, "both": 74, "changed": 85},
+          "compose": {"original": 44, "edited": 39, "both": 0, "changed": 0}
+        }
+      },
+      "1703": {
+        "device": "cuda",
+        "budget": {"steps": 200, "size": 8, "stream": "4e1b13cc9c6dcfa0f69c8c4dcc7fba97e6c2c1b2c70504f9bf07ccd27bb83b2f", "input_positions": 13600, "evidence_tokens": 52800, "ntp_targets": 3200, "seed": 1703, "loops": 4, "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c"},
+        "results": {
+          "v4": {
+            "weights": 1998077,
+            "fingerprint": "92581168951ffb39c08d9d54b1ce7663e218cd5c0c3ccc637373607f5d573a07",
+            "final_window_nll": 0.4892313400842249,
+            "metrics": {
+              "worlds": 120,
+              "owner": {"original": 42, "edited": 49, "both": 9, "changed": 19},
+              "color": {"original": 117, "edited": 118, "both": 115, "changed": 119},
+              "composition": {"original": 0, "edited": 0, "both": 0, "changed": 22},
+              "irrelevant": {"original": 0, "edited": 0, "both": 0, "changed": 6},
+              "guided": {"original": 40, "edited": 48, "both": 6, "changed": 18},
+              "competition": {"original": 0, "edited": 0, "both": 0, "changed": 1},
+              "fresh": {"original": 0, "edited": 0, "both": 0, "changed": 20},
+              "fresh_irrelevant": {"original": 0, "edited": 0, "both": 0, "changed": 8},
+              "renamed_owner": 30,
+              "missing_owner": 0,
+              "missing_item": 0
+            }
+          },
+          "v41": {
+            "weights": 1998334,
+            "fingerprint": "3219f9de64d0f5b97502af4cab5b8a1a964faaf42519c699c04c38515d817440",
+            "final_window_nll": 0.35736865193699485,
+            "metrics": {
+              "worlds": 120,
+              "owner": {"original": 101, "edited": 100, "both": 97, "changed": 109},
+              "color": {"original": 120, "edited": 120, "both": 120, "changed": 120},
+              "composition": {"original": 0, "edited": 0, "both": 0, "changed": 109},
+              "irrelevant": {"original": 0, "edited": 0, "both": 0, "changed": 0},
+              "guided": {"original": 101, "edited": 100, "both": 97, "changed": 109},
+              "competition": {"original": 0, "edited": 0, "both": 0, "changed": 60},
+              "fresh": {"original": 0, "edited": 0, "both": 0, "changed": 100},
+              "fresh_irrelevant": {"original": 0, "edited": 0, "both": 0, "changed": 0},
+              "renamed_owner": 21,
+              "missing_owner": 0,
+              "missing_item": 0
+            }
+          }
+        },
+        "without_gate": {
+          "owner": {"original": 48, "edited": 49, "both": 16, "changed": 26},
+          "item": {"original": 116, "edited": 112, "both": 111, "changed": 113},
+          "compose": {"original": 1, "edited": 0, "both": 0, "changed": 26}
+        }
+      }
+    },
+    "buttons": {
+      "1701": {
+        "device": "cpu",
+        "budget": {"steps": 200, "size": 8, "stream": "152d13812609f55ef2979d0e16b9404c3da12a7a0e604ed06b892f4f20b79bc3", "input_positions": 32822, "evidence_tokens": 67244, "ntp_targets": 3200, "seed": 1701, "loops": 4, "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c"},
+        "results": {
+          "v4": {
+            "weights": 1998077,
+            "fingerprint": "7c5a3c62902203c1ca37e31066c218a5313581d9c9fb28ec0e0e626d2de388c6",
+            "final_window_nll": 0.20242322443868033,
+            "metrics": {
+              "pairs": 120,
+              "mean_key_cosine": 0.9999999910593033,
+              "split": 240,
+              "routed_a": 60,
+              "saved_a": 240,
+              "immediate": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "split_zero": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "split_delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "retention": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "return_a": {"correct": 46, "valid": 240, "flips": 74, "both": 0},
+              "forced_a": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "active_b": {"correct": 17, "valid": 240, "flips": 103, "both": 0},
+              "plain": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "off": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "swapped": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "same": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "opposite": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "both_relations": 0
+            }
+          },
+          "v41": {
+            "weights": 1998334,
+            "fingerprint": "cd10f7e87f812675703505ccddda6a56d7c78d3a0864c01071799cbcec9bb191",
+            "final_window_nll": 0.18499644318151695,
+            "metrics": {
+              "pairs": 120,
+              "mean_key_cosine": -0.10486892883976301,
+              "split": 240,
+              "routed_a": 166,
+              "saved_a": 240,
+              "immediate": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "split_zero": {"correct": 126, "valid": 240, "flips": 120, "both": 63},
+              "split_delay": {"correct": 86, "valid": 240, "flips": 34, "both": 0},
+              "retention": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "return_a": {"correct": 106, "valid": 240, "flips": 14, "both": 0},
+              "forced_a": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "active_b": {"correct": 74, "valid": 240, "flips": 46, "both": 0},
+              "plain": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "off": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "swapped": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "same": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "opposite": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "both_relations": 0
+            }
+          },
+          "action": {
+            "weights": 1998334,
+            "fingerprint": "e9aebd6eb77f7c34ab4c00124b5d9987317ffffda6e69346bd6c30b1cfe6bb33",
+            "final_window_nll": 0.0005697775938097038,
+            "metrics": {
+              "pairs": 120,
+              "mean_key_cosine": -0.4265532436470191,
+              "split": 240,
+              "routed_a": 190,
+              "saved_a": 240,
+              "immediate": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "delay": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "split_zero": {"correct": 114, "valid": 240, "flips": 120, "both": 57},
+              "split_delay": {"correct": 114, "valid": 240, "flips": 120, "both": 57},
+              "retention": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "return_a": {"correct": 95, "valid": 240, "flips": 25, "both": 0},
+              "forced_a": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "active_b": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "plain": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "off": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "swapped": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "same": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "opposite": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "both_relations": 0
+            }
+          },
+          "penalty": {
+            "weights": 1998334,
+            "fingerprint": "3150adff4e30a98100cfea5688f830c9012786b8ea7f8d0fd1d1ef57ca786002",
+            "final_window_nll": 0.0004390079171207617,
+            "metrics": {
+              "pairs": 120,
+              "mean_key_cosine": -0.3915929213166237,
+              "split": 240,
+              "routed_a": 240,
+              "saved_a": 240,
+              "immediate": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "delay": {"correct": 139, "valid": 240, "flips": 19, "both": 19},
+              "split_zero": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "split_delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "retention": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "return_a": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "forced_a": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "active_b": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "plain": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "off": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "swapped": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "same": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "opposite": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "both_relations": 0
+            }
+          }
+        }
+      },
+      "1702": {
+        "device": "cpu",
+        "budget": {"steps": 200, "size": 8, "stream": "152d13812609f55ef2979d0e16b9404c3da12a7a0e604ed06b892f4f20b79bc3", "input_positions": 32822, "evidence_tokens": 67244, "ntp_targets": 3200, "seed": 1702, "loops": 4, "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c"},
+        "results": {
+          "v4": {
+            "weights": 1998077,
+            "fingerprint": "655f1ebdd27bb13d297c1850ffa630c5d3ae512d5f3d3d6944382f8c6171d7cf",
+            "final_window_nll": 0.3472189047932625,
+            "metrics": {
+              "pairs": 120,
+              "mean_key_cosine": 1.0000000029802323,
+              "split": 240,
+              "routed_a": 240,
+              "saved_a": 240,
+              "immediate": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "split_zero": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "split_delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "retention": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "return_a": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "forced_a": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "active_b": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "plain": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "off": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "swapped": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "same": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "opposite": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "both_relations": 0
+            }
+          },
+          "v41": {
+            "weights": 1998334,
+            "fingerprint": "5e8623fea46ce2a81a8d9fce78e68c5e4eb2010db65bbc47afd7aab5841ba1cb",
+            "final_window_nll": 0.10103589687625572,
+            "metrics": {
+              "pairs": 120,
+              "mean_key_cosine": -0.23071605811516444,
+              "split": 240,
+              "routed_a": 100,
+              "saved_a": 240,
+              "immediate": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "delay": {"correct": 210, "valid": 240, "flips": 90, "both": 90},
+              "split_zero": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "split_delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "retention": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "return_a": {"correct": 50, "valid": 240, "flips": 70, "both": 0},
+              "forced_a": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "active_b": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "plain": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "off": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "swapped": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "same": {"correct": 235, "valid": 240, "flips": 115, "both": 115},
+              "opposite": {"correct": 5, "valid": 240, "flips": 115, "both": 0},
+              "both_relations": 0
+            }
+          },
+          "action": {
+            "weights": 1998334,
+            "fingerprint": "5b70bc5388743241be0e3fb4b8a6b4fbbc28731170352cf26fa99f3410fa7680",
+            "final_window_nll": 0.11411216053260433,
+            "metrics": {
+              "pairs": 120,
+              "mean_key_cosine": -0.26368227824568746,
+              "split": 240,
+              "routed_a": 26,
+              "saved_a": 240,
+              "immediate": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "delay": {"correct": 223, "valid": 240, "flips": 103, "both": 103},
+              "split_zero": {"correct": 123, "valid": 240, "flips": 87, "both": 45},
+              "split_delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "retention": {"correct": 187, "valid": 240, "flips": 67, "both": 67},
+              "return_a": {"correct": 15, "valid": 240, "flips": 105, "both": 0},
+              "forced_a": {"correct": 187, "valid": 240, "flips": 67, "both": 67},
+              "active_b": {"correct": 2, "valid": 240, "flips": 118, "both": 0},
+              "plain": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "off": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "swapped": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "same": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "opposite": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "both_relations": 0
+            }
+          },
+          "penalty": {
+            "weights": 1998334,
+            "fingerprint": "649373a6e09bc1dd839ce629430630a8f48cdf03b62bab63cf987de9d60d077c",
+            "final_window_nll": 0.0009686241352392244,
+            "metrics": {
+              "pairs": 120,
+              "mean_key_cosine": -0.14606976937502622,
+              "split": 240,
+              "routed_a": 240,
+              "saved_a": 240,
+              "immediate": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "delay": {"correct": 209, "valid": 240, "flips": 89, "both": 89},
+              "split_zero": {"correct": 123, "valid": 240, "flips": 41, "both": 22},
+              "split_delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "retention": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "return_a": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "forced_a": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "active_b": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "plain": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "off": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "swapped": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "same": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "opposite": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "both_relations": 0
+            }
+          }
+        }
+      },
+      "1703": {
+        "device": "cpu",
+        "budget": {"steps": 200, "size": 8, "stream": "152d13812609f55ef2979d0e16b9404c3da12a7a0e604ed06b892f4f20b79bc3", "input_positions": 32822, "evidence_tokens": 67244, "ntp_targets": 3200, "seed": 1703, "loops": 4, "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c"},
+        "results": {
+          "v4": {
+            "weights": 1998077,
+            "fingerprint": "1f9ae055fe5043cbacbb3da5c65b37ef7a510958b710270df4fac947d90e80cd",
+            "final_window_nll": 0.1856107025881647,
+            "metrics": {
+              "pairs": 120,
+              "mean_key_cosine": 0.9999999900658926,
+              "split": 240,
+              "routed_a": 216,
+              "saved_a": 240,
+              "immediate": {"correct": 129, "valid": 240, "flips": 51, "both": 30},
+              "delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "split_zero": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "split_delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "retention": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "return_a": {"correct": 122, "valid": 240, "flips": 2, "both": 2},
+              "forced_a": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "active_b": {"correct": 120, "valid": 240, "flips": 6, "both": 3},
+              "plain": {"correct": 112, "valid": 240, "flips": 68, "both": 30},
+              "off": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "swapped": {"correct": 111, "valid": 240, "flips": 51, "both": 21},
+              "same": {"correct": 107, "valid": 240, "flips": 73, "both": 30},
+              "opposite": {"correct": 133, "valid": 240, "flips": 73, "both": 43},
+              "both_relations": 0
+            }
+          },
+          "v41": {
+            "weights": 1998334,
+            "fingerprint": "a8ce477676523fbe3cd4b5f7b12f1c6400a821e7b607e5bda5253c8c07fc5a3c",
+            "final_window_nll": 0.1258763214983992,
+            "metrics": {
+              "pairs": 120,
+              "mean_key_cosine": -0.8248984505732854,
+              "split": 240,
+              "routed_a": 100,
+              "saved_a": 240,
+              "immediate": {"correct": 238, "valid": 240, "flips": 118, "both": 118},
+              "delay": {"correct": 138, "valid": 240, "flips": 18, "both": 18},
+              "split_zero": {"correct": 120, "valid": 240, "flips": 78, "both": 39},
+              "split_delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "retention": {"correct": 233, "valid": 240, "flips": 113, "both": 113},
+              "return_a": {"correct": 101, "valid": 240, "flips": 111, "both": 46},
+              "forced_a": {"correct": 233, "valid": 240, "flips": 113, "both": 113},
+              "active_b": {"correct": 8, "valid": 240, "flips": 112, "both": 0},
+              "plain": {"correct": 238, "valid": 240, "flips": 118, "both": 118},
+              "off": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "swapped": {"correct": 2, "valid": 240, "flips": 118, "both": 0},
+              "same": {"correct": 218, "valid": 240, "flips": 98, "both": 98},
+              "opposite": {"correct": 2, "valid": 240, "flips": 118, "both": 0},
+              "both_relations": 0
+            }
+          },
+          "action": {
+            "weights": 1998334,
+            "fingerprint": "c5c7bcdaadef98373d235d80295d5afe5d43c7d136fcff24c5b5db2e1491c225",
+            "final_window_nll": 0.3400740212202072,
+            "metrics": {
+              "pairs": 120,
+              "mean_key_cosine": -0.4573411886890729,
+              "split": 240,
+              "routed_a": 240,
+              "saved_a": 240,
+              "immediate": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "delay": {"correct": 233, "valid": 240, "flips": 113, "both": 113},
+              "split_zero": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "split_delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "retention": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "return_a": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "forced_a": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "active_b": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "plain": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "off": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "swapped": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "same": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "opposite": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "both_relations": 0
+            }
+          },
+          "penalty": {
+            "weights": 1998334,
+            "fingerprint": "0223802baf9d335fdbe176fa9ba9d0c92c8e0ccaf7d766f2bce3847efd4beaa8",
+            "final_window_nll": 0.0004267903008258145,
+            "metrics": {
+              "pairs": 120,
+              "mean_key_cosine": -0.41584040770928066,
+              "split": 240,
+              "routed_a": 240,
+              "saved_a": 240,
+              "immediate": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "delay": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "split_zero": {"correct": 126, "valid": 240, "flips": 120, "both": 63},
+              "split_delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "retention": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "return_a": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "forced_a": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "active_b": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "plain": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+              "off": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+              "swapped": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "same": {"correct": 210, "valid": 240, "flips": 90, "both": 90},
+              "opposite": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+              "both_relations": 0
+            }
+          }
+        }
+      }
+    },
+    "joint": {
+      "1701": {
+        "device": "cpu",
+        "budget": {"steps": 400, "size": 8, "stream": "564fa43c796ed1fc30e9b85f5bd3b80baacb2cd88e32b3fb7d492093f360018e", "input_positions": 46422, "evidence_tokens": 120044, "ntp_targets": 6400, "seed": 1701, "loops": 4, "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c"},
+        "results": {
+          "v4": {
+            "weights": 1998077,
+            "fingerprint": "f797c5964652cf7cd0f712fbb9706e1036916a5bdcc612b4b69280dd1a2936b2",
+            "final_window_nll": 0.11520416919134732,
+            "metrics": {
+              "buttons": {
+                "pairs": 120,
+                "mean_key_cosine": 0.9999999726812044,
+                "split": 240,
+                "routed_a": 60,
+                "saved_a": 240,
+                "immediate": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+                "delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+                "split_zero": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+                "split_delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+                "retention": {"correct": 225, "valid": 240, "flips": 105, "both": 105},
+                "return_a": {"correct": 105, "valid": 240, "flips": 63, "both": 24},
+                "forced_a": {"correct": 225, "valid": 240, "flips": 105, "both": 105},
+                "active_b": {"correct": 64, "valid": 240, "flips": 56, "both": 0},
+                "plain": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+                "off": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+                "swapped": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+                "same": {"correct": 0, "valid": 0, "flips": 0, "both": 0},
+                "opposite": {"correct": 0, "valid": 0, "flips": 0, "both": 0},
+                "both_relations": 0
+              },
+              "facts": {
+                "worlds": 120,
+                "owner": {"original": 98, "edited": 101, "both": 84, "changed": 98},
+                "color": {"original": 120, "edited": 120, "both": 120, "changed": 120},
+                "composition": {"original": 29, "edited": 21, "both": 0, "changed": 54},
+                "irrelevant": {"original": 29, "edited": 29, "both": 28, "changed": 29},
+                "guided": {"original": 98, "edited": 101, "both": 84, "changed": 98},
+                "competition": {"original": 4, "edited": 4, "both": 0, "changed": 33},
+                "fresh": {"original": 30, "edited": 19, "both": 0, "changed": 60},
+                "fresh_irrelevant": {"original": 30, "edited": 26, "both": 26, "changed": 33},
+                "renamed_owner": 0,
+                "missing_owner": 0,
+                "missing_item": 0
+              }
+            }
+          },
+          "v41": {
+            "weights": 1998334,
+            "fingerprint": "ec2bea4fb7bdbbc485605bfc6c392af452010cfd9d077804829e2f62df961f70",
+            "final_window_nll": 0.023537104108854692,
+            "metrics": {
+              "buttons": {
+                "pairs": 120,
+                "mean_key_cosine": -0.30519265768428644,
+                "split": 240,
+                "routed_a": 56,
+                "saved_a": 240,
+                "immediate": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+                "delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+                "split_zero": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+                "split_delay": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+                "retention": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+                "return_a": {"correct": 105, "valid": 240, "flips": 71, "both": 28},
+                "forced_a": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+                "active_b": {"correct": 66, "valid": 240, "flips": 54, "both": 0},
+                "plain": {"correct": 240, "valid": 240, "flips": 120, "both": 120},
+                "off": {"correct": 120, "valid": 240, "flips": 0, "both": 0},
+                "swapped": {"correct": 0, "valid": 240, "flips": 120, "both": 0},
+                "same": {"correct": 0, "valid": 0, "flips": 0, "both": 0},
+                "opposite": {"correct": 0, "valid": 0, "flips": 0, "both": 0},
+                "both_relations": 0
+              },
+              "facts": {
+                "worlds": 120,
+                "owner": {"original": 120, "edited": 120, "both": 120, "changed": 120},
+                "color": {"original": 120, "edited": 120, "both": 120, "changed": 120},
+                "composition": {"original": 18, "edited": 19, "both": 0, "changed": 71},
+                "irrelevant": {"original": 18, "edited": 18, "both": 18, "changed": 29},
+                "guided": {"original": 120, "edited": 120, "both": 120, "changed": 120},
+                "competition": {"original": 0, "edited": 0, "both": 0, "changed": 38},
+                "fresh": {"original": 17, "edited": 15, "both": 0, "changed": 77},
+                "fresh_irrelevant": {"original": 17, "edited": 19, "both": 17, "changed": 24},
+                "renamed_owner": 0,
+                "missing_owner": 0,
+                "missing_item": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
