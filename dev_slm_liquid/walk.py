@@ -16,6 +16,7 @@ class RelationWalk(nn.Module):
         if aligned:
             nn.init.eye_(self.request.weight)
         self.control = None
+        self.specific = False
 
     def enable_codes(self):
         # A shared nonlinear bottleneck for both observed phrases and free query words.
@@ -69,6 +70,9 @@ class RelationWalk(nn.Module):
         # A token may contribute to query and record, but never from a future position.
         match = ids.repeat_interleave(chunks, 0)[:, :, None] == src.ids[:, None, :]
         seen = (visible.float() @ match.float()) > 0
+        if hasattr(self, "context_profiles"):
+            # Context can extend predicate recognition, never subject identity.
+            seen = seen | self.context_profiles.matches(ids.repeat_interleave(chunks, 0), src.ids, visible, inside)
         phrase = within & inside[:, None]
         weights = self.salience(tokens).transpose(1, 2).masked_fill(~phrase, -1e9).softmax(-1) * phrase
         relation = F.normalize(weights @ terms, dim=-1)
@@ -83,6 +87,15 @@ class RelationWalk(nn.Module):
             words = F.rms_norm(embedding(ids).float(), (64,), eps=1e-5).repeat_interleave(chunks, 0)
             sim = self.affinities(tokens, words, weights)
             logits = logits + 6 * (visible.float() @ sim.relu()) / visible.sum(-1, keepdim=True).clamp_min(1).sqrt()
+        if self.specific or self.control == "specific":
+            count = frequency[:, None].expand_as(phrase)
+            rarest = count.masked_fill(~phrase, count.size(-1) + 1).amin(-1, keepdim=True)
+            phrase = phrase & (count == rarest)
+        requested = (seen.float() @ phrase.float().transpose(1, 2)) > 0
+        if self.specific:
+            # Give exact, informative terms priority over arbitrary learned
+            # similarities, including at a branch on the first hop.
+            logits = logits + 12 * requested.float()
         if self.control == "flat":
             logits = torch.zeros_like(logits)
         anchor = seen & source[:, None]
@@ -97,13 +110,6 @@ class RelationWalk(nn.Module):
             # A further hop requires a visible cue for the outgoing relation. Send
             # mass only from a reached endpoint to a matching source. Endpoints
             # without a continuation keep their mass, even on later passes.
-            if self.control == "specific":
-                # Frozen specificity check. A shared modifier alone cannot
-                # authorize another hop when a rarer predicate term is absent.
-                count = frequency[:, None].expand_as(phrase)
-                rarest = count.masked_fill(~phrase, count.size(-1) + 1).amin(-1, keepdim=True)
-                phrase = phrase & (count == rarest)
-            requested = (seen.float() @ phrase.float().transpose(1, 2)) > 0
             allowed = requested & source[:, None]
             strength = logits.exp() * allowed
             links = memory.evidence.links
