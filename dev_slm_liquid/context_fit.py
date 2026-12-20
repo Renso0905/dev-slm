@@ -50,7 +50,7 @@ def restore(root, wheels, out, seed, arm):
     return model, info
 
 
-def fit(model, rows, *, steps=STEPS):
+def fit(model, rows, *, steps=STEPS, midpoint=None):
     if not rows.is_cuda or rows.shape != (steps, BATCH, WIDTH):
         raise ValueError("Expected the matched CUDA stream")
     model.train()
@@ -72,6 +72,8 @@ def fit(model, rows, *, steps=STEPS):
         torch.nn.utils.clip_grad_norm_(model.core.parameters(), 1.0, error_if_nonfinite=True)
         opt.step()
         losses.append(loss.detach())
+        if midpoint is not None and step + 1 == steps // 2:
+            midpoint()
         if (step + 1) % 192 == 0:
             print(step + 1, round(torch.stack(losses[-64:]).mean().item(), 5), flush=True)
     torch.cuda.synchronize()
