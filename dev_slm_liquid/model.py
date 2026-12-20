@@ -21,6 +21,7 @@ from dev_slm.train.development_runtime import TENSORS
 from .architecture import DEFAULT, Architecture, GuardedCore
 from .binding import V4, Binding, BoundMemory
 from .contexts import Bank
+from .copy_path import PathSources
 from .liquid import EXTRA, Liquid
 from .relational import V3, RelationalLiquid, routed_bias
 from .scan import Cursor, EventCache, scan
@@ -49,6 +50,14 @@ class RotatedEmbedding(TiedFactorizedEmbedding):
 
 class EventPointer(PointerCoda):
     rows = ()
+
+    def scores(self, hidden, src):
+        route, token, span = super().scores(hidden, src)
+        if isinstance(src, PathSources):
+            if self.training:
+                raise ValueError("The copy path is a frozen readout intervention")
+            token = src.adjust(token)
+        return route, token, span
 
     def log_likelihood(self, h, labels, memory, embedder, chunk_tokens=4096):
         if not self.rows:
