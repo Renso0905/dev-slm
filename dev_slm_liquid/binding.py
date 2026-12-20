@@ -76,6 +76,80 @@ class V412(V41):
 
 
 @dataclass(frozen=True)
+class V413(V412):
+    """Two gated evidence factors. No task-specific token IDs or relation labels."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.routing != "query" or self.fixed_gate:
+            raise ValueError("v4.1.3 requires query routing and a learned pointer gate")
+
+    @property
+    def parameters(self):
+        return super().parameters + 64 * 32 + (64 + 32) * 2 * 16 + 2
+
+
+class FactorRouter(nn.Module):
+    """A content-addressed conjunction over the visible history and each individual record."""
+
+    def __init__(self):
+        super().__init__()
+        self.metric = nn.Linear(64, 32, bias=False)
+        self.stimulus = nn.Linear(64, 32, bias=False)
+        self.context = nn.Linear(32, 32, bias=False)
+        self.threshold = nn.Parameter(torch.zeros(2))
+
+    def forward(self, memory, ids, embedding, request, mask, *, control=None):
+        if control is not None and (self.training or control not in ("off", "fixed", "identity", "metric")):
+            raise ValueError("Expected a frozen routing control")
+        # [B,T,H] visibility, where H includes cached tokens. Never pool a future suffix.
+        b, t, _ = request.shape
+        h = ids.size(1)
+        if mask is None:
+            visible = torch.ones(t, h, device=ids.device, dtype=torch.bool).tril(h - t)
+            visible = visible.expand(b, -1, -1)
+        else:
+            visible = (mask[:, 0] == 0).expand(b, t, h)
+        chunks = memory.n_chunks
+        width = memory.chunk_size if chunks > 1 else t
+        rows = b * chunks
+        src = memory.sources
+        valid = memory.evidence.valid
+        ep = memory.chunk_tok_ep_idx
+        fact = src.origins[..., 1]
+        same = (ep[:, :, None] == ep[:, None, :]) & (fact[:, :, None] == fact[:, None, :])
+        within = (same & valid[:, :, None] & valid[:, None, :]).float()
+
+        # Basal branches match token identity and a learned metric in parallel.
+        token = F.rms_norm(embedding(ids).float(), (64,), eps=1e-5)
+        keys = F.normalize(self.metric(embedding(src.ids).float()), dim=-1)
+        query = F.normalize(self.metric(token), dim=-1).repeat_interleave(chunks, 0)
+        exact = ids.repeat_interleave(chunks, 0)[:, :, None] == src.ids[:, None, :]
+        identity = (exact.float() @ within).clamp_max(1)
+        affinity = (12 * (query @ keys.transpose(1, 2) - 0.60)).sigmoid()
+        association = (affinity @ within).clamp_max(1)
+        support = torch.stack((identity, association), dim=1)
+        # Each branch penalizes missing evidence relative to the best visible record.
+        # Unrepresented words cannot veto every record. No normalization across chunks.
+        deficit = support - support.amax(-1, keepdim=True)
+        stimulus = self.stimulus(token).view(b, h, 2, 16).transpose(1, 2)
+        live = self.context(F.rms_norm(request, (32,), eps=1e-5)).view(b, t, 2, 16).transpose(1, 2)
+        gates = (live @ stimulus.transpose(2, 3) / 4 + self.threshold[None, :, None, None]).sigmoid()
+        if control == "off":
+            gates = torch.zeros_like(gates)
+        elif control == "fixed":
+            gates = torch.full_like(gates, 0.5)
+        elif control in ("identity", "metric"):
+            selected = (1, 0) if control == "identity" else (0, 1)
+            gates = gates * gates.new_tensor(selected)[None, :, None, None]
+        gates = gates * visible[:, None]
+        gates = F.pad(gates, (0, 0, 0, width * chunks - t))
+        gates = gates.reshape(b, 2, chunks, width, h).transpose(1, 2).reshape(rows, 2, width, h)
+        # Summing log gains multiplies the two local vetoes before the start softmax.
+        return 8 * (gates @ deficit).sum(1)
+
+
+@dataclass(frozen=True)
 class Evidence:
     valid: Tensor
     keys: Tensor
@@ -120,6 +194,8 @@ class Binding(nn.Module):
             self.request = nn.Linear(32, 16, bias=False)
             self.record = nn.Linear(32, 16, bias=False)
             self.strength = nn.Parameter(torch.zeros(()))
+        if isinstance(design, V413):
+            self.factors = FactorRouter()
 
     def encode(self, memory):
         src = memory.sources
@@ -156,7 +232,7 @@ class Binding(nn.Module):
             evidence = Evidence(valid, F.normalize(left, dim=-1), features, matrix, forward, reverse, links, summary)
             return BoundMemory(**vars(memory), evidence=evidence)
 
-    def step(self, memory, query, previous, request=None):
+    def step(self, memory, query, previous, request=None, factors=None):
         """All state is per token and per chunk. Carry it only between Core passes."""
         with torch.autocast(query.device.type, enabled=False):
             ev = memory.evidence
@@ -187,6 +263,10 @@ class Binding(nn.Module):
                     local = F.normalize(self.request(ev.summary), dim=-1)
                     relevance = (local * keys).sum(-1)[:, None]
                 scores = scores + 6 * self.strength.sigmoid() * relevance
+            if hasattr(self, "factors"):
+                if factors is None:
+                    raise ValueError("Missing causal evidence factors")
+                scores = scores + factors
             start = _with_null(scores, ev.valid[:, None])
             history = None
             if previous is not None and self.design.bridge:

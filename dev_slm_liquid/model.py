@@ -2,7 +2,7 @@
 
 import sys
 from copy import copy
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 import torch
 from torch import nn
@@ -15,16 +15,25 @@ from dev_slm.model.cooperation import ReadState
 from dev_slm.model.initialize import TIER
 from dev_slm.model.layers import TiedFactorizedEmbedding
 from dev_slm.model.pointer import MAX_SPAN, PointerCoda, sequence_logp
-from dev_slm.model.recursive import RecursiveSLM, _depth_attn_mix
+from dev_slm.model.recursive import RecursiveKVCache, RecursiveSLM, _depth_attn_mix
 from dev_slm.train.development_runtime import TENSORS
 
 from .architecture import DEFAULT, Architecture, GuardedCore
-from .binding import V4, V41, V412, Binding, BoundMemory
+from .binding import V4, V41, V412, V413, Binding, BoundMemory
 from .contexts import Bank
 from .copy_path import PathSources
 from .liquid import EXTRA, Liquid
 from .relational import V3, RelationalLiquid, routed_bias
 from .scan import Cursor, EventCache, scan
+
+
+@dataclass
+class RoutingCache(RecursiveKVCache):
+    routing_ids: torch.Tensor | None = None
+
+    def expand_batch(self, batch_size):
+        ids = self.routing_ids.expand(batch_size, -1)
+        return RoutingCache(**vars(super().expand_batch(batch_size)), routing_ids=ids)
 
 
 def pristine_reference(seed):
@@ -239,6 +248,11 @@ class Unified(RecursiveSLM):
         # A view shares parameters but binds the scan to this forward and its checkpoint closures.
         view = copy(self)
         view._modules = self._modules.copy()
+        if isinstance(self.design, V413):
+            past = getattr(cache, "routing_ids", None)
+            if cache is not None and past is None:
+                raise ValueError("Missing v4.1.3 routing history")
+            view.routing_ids = ids if past is None else torch.cat((past, ids), dim=1)
         if rows or hasattr(self.pointer, "path_gate"):
             view.pointer = copy(self.pointer)
             view.pointer.capture_path = hasattr(self.pointer, "path_gate")
@@ -323,7 +337,11 @@ class Unified(RecursiveSLM):
                 request = None
                 if getattr(self.design, "routing", None) == "query":
                     request = torch.cat((self.pointer.q_start(x.float()), self.pointer.q_end(x.float())), -1)
-            read, next_binding, extra_bias = self.cell.binding.step(mem, query, prior, request)
+                factors = ()
+                if isinstance(self.design, V413):
+                    score = self.cell.binding.factors(mem, self.routing_ids, self.embedder.emb, request, add_mask)
+                    factors = (score,)
+            read, next_binding, extra_bias = self.cell.binding.step(mem, query, prior, request, *factors)
             if relational is not None:
                 read = read + self.cell.recall(relational, x)
             core = copy(self.core)
@@ -378,7 +396,7 @@ class Unified(RecursiveSLM):
     def forward_hidden(self, input_ids, *, rows=(), pointer_features=False, **kwargs):
         cache = kwargs.get("past_cache")
         capture = (pointer_features or self.pointer_output) and hasattr(self.pointer, "path_gate")
-        if not capture and not rows and not isinstance(cache, EventCache):
+        if not capture and not rows and not isinstance(cache, EventCache) and not isinstance(self.design, V413):
             return super().forward_hidden(input_ids, **kwargs)
         view = self._view(input_ids, rows, cache)
         h, next_cache, depth = RecursiveSLM.forward_hidden(view, input_ids, **kwargs)
@@ -386,6 +404,11 @@ class Unified(RecursiveSLM):
             h = view.pointer.read_features(h, view.pointer.last_read)
         if next_cache and isinstance(view.prelude, ObservedPrelude):
             next_cache = EventCache(**vars(next_cache), cursors=view.prelude.cursors)
+        if next_cache and isinstance(self.design, V413):
+            if isinstance(next_cache, EventCache):
+                next_cache.routing_ids = view.routing_ids.clone()
+            else:
+                next_cache = RoutingCache(**vars(next_cache), routing_ids=view.routing_ids.clone())
         return h, next_cache, depth
 
     def forward_logits(self, input_ids, **kwargs):
@@ -436,8 +459,9 @@ def scratch(arm="BACA", seed=1701, gain=1.0, *, rotate=False, design=DEFAULT):
         with torch.no_grad():
             model.embedder.logit_gain.fill_(gain)
     counts = model.counts()
+    limit = 2_500_000 if isinstance(design, V413) else 2_000_000
     if not (
-        sum(p.numel() for p in model.inference_parameters()) == counts["inference_total"] < 2_000_000
+        sum(p.numel() for p in model.inference_parameters()) == counts["inference_total"] < limit
         and sum(p.numel() for p in model.parameters()) == counts["train_total"]
     ):
         raise ValueError("Unified variant budget mismatch")

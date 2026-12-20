@@ -16,7 +16,7 @@ from dev_slm.memory.library import Scope
 from dev_slm.train.development import digest, seed
 from dev_slm.train.optim import HybridMuonAdamW, WSDSchedule
 
-from .binding import V41, V412
+from .binding import V41, V412, V413
 from .buttons_v41 import question
 from .contexts import CODES, Bank
 from .curriculum import Trial
@@ -26,6 +26,7 @@ from .stream import Reading, observations
 from .supplied import COLORS, ITEMS, LOOPS, PEOPLE, TOKENIZER, Example, load, target
 from .supplied import loss as fact_loss
 
+FACTOR_ARMS = {"v413": "v412", "mixed413": "mixed16"}
 BASE = V412(compound="sum", routing="none", controlled=False)
 ARMS = {
     "simple": V41(),
@@ -173,12 +174,13 @@ def button_step(model, tok, rows, goal, penalty):
 
 
 def fresh(arm, s):
-    model = scratch("BACA", seed=s, gain=0.125, design=PROBES[arm] if arm in PROBES else ARMS[arm])
+    design = V413() if arm in FACTOR_ARMS else (PROBES[arm] if arm in PROBES else ARMS[arm])
+    model = scratch("BACA", seed=s, gain=0.125, design=design)
     weights = sum(p.numel() for p in model.parameters())
     ids = [id(p) for group in model.parameter_groups_for_optim() for p in group]
     if (
         weights != model.counts()["inference_total"]
-        or weights >= 2000000
+        or weights >= (2_500_000 if arm in FACTOR_ARMS else 2_000_000)
         or len(ids) != len(set(ids))
         or set(ids) != {id(p) for p in model.parameters()}
     ):
@@ -208,7 +210,8 @@ def restore(path, device="cpu"):
 
 
 def train(tok, out, arm, s, steps, device):
-    if arm in PROBES and steps != 400:
+    stream_arm = FACTOR_ARMS.get(arm, arm)
+    if (arm in FACTOR_ARMS or arm in PROBES) and steps != 400:
         raise ValueError("The matched probe requires 400 updates")
     path = out / str(s) / (arm + ".pt")
     if path.exists() or steps < 4 or steps % 4:
@@ -234,13 +237,13 @@ def train(tok, out, arm, s, steps, device):
         opt.set_lr_multiplier(schedule.lr_multiplier(step))
         if step % 2:
             kind = "facts"
-            rows = probe_rows(arm, index, kind) if arm in PROBES else facts(index, simple)
+            rows = probe_rows(stream_arm, index, kind) if stream_arm in PROBES else facts(index, simple)
             validate_facts(rows)
             loss, tokens, observed = fact_loss(model, tok, rows)
             nll = loss.detach()
         else:
             kind = "buttons"
-            rows = probe_rows(arm, index, kind) if arm in PROBES else buttons(index, simple)
+            rows = probe_rows(stream_arm, index, kind) if stream_arm in PROBES else buttons(index, simple)
             loss, nll, tokens, observed = button_step(
                 model, tok, rows, bool(index % 2), arm in ("geometry", "action_geometry")
             )
@@ -284,7 +287,7 @@ if __name__ == "__main__":
     p.add_argument("tokenizer", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--seeds", nargs="+", type=int, default=SEEDS)
-    p.add_argument("--arms", choices=ARMS | PROBES, nargs="+", default=MAIN)
+    p.add_argument("--arms", choices=ARMS | PROBES | FACTOR_ARMS, nargs="+", default=MAIN)
     p.add_argument("--steps", type=int, default=400)
     p.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     args = p.parse_args()
