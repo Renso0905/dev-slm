@@ -108,7 +108,14 @@ class RelationWalk(nn.Module):
             if hasattr(self, "predicates"):
                 # A whole-word match takes precedence over partial BPE overlaps.
                 # Restrict the intervention to the first step and visible anchors.
-                preferred = self.predicates(ids.repeat_interleave(chunks, 0), src.ids, visible, source, within)
+                preferred = self.predicates(
+                    ids.repeat_interleave(chunks, 0),
+                    src.ids,
+                    visible,
+                    source,
+                    within,
+                    stories=getattr(self, "stories", None),
+                )
                 preferred = preferred & anchor
                 logits = logits + preferred.float() * 12
             starts = logits.masked_fill(~anchor, -1e9).softmax(-1) * anchor
