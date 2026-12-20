@@ -38,6 +38,10 @@ def heldout(n):
 def predict(model, tok, batch, *, reference=False):
     if model.training or any(e.scope.split != "development" for e in batch):
         raise ValueError("Frozen development models and examples only")
+    # The legacy trace reconstructs the final path only. A trajectory model
+    # must instead use its native selector for both the answer and newline.
+    if hasattr(model.cell.binding, "selector"):
+        return torch.tensor([v if v is not None else -1 for v in generate(model, tok, batch)])
     device = model.cell.P.weight.device
     with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
         ids, rows, allow, mem = prepare(model, tok, batch)

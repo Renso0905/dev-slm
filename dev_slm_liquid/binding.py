@@ -9,6 +9,7 @@ from torch.nn import functional as F
 from dev_slm.model.recursive import EncodedEpisodicMemory
 
 from .relational import V3
+from .trajectory import PassSelector
 from .walk import RelationWalk
 
 
@@ -116,6 +117,22 @@ class V415(V414):
     @property
     def parameters(self):
         return super().parameters + 64 * 32 + 64 + 32 * 32
+
+
+@dataclass(frozen=True)
+class V416(V415):
+    """Shared trajectory selector, optional latent relation codes and dual-pass loss."""
+
+    readout: str = "A"
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.readout not in ("A", "B", "C") or not self.aligned:
+            raise ValueError("Expected an aligned A, B or C reader")
+
+    @property
+    def parameters(self):
+        return super().parameters + 2 * 32 * 32 + (64 * 32 + 32 * 16 if self.readout != "A" else 0)
 
 
 class FactorRouter(nn.Module):
@@ -227,6 +244,10 @@ class Binding(nn.Module):
             self.factors = FactorRouter()
         if isinstance(design, V415):
             self.walk = RelationWalk(aligned=design.aligned)
+        if isinstance(design, V416):
+            self.selector = PassSelector()
+            if design.readout != "A":
+                self.walk.enable_codes()
 
     def encode(self, memory):
         src = memory.sources

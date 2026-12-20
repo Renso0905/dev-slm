@@ -17,6 +17,14 @@ class RelationWalk(nn.Module):
             nn.init.eye_(self.request.weight)
         self.control = None
 
+    def enable_codes(self):
+        # A shared nonlinear bottleneck for both observed phrases and free query words.
+        self.codes = nn.Sequential(nn.Linear(64, 32, bias=False), nn.SiLU(), nn.Linear(32, 16, bias=False))
+
+    def affinities(self, tokens, words, weights):
+        relation = F.normalize(weights @ self.codes(tokens), dim=-1)
+        return F.normalize(self.codes(words), dim=-1) @ relation.transpose(1, 2)
+
     @staticmethod
     def roles(memory):
         # Structural prior for short directed records. Ignore common framing tokens,
@@ -70,6 +78,11 @@ class RelationWalk(nn.Module):
         query = (seen & inside[:, None]).float() / frequency[:, None]
         intent = F.normalize(self.request(query @ terms), dim=-1)
         logits = 12 * (intent @ relation.transpose(1, 2))
+        if hasattr(self, "codes"):
+            # Pool over every visible word, including words absent from the records.
+            words = F.rms_norm(embedding(ids).float(), (64,), eps=1e-5).repeat_interleave(chunks, 0)
+            sim = self.affinities(tokens, words, weights)
+            logits = logits + 6 * (visible.float() @ sim.relu()) / visible.sum(-1, keepdim=True).clamp_min(1).sqrt()
         if self.control == "flat":
             logits = torch.zeros_like(logits)
         anchor = seen & source[:, None]
