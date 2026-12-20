@@ -91,7 +91,7 @@ class RelationWalk(nn.Module):
             count = frequency[:, None].expand_as(phrase)
             rarest = count.masked_fill(~phrase, count.size(-1) + 1).amin(-1, keepdim=True)
             phrase = phrase & (count == rarest)
-        if hasattr(self, "stories"):
+        if hasattr(self, "stories") and not hasattr(self, "predicates"):
             aliases = self.stories.aliases(ids.repeat_interleave(chunks, 0), src.ids, visible, source, phrase, seen)
             seen = seen | aliases
         requested = (seen.float() @ phrase.float().transpose(1, 2)) > 0
@@ -105,6 +105,12 @@ class RelationWalk(nn.Module):
         active = anchor.any(-1, keepdim=True)
         edges = (within & source[:, :, None] & end[:, None, :]).float()
         if previous is None:
+            if hasattr(self, "predicates"):
+                # A whole-word match takes precedence over partial BPE overlaps.
+                # Restrict the intervention to the first step and visible anchors.
+                preferred = self.predicates(ids.repeat_interleave(chunks, 0), src.ids, visible, source, within)
+                preferred = preferred & anchor
+                logits = logits + preferred.float() * 12
             starts = logits.masked_fill(~anchor, -1e9).softmax(-1) * anchor
             target = starts @ edges
         elif self.control == "stop":
