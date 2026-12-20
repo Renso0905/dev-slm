@@ -177,7 +177,10 @@ class PredicateReader(nn.Module):
         at = torch.searchsorted(self.index, keys.contiguous()).clamp_max(len(self.index) - 1)
         return self.centers[self.families[at] - 1] * (self.index[at] == keys).unsqueeze(-1)
 
-    def forward(self, ids, src, visible, source, within):
+    def similarities(self, query, record, anchor, src, stories):
+        return self.lookup(query) @ self.lookup(record).transpose(1, 2)
+
+    def forward(self, ids, src, visible, source, within, *, stories=None):
         # Restrict matches to outgoing records of the first visibly mentioned entity.
         matches = (ids[:, :, None] == src[:, None]) & source[:, None]
         mentioned = visible & matches.any(-1)[:, None]
@@ -188,7 +191,7 @@ class PredicateReader(nn.Module):
         starts = torch.arange(1, src.size(1) + 1, device=src.device).expand_as(src)
         record = self.words(src, starts, within)
         literal = (query[:, :, None] == record[:, None]) & (query[:, :, None] != 0) & allowed
-        scores = (self.lookup(query) @ self.lookup(record).transpose(1, 2)).masked_fill(~allowed, -2)
+        scores = self.similarities(query, record, anchor, src, stories).masked_fill(~allowed, -2)
         top = scores.amax(-1, keepdim=True)
         best = (scores == top) & allowed
         runner = scores.masked_fill(best, -2).amax(-1, keepdim=True)
