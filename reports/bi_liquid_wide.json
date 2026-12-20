@@ -1,0 +1,119 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3080",
+  "torch": "2.9.1+cu130",
+  "seed": 1701,
+  "width": 64,
+  "passes": 4,
+  "events": 4,
+  "records": [
+    6,
+    16
+  ],
+  "warmup": 3,
+  "trials": [
+    {
+      "layout": "proposal",
+      "parameters": 40177089,
+      "core": 18879360,
+      "batch": 16,
+      "steps": 12,
+      "median_ms": 116.237,
+      "targets_per_second": 8810,
+      "peak_allocated": 1166583296,
+      "peak_reserved": 1205862400,
+      "last_synthetic_loss": 8.59583854675293,
+      "last_grad_norm": 4.388261795043945
+    },
+    {
+      "layout": "dense",
+      "parameters": 60012609,
+      "core": 28760064,
+      "batch": 16,
+      "steps": 12,
+      "median_ms": 118.51,
+      "targets_per_second": 8641,
+      "peak_allocated": 1497852928,
+      "peak_reserved": 1566572544,
+      "last_synthetic_loss": 8.682497024536133,
+      "last_grad_norm": 4.286922454833984
+    },
+    {
+      "layout": "cola",
+      "parameters": 53377089,
+      "core": 28760064,
+      "batch": 16,
+      "steps": 12,
+      "median_ms": 138.509,
+      "targets_per_second": 7393,
+      "peak_allocated": 1459647488,
+      "peak_reserved": 1512046592,
+      "last_synthetic_loss": 9.358137130737305,
+      "last_grad_norm": 5.222353935241699
+    },
+    {
+      "layout": "matched",
+      "parameters": 53377089,
+      "core": 28760064,
+      "batch": 16,
+      "steps": 12,
+      "median_ms": 136.383,
+      "targets_per_second": 7508,
+      "peak_allocated": 1409164288,
+      "peak_reserved": 1482686464,
+      "last_synthetic_loss": 8.999628067016602,
+      "last_grad_norm": 4.921338081359863
+    },
+    {
+      "layout": "matched",
+      "parameters": 53377089,
+      "core": 28760064,
+      "batch": 16,
+      "steps": 12,
+      "median_ms": 132.968,
+      "targets_per_second": 7701,
+      "peak_allocated": 1409164288,
+      "peak_reserved": 1482686464,
+      "last_synthetic_loss": 9.000664710998535,
+      "last_grad_norm": 4.92083740234375
+    },
+    {
+      "layout": "cola",
+      "parameters": 53377089,
+      "core": 28760064,
+      "batch": 16,
+      "steps": 12,
+      "median_ms": 147.613,
+      "targets_per_second": 6937,
+      "peak_allocated": 1459647488,
+      "peak_reserved": 1512046592,
+      "last_synthetic_loss": 9.35770034790039,
+      "last_grad_norm": 5.220634460449219
+    },
+    {
+      "layout": "dense",
+      "parameters": 60012609,
+      "core": 28760064,
+      "batch": 16,
+      "steps": 12,
+      "median_ms": 114.826,
+      "targets_per_second": 8918,
+      "peak_allocated": 1497852928,
+      "peak_reserved": 1566572544,
+      "last_synthetic_loss": 8.682720184326172,
+      "last_grad_norm": 4.286521911621094
+    },
+    {
+      "layout": "proposal",
+      "parameters": 40177089,
+      "core": 18879360,
+      "batch": 16,
+      "steps": 12,
+      "median_ms": 122.205,
+      "targets_per_second": 8379,
+      "peak_allocated": 1167631872,
+      "peak_reserved": 1189085184,
+      "last_synthetic_loss": 8.59538459777832,
+      "last_grad_norm": 4.388288497924805
+    }
+  ]
+}
