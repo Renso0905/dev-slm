@@ -30,7 +30,7 @@ EDITS = (
 def restore(folder, arm, device):
     saved = torch.load(folder / f"{arm}.pt", map_location="cpu", weights_only=True)
     stats = saved["stats"]
-    model = fresh(arm)
+    model = fresh(arm, init_seed=stats["seed"])
     model.load_state_dict(saved["weights"], strict=True)
     if (
         stats["arm"] != arm
@@ -203,7 +203,7 @@ def run(tok, folder, count):
         worlds=count,
         training=stats,
         results=results,
-        initial={arm: score(fresh(arm).cuda(), tok, count, brief=True) for arm in models},
+        initial={arm: score(fresh(arm, init_seed=stats[arm]["seed"]).cuda(), tok, count, brief=True) for arm in models},
     )
 
 

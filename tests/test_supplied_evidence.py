@@ -1,15 +1,30 @@
 """Leakage, causality, routing and measurement contracts for the two frozen architectures."""
 
+import json
 from collections import Counter
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 import torch
 
 from dev_slm.memory.library import MemoryManager, Record
 from dev_slm.tokenizer import DevelopmentalTokenizer
-from dev_slm_liquid.supplied import COLORS, ITEMS, PEOPLE, example, fresh, inputs, loss, mask, target, training_batch
-from dev_slm_liquid.supplied_eval import NEW_ITEMS, cases, generate, matched, score
+from dev_slm_liquid import supplied_replication as replication
+from dev_slm_liquid.supplied import (
+    COLORS,
+    ITEMS,
+    PEOPLE,
+    example,
+    fresh,
+    inputs,
+    loss,
+    mask,
+    target,
+    train,
+    training_batch,
+)
+from dev_slm_liquid.supplied_eval import NEW_ITEMS, cases, generate, matched, restore, score
 
 
 @pytest.fixture(scope="module")
@@ -149,3 +164,84 @@ def test_followup_uses_generated_item_even_when_wrong(monkeypatch, tok):
     result = supplied_eval.two_pass(None, tok, 1, "base")
     assert prompts[1] == f"The {wrong} is"
     assert result == dict(valid_bridge=1, correct_bridge=0, correct=0)
+
+
+def test_shared_seed_changes_initialization_only():
+    old, new = (replication.initialization(s) for s in (1701, 1702))
+    assert old["shared_tensors"] == new["shared_tensors"] == 112
+    assert old["shared_fingerprint"] != new["shared_fingerprint"]
+    assert fresh("U").seed == 1701
+    reference = json.loads(Path("reports/supplied_phase1.json").read_text(encoding="utf-8"))["training"]
+    pair = {k: dict(v, seed=1702) for k, v in reference.items()}
+    replication.check_pair(pair, 1702, reference)
+    with pytest.raises(ValueError, match="seed"):
+        replication.check_pair(pair, 1701, reference)
+    for row in pair.values():
+        row["stream"] = "different-but-matched"
+    with pytest.raises(ValueError, match="stream"):
+        replication.check_pair(pair, 1702, reference)
+
+
+def test_scorecard_requires_distinct_complete_seed_set():
+    ref = json.loads(Path("reports/supplied_phase1.json").read_text(encoding="utf-8"))
+    pairs = {s: {"shared_fingerprint": str(s)} for s in replication.SEEDS}
+    assert tuple(replication.scorecard(pairs, ref)["pairs"]) == replication.SEEDS
+    pairs[1702] = pairs[1701]
+    with pytest.raises(ValueError, match="Repeated"):
+        replication.scorecard(pairs, ref)
+    del pairs[1702]
+    with pytest.raises(ValueError, match="Incomplete"):
+        replication.scorecard(pairs, ref)
+
+
+def test_cpu_training_restores_seed_and_preserves_stream(tmp_path, tok):
+    stats = []
+    for seed in (1701, 1702):
+        folder = tmp_path / str(seed)
+        folder.mkdir()
+        options = {} if seed == 1701 else {"init_seed": seed}
+        train(tok, "U", "cpu", 1, 8, folder / "U.pt", **options)
+        model, row = restore(folder, "U", "cpu")
+        assert model.seed == row["seed"] == seed
+        stats.append(row)
+    assert stats[0]["fingerprint"] != stats[1]["fingerprint"]
+    for key in replication.BUDGET:
+        assert stats[0][key] == stats[1][key]
+
+
+@pytest.mark.gpu
+def test_seeded_training_round_trip(tmp_path, tok):
+    stats = {}
+    for seed in (1701, 1702):
+        folder = tmp_path / str(seed)
+        folder.mkdir()
+        stats[seed] = {}
+        for arm in ("U", "D"):
+            train(tok, arm, "cuda", 1, 8, folder / f"{arm}.pt", init_seed=seed)
+            model, row = restore(folder, arm, "cpu")
+            assert model.seed == row["seed"] == seed
+            stats[seed][arm] = row
+    replication.check_pair(stats[1702], 1702, stats[1701])
+
+
+def test_balanced_ownership_preserves_question_and_colors():
+    for world in cases("base", 12):
+        variants = list(replication.ownership_variants(world))
+        assert variants[0] == world
+        assert len({e.records for e in variants}) == 6
+        assert sorted(Counter(e.answer for e in variants).values()) == [2, 2, 2]
+        for e in variants:
+            assert e.prompt == world.prompt and e.scope == world.scope
+            for old, new in zip(world.records, e.records):
+                assert old == new if " is " in old else old.split()[:-1] == new.split()[:-1]
+            noun = next(r.split()[-1][:-1] for r in e.records if r.startswith(f"The {e.prompt.split()[-2]} has"))
+            assert f"The {noun} is {e.answer}." in e.records
+
+
+def test_balanced_scoring_distinguishes_invariance_from_composition(monkeypatch, tok):
+    model = fresh("U")
+    constant = {e.scope: target(tok, e.answer)[0] for e in cases("base", 5)}
+    monkeypatch.setattr(replication, "generate", lambda m, t, batch: [constant[e.scope] for e in batch])
+    assert replication.balanced(model, tok, 5) == dict(correct=10, all_six=0, constant=5)
+    monkeypatch.setattr(replication, "generate", lambda m, t, batch: [target(t, e.answer)[0] for e in batch])
+    assert replication.balanced(model, tok, 5) == dict(correct=30, all_six=5, constant=0)
