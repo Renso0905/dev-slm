@@ -19,12 +19,13 @@ from dev_slm.model.recursive import RecursiveKVCache, RecursiveSLM, _depth_attn_
 from dev_slm.train.development_runtime import TENSORS
 
 from .architecture import DEFAULT, Architecture, GuardedCore
-from .binding import V4, V41, V412, V413, V415, Binding, BoundMemory
+from .binding import V4, V41, V412, V413, V415, V416, Binding, BoundMemory
 from .contexts import Bank
 from .copy_path import PathSources
 from .liquid import EXTRA, Liquid
 from .relational import V3, RelationalLiquid, routed_bias
 from .scan import Cursor, EventCache, scan
+from .trajectory import dual_pass_loss
 
 
 @dataclass
@@ -72,6 +73,8 @@ class EventPointer(PointerCoda):
     rows = ()
     capture_path = False
     last_read = None
+    selection = None
+    auxiliary = None
 
     def _vocabulary(self, embedder):
         if hasattr(self, "path_gate"):
@@ -87,12 +90,18 @@ class EventPointer(PointerCoda):
     def read_features(self, hidden, read_state):
         if not hasattr(self, "path_gate"):
             return hidden
-        # 32 backbone features, 32 binding features, then the final soft token path.
+        # Backbone features followed by (binding state, token path) pairs, newest first.
         if read_state is None or read_state.size(-1) <= 64:
             raise ValueError("Missing final binding path")
         with torch.autocast(hidden.device.type, enabled=False):
             gate = 1.0 if self.path_gate is None else self.path_gate(hidden.float()).sigmoid()
-            bias = gate * (read_state[..., 64:].float() + 1e-6).log()
+            if self.selection is None:
+                path = read_state[..., 64:].float()
+            else:
+                binding, mem, ids, embedding, mask = self.selection
+                passes = read_state[..., 32:].unflatten(-1, (-1, 32 + mem.sources.ids.size(-1)))
+                path = binding.selector(passes, binding.walk, mem, ids, embedding, mask)
+            bias = gate * (path + 1e-6).log()
             return torch.cat((hidden.float(), bias), -1)
 
     def generation_features(self, hidden):
@@ -115,6 +124,9 @@ class EventPointer(PointerCoda):
 
     def log_likelihood(self, h, labels, memory, embedder, chunk_tokens=4096):
         if self.capture_path:
+            if self.selection is not None and self.selection[0].design.readout == "C" and self.training:
+                paths = self.last_read[..., 32:].unflatten(-1, (-1, 32 + memory.sources.ids.size(-1)))[..., 32:]
+                self.auxiliary = dual_pass_loss(self, h, paths, labels, memory, embedder)
             h = self.read_features(h, self.last_read)
         if not self.rows:
             return super().log_likelihood(h, labels, memory, embedder, chunk_tokens)
@@ -331,7 +343,9 @@ class Unified(RecursiveSLM):
             # The backbone reader sees only its original 32 channels.
             previous = read_state.value
             local_state = ReadState(None if previous is None else previous[..., :32])
-            prior = None if previous is None else previous[..., 32:]
+            # v4.1.6 carries earlier candidates after the current binding. Only
+            # the live one is ever used for another step of the relation walk.
+            prior = None if previous is None else previous[..., 32 : 64 + mem.sources.ids.size(-1)]
             with torch.autocast(x.device.type, enabled=False):
                 query = self.cell.query_adapter(self.cell.W_k(x.float()))
                 request = None
@@ -386,6 +400,11 @@ class Unified(RecursiveSLM):
         )
         if extra_bias is not None:
             read_state.value = torch.cat((local_state.value, next_binding), dim=-1)
+            if isinstance(self.design, V416):
+                if previous is not None:
+                    read_state.value = torch.cat((read_state.value, previous[..., 32:]), dim=-1)
+                if self.pointer.capture_path:
+                    self.pointer.selection = (self.cell.binding, mem, self.routing_ids, self.embedder.emb, add_mask)
             if self.pointer.capture_path:
                 # The pointer belongs to this call, including its checkpoint replay.
                 # Only the final pass is consumed, before any backward recomputation.
@@ -434,6 +453,9 @@ class Unified(RecursiveSLM):
             raise ValueError("Invalid training plan")
         view = self._view(input_ids, rows) if rows or hasattr(self.pointer, "path_gate") else self
         loss, metrics = RecursiveSLM.compute_loss(view, input_ids, ntp_labels, mtp_labels, **kwargs)
+        if getattr(view.pointer, "auxiliary", None) is not None:
+            metrics["dual_pass"] = view.pointer.auxiliary.detach()
+            loss = loss + 0.25 * view.pointer.auxiliary
         if isinstance(view.prelude, ObservedPrelude):
             tap = view.prelude
             metrics["completed_events"] = sum(c.bank.cursor for c in tap.cursors)

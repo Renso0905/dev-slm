@@ -16,7 +16,7 @@ from dev_slm.memory.library import Scope
 from dev_slm.train.development import digest, seed
 from dev_slm.train.optim import HybridMuonAdamW, WSDSchedule
 
-from .binding import V41, V412, V413, V414, V415
+from .binding import V41, V412, V413, V414, V415, V416
 from .buttons_v41 import question
 from .contexts import CODES, Bank, visible_subject
 from .curriculum import Trial
@@ -26,6 +26,7 @@ from .stream import Reading, observations
 from .supplied import COLORS, ITEMS, LOOPS, PEOPLE, TOKENIZER, Example, load, target
 from .supplied import loss as fact_loss
 
+SELECT_ARMS = {f"v416{x}": "v412" for x in "abc"}
 WALK_ARMS = {"v415": "v412", "unaligned415": "v412"}
 PROTECTED_ARMS = {"v414": "v412", "mixed414": "mixed16"}
 FACTOR_ARMS = {"v413": "v412", "mixed413": "mixed16"}
@@ -187,7 +188,9 @@ def button_step(model, tok, rows, goal, penalty):
 
 
 def fresh(arm, s):
-    if arm in WALK_ARMS:
+    if arm in SELECT_ARMS:
+        design = V416(readout=arm[-1].upper())
+    elif arm in WALK_ARMS:
         design = V415(aligned=arm == "v415")
     elif arm in PROTECTED_ARMS:
         design = V414()
@@ -230,7 +233,7 @@ def restore(path, device="cpu"):
 
 
 def train(tok, out, arm, s, steps, device):
-    stream_arm = (FACTOR_ARMS | PROTECTED_ARMS | WALK_ARMS).get(arm, arm)
+    stream_arm = (FACTOR_ARMS | PROTECTED_ARMS | WALK_ARMS | SELECT_ARMS).get(arm, arm)
     if (arm != stream_arm or arm in PROBES) and steps != 400:
         raise ValueError("The matched probe requires 400 updates")
     path = out / str(s) / (arm + ".pt")
@@ -307,7 +310,8 @@ if __name__ == "__main__":
     p.add_argument("tokenizer", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--seeds", nargs="+", type=int, default=SEEDS)
-    p.add_argument("--arms", choices=ARMS | PROBES | FACTOR_ARMS | PROTECTED_ARMS | WALK_ARMS, nargs="+", default=MAIN)
+    choices = ARMS | PROBES | FACTOR_ARMS | PROTECTED_ARMS | WALK_ARMS | SELECT_ARMS
+    p.add_argument("--arms", choices=choices, nargs="+", default=MAIN)
     p.add_argument("--steps", type=int, default=400)
     p.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     args = p.parse_args()
