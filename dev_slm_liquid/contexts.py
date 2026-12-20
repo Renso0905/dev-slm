@@ -13,6 +13,7 @@ from dev_slm.memory.library import Scope
 from dev_slm.train.development import seed
 
 from .liquid import Trace
+from .revision import Record
 
 CODEBOOK = "walsh32-v1"
 CODES = torch.tensor([[(-1.0) ** ((i & j).bit_count()) for j in range(32)] for i in range(8)]) / 32**0.5
@@ -134,6 +135,7 @@ class Slot:
     last: int = 0
     sources: tuple = ()
     subjects: dict = field(default_factory=dict)
+    records: dict = field(default_factory=dict)
 
 
 def visible_subject(prompt, candidates):
@@ -279,6 +281,7 @@ class Bank:
         # The shared write above remains the fallback. Private matrices never
         # inherit it. Replacing the map keeps forks and speculative probes private.
         subjects = s.subjects
+        records = s.records
         capacity = getattr(getattr(cell, "design", None), "subject_capacity", 0)
         if capacity and item.cue and e.object and e.subject and e.action_span and e.dt > 0:
             subjects = subjects.copy()
@@ -286,17 +289,27 @@ class Bank:
             previous = subjects.pop(index, None)
             if previous is None:
                 previous = torch.zeros_like(s.h)
-            subjects[index] = cell(
-                item.x,
-                previous,
-                address=item.address,
-                code=CODES[self.active].to(s.h.device),
-                dt=e.dt,
-                intervention=self.intervention,
-            ).h
+            code = CODES[self.active].to(s.h.device)
+            records = records.copy()
+            if getattr(cell.design, "adaptive_revision", False) and e.outcome is not None and not ambiguous:
+                old = records.get(index, Record())
+                revised = old.update(item)
+                records[index] = revised
+                subjects[index] = (
+                    previous
+                    if revised.confirmed is old.confirmed
+                    else revised.replay(cell, previous, code, self.intervention)
+                )
+            else:
+                records.pop(index, None)
+                subjects[index] = cell(
+                    item.x, previous, address=item.address, code=code, dt=e.dt, intervention=self.intervention
+                ).h
             if len(subjects) > capacity:
-                subjects.pop(next(iter(subjects)))
-        self.slots[self.active] = Slot(step.h, step.trace, prototype, sig, counts, self.cursor, refs, subjects)
+                evicted = next(iter(subjects))
+                subjects.pop(evicted)
+                records.pop(evicted, None)
+        self.slots[self.active] = Slot(step.h, step.trace, prototype, sig, counts, self.cursor, refs, subjects, records)
         while sum(len(slot.counts) for slot in self.slots.values()) > 128:
             i = min((i for i, s in self.slots.items() if s.counts), key=lambda i: self.slots[i].last)
             self.slots[i] = replace(self.slots[i], counts=dict(list(self.slots[i].counts.items())[1:]))

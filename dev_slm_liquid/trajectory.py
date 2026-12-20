@@ -80,6 +80,13 @@ class PassSelector(nn.Module):
             # A class cue can distinguish endpoints even with the same last verb.
             category = walk.context_profiles.matches(query, src, visible, end, first=True)
             scores = scores + 24 * (paths * category[:, :, None]).sum(-1)
+        if hasattr(walk, "stories"):
+            affinity = walk.stories.category(query, src, visible, source, end)
+            similarity = (paths * affinity[:, :, None]).sum(-1)
+            top = similarity.amax(-1, keepdim=True)
+            # Only promote paths that are clearly better supported than the
+            # competing candidate. Abstain on weak or ambiguous similarities.
+            scores = scores + 20 * ((top > 0.25) & (top - similarity < 0.1)).float()
         support = paths.square().sum(-1)
         scores = scores + support.clamp_min(1e-12).log()
         # Revisiting a state must not create extra votes for the same pointer.
