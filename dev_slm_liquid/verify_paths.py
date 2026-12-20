@@ -87,7 +87,13 @@ def forward(model, ids, mem, **kwargs):
         raise ValueError("Expected four routed passes")
     h = hidden[:, -1:]
     with torch.autocast(ids.device.type, enabled=False):
-        gate = model.pointer.path_gate(h.float())[:, 0].sigmoid() if hasattr(model.pointer, "path_gate") else None
+        gate = None
+        if hasattr(model.pointer, "path_gate"):
+            gate = (
+                torch.ones_like(h[:, 0, :1], dtype=torch.float32)
+                if model.pointer.path_gate is None
+                else model.pointer.path_gate(h.float())[:, 0].sigmoid()
+            )
     return h, paths, gate, cache
 
 
