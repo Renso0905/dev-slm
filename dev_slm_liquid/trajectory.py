@@ -76,6 +76,10 @@ class PassSelector(nn.Module):
             affinities = walk.affinities(tokens, words, weight)
             relevance = (visible.float() @ affinities.relu()) / visible.sum(-1, keepdim=True).clamp_min(1).sqrt()
             scores = scores + 3 * (paths * relevance[:, :, None]).sum(-1)
+        if hasattr(walk, "context_profiles"):
+            # A class cue can distinguish endpoints even with the same last verb.
+            category = walk.context_profiles.matches(query, src, visible, end, first=True)
+            scores = scores + 24 * (paths * category[:, :, None]).sum(-1)
         support = paths.square().sum(-1)
         scores = scores + support.clamp_min(1e-12).log()
         # Revisiting a state must not create extra votes for the same pointer.

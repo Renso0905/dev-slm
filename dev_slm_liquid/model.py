@@ -19,9 +19,10 @@ from dev_slm.model.recursive import RecursiveKVCache, RecursiveSLM, _depth_attn_
 from dev_slm.train.development_runtime import TENSORS
 
 from .architecture import DEFAULT, Architecture, GuardedCore
-from .binding import V4, V41, V412, V413, V415, V416, Binding, BoundMemory
+from .binding import V4, V41, V412, V413, V415, V416, V417, Binding, BoundMemory
 from .contexts import Bank
 from .copy_path import PathSources
+from .evidence_output import evidence_mixture
 from .liquid import EXTRA, Liquid
 from .relational import V3, RelationalLiquid, routed_bias
 from .scan import Cursor, EventCache, scan
@@ -75,6 +76,7 @@ class EventPointer(PointerCoda):
     last_read = None
     selection = None
     auxiliary = None
+    evidence_output = False
 
     def _vocabulary(self, embedder):
         if hasattr(self, "path_gate"):
@@ -101,6 +103,8 @@ class EventPointer(PointerCoda):
                 binding, mem, ids, embedding, mask = self.selection
                 passes = read_state[..., 32:].unflatten(-1, (-1, 32 + mem.sources.ids.size(-1)))
                 path = binding.selector(passes, binding.walk, mem, ids, embedding, mask)
+            if self.evidence_output:
+                return torch.cat((hidden.float(), gate * path), -1)
             bias = gate * (path + 1e-6).log()
             return torch.cat((hidden.float(), bias), -1)
 
@@ -109,7 +113,9 @@ class EventPointer(PointerCoda):
 
     def scores(self, hidden, src):
         route, token, span = super().scores(self.generation_features(hidden), src)
-        if hasattr(self, "path_gate"):
+        if self.evidence_output:
+            route, token = evidence_mixture(route, token, hidden[..., self.router.in_features :], src.valid)
+        elif hasattr(self, "path_gate"):
             bias = hidden[..., self.router.in_features :]
             if bias.shape != token.shape:
                 raise ValueError("Use pointer_features=True with the matching evidence pool")
@@ -223,6 +229,7 @@ class Unified(RecursiveSLM):
                 self.jepa_pred = None
                 self.cell.binding = Binding(design)
                 if isinstance(design, V41) and design.path_copy:
+                    self.pointer.evidence_output = isinstance(design, V417)
                     self.pointer.path_gate = nn.Linear(cfg.d_model, 1)
                     nn.init.zeros_(self.pointer.path_gate.weight)
                     nn.init.zeros_(self.pointer.path_gate.bias)

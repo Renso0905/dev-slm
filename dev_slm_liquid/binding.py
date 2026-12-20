@@ -135,6 +135,16 @@ class V416(V415):
         return super().parameters + 2 * 32 * 32 + (64 * 32 + 32 * 16 if self.readout != "A" else 0)
 
 
+@dataclass(frozen=True)
+class V417(V416):
+    """Selected evidence competes directly with all ordinary decoder actions."""
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.readout != "A":
+            raise ValueError("v4.1.7 uses the A trajectory reader")
+
+
 class FactorRouter(nn.Module):
     """A content-addressed conjunction over the visible history and each individual record."""
 
@@ -246,6 +256,8 @@ class Binding(nn.Module):
             self.walk = RelationWalk(aligned=design.aligned)
         if isinstance(design, V416):
             self.selector = PassSelector()
+            if isinstance(design, V417):
+                self.walk.specific = True
             if design.readout != "A":
                 self.walk.enable_codes()
 
