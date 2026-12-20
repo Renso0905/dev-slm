@@ -74,6 +74,8 @@ Both accumulation plans completed a disposable eight-loop BACA update at 32,768 
 
 ## Fixed development gates
 
+For new controller experiments use [Phase 1](FORK_A_HEALTH.md). The original commands below reproduce the historical goal-onset shortcut documented in the [state probe](BI_LIQUID_STATE_PROBE.md).
+
 Run the [fixed curriculum](../dev_slm_liquid/curriculum.py) and [screens](../dev_slm_liquid/gates.py) from the experiment checkout with the V8K tokenizer. The defaults below are a short synthetic pilot. The command trains disposable models in memory, prints JSON, and writes no checkpoints. It has no release, external benchmark, or adaptive lesson path.
 
 ```powershell
