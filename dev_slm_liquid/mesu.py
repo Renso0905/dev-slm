@@ -72,7 +72,7 @@ class MESU:
         self.params = {
             k: p.requires_grad_(True)
             for k, p in self.model.cell.named_parameters()
-            if not k.startswith(("W_k.", "query_adapter.", "key_pool", "O_mem."))
+            if not k.startswith(("W_k.", "query_adapter.", "key_pool", "O_mem.", "binding."))
         }
         expected = 16480 if isinstance(base.design, V3) and base.design.variant != "B" else 23648
         if sum(p.numel() for p in self.params.values()) != expected or any(

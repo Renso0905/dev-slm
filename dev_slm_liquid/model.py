@@ -2,7 +2,7 @@
 
 import sys
 from copy import copy
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 import torch
 from torch import nn
@@ -11,17 +11,31 @@ from torch.utils.checkpoint import checkpoint
 
 from dev_slm.config import RECURSIVE_M3_TIERS, estimate_recursive_params
 from dev_slm.eval.generalization import _fingerprint
+from dev_slm.model.cooperation import ReadState
 from dev_slm.model.initialize import TIER
 from dev_slm.model.layers import TiedFactorizedEmbedding
 from dev_slm.model.pointer import MAX_SPAN, PointerCoda, sequence_logp
-from dev_slm.model.recursive import RecursiveSLM, _depth_attn_mix
+from dev_slm.model.recursive import RecursiveKVCache, RecursiveSLM, _depth_attn_mix
 from dev_slm.train.development_runtime import TENSORS
 
 from .architecture import DEFAULT, Architecture, GuardedCore
+from .binding import V4, V41, V412, V413, V415, V416, V417, Binding, BoundMemory
 from .contexts import Bank
+from .copy_path import PathSources
+from .evidence_output import evidence_mixture
 from .liquid import EXTRA, Liquid
 from .relational import V3, RelationalLiquid, routed_bias
 from .scan import Cursor, EventCache, scan
+from .trajectory import dual_pass_loss
+
+
+@dataclass
+class RoutingCache(RecursiveKVCache):
+    routing_ids: torch.Tensor | None = None
+
+    def expand_batch(self, batch_size):
+        ids = self.routing_ids.expand(batch_size, -1)
+        return RoutingCache(**vars(super().expand_batch(batch_size)), routing_ids=ids)
 
 
 def pristine_reference(seed):
@@ -45,10 +59,81 @@ class RotatedEmbedding(TiedFactorizedEmbedding):
         return super().project_logits(hidden, proj_weight)
 
 
+class _PointerVocabulary:
+    """The original Coda scores spans and tokens. Only hidden channels feed the vocabulary."""
+
+    def __init__(self, embedder, width):
+        self.embedder = embedder
+        self.width = width
+
+    def project_logits(self, hidden):
+        return self.embedder.project_logits(hidden[..., :self.width])
+
+
 class EventPointer(PointerCoda):
     rows = ()
+    capture_path = False
+    last_read = None
+    selection = None
+    auxiliary = None
+    evidence_output = False
+
+    def _vocabulary(self, embedder):
+        if hasattr(self, "path_gate"):
+            return _PointerVocabulary(embedder, self.router.in_features)
+        return embedder
+
+    def _matches(self, h, targets, src, embedder):
+        return super()._matches(h, targets, src, self._vocabulary(embedder))
+
+    def choose(self, hidden, src, embedder, *args, **kwargs):
+        return super().choose(hidden, src, self._vocabulary(embedder), *args, **kwargs)
+
+    def read_features(self, hidden, read_state):
+        if not hasattr(self, "path_gate"):
+            return hidden
+        # Backbone features followed by (binding state, token path) pairs, newest first.
+        if read_state is None or read_state.size(-1) <= 64:
+            raise ValueError("Missing final binding path")
+        with torch.autocast(hidden.device.type, enabled=False):
+            gate = 1.0 if self.path_gate is None else self.path_gate(hidden.float()).sigmoid()
+            if self.selection is None:
+                path = read_state[..., 64:].float()
+            else:
+                binding, mem, ids, embedding, mask = self.selection
+                passes = read_state[..., 32:].unflatten(-1, (-1, 32 + mem.sources.ids.size(-1)))
+                path = binding.selector(passes, binding.walk, mem, ids, embedding, mask)
+            if self.evidence_output:
+                return torch.cat((hidden.float(), gate * path), -1)
+            bias = gate * (path + 1e-6).log()
+            return torch.cat((hidden.float(), bias), -1)
+
+    def generation_features(self, hidden):
+        return hidden[..., : self.router.in_features]
+
+    def scores(self, hidden, src):
+        route, token, span = super().scores(self.generation_features(hidden), src)
+        if self.evidence_output:
+            route, token = evidence_mixture(route, token, hidden[..., self.router.in_features :], src.valid)
+        elif hasattr(self, "path_gate"):
+            bias = hidden[..., self.router.in_features :]
+            if bias.shape != token.shape:
+                raise ValueError("Use pointer_features=True with the matching evidence pool")
+            allowed = src.valid[:, None]
+            adjusted = (token + bias).masked_fill(~allowed, torch.finfo(token.dtype).min)
+            token = adjusted.log_softmax(-1).masked_fill(~allowed, -torch.inf)
+        if isinstance(src, PathSources):
+            if self.training:
+                raise ValueError("The copy path is a frozen readout intervention")
+            token = src.adjust(token)
+        return route, token, span
 
     def log_likelihood(self, h, labels, memory, embedder, chunk_tokens=4096):
+        if self.capture_path:
+            if self.selection is not None and self.selection[0].design.readout == "C" and self.training:
+                paths = self.last_read[..., 32:].unflatten(-1, (-1, 32 + memory.sources.ids.size(-1)))[..., 32:]
+                self.auxiliary = dual_pass_loss(self, h, paths, labels, memory, embedder)
+            h = self.read_features(h, self.last_read)
         if not self.rows:
             return super().log_likelihood(h, labels, memory, embedder, chunk_tokens)
         batch, width = labels.shape
@@ -103,6 +188,7 @@ class ObservedPrelude(nn.Module):
 
 
 class Unified(RecursiveSLM):
+    pointer_output = False
     frozen_h = None
     calibration = None
     training_rows = ()
@@ -135,8 +221,28 @@ class Unified(RecursiveSLM):
             if arm != "BACA":
                 raise ValueError("V3 requires BACA")
             self.cell = RelationalLiquid(design)
+            if isinstance(design, V4):
+                # The comparison uses only next-token likelihood. Remove unused
+                # training auxiliaries after pristine backbone initialization.
+                self.cfg = replace(self.cfg, mtp_aux_heads=0, use_reg_jepa=False)
+                self.mtp_heads = nn.ModuleList()
+                self.jepa_pred = None
+                self.cell.binding = Binding(design)
+                if isinstance(design, V41) and design.path_copy:
+                    self.pointer.evidence_output = isinstance(design, V417)
+                    self.pointer.path_gate = nn.Linear(cfg.d_model, 1)
+                    nn.init.zeros_(self.pointer.path_gate.weight)
+                    nn.init.zeros_(self.pointer.path_gate.bias)
+                    if isinstance(design, V412) and design.fixed_gate:
+                        self.pointer.path_gate = None
         else:
             self.cell = None if arm == "U" else Liquid(arm, design=design)
+
+    def encode_episodic_memory(self, *args, **kwargs):
+        memory = super().encode_episodic_memory(*args, **kwargs)
+        if isinstance(self.design, V4):
+            return self.cell.binding.encode(memory)
+        return memory
 
     def counts(self):
         counts = estimate_recursive_params(self.cfg)
@@ -161,10 +267,17 @@ class Unified(RecursiveSLM):
         # A view shares parameters but binds the scan to this forward and its checkpoint closures.
         view = copy(self)
         view._modules = self._modules.copy()
+        if isinstance(self.design, V413):
+            past = getattr(cache, "routing_ids", None)
+            if cache is not None and past is None:
+                raise ValueError("Missing v4.1.3 routing history")
+            view.routing_ids = ids if past is None else torch.cat((past, ids), dim=1)
+        if rows or hasattr(self.pointer, "path_gate"):
+            view.pointer = copy(self.pointer)
+            view.pointer.capture_path = hasattr(self.pointer, "path_gate")
         if rows:
             if len(rows) != len(ids) or cache is not None:
                 raise ValueError("Expected one fresh plan per row")
-            view.pointer = copy(self.pointer)
             view.pointer.rows = rows
         if self.cell is not None and (rows or isinstance(cache, EventCache)):
             cursors = (
@@ -228,7 +341,36 @@ class Unified(RecursiveSLM):
         x = x + self.loop_embedding[slot].to(x.dtype)
         core = self.core
         query_delta = None
-        if relational is not None:
+        mem = kwargs.get("enc_mem")
+        read_state = kwargs.get("read_state")
+        local_state = read_state
+        extra_bias = None
+        if isinstance(self.design, V4) and isinstance(mem, BoundMemory):
+            # Pack both depth states into the existing checkpoint return value.
+            # The backbone reader sees only its original 32 channels.
+            previous = read_state.value
+            local_state = ReadState(None if previous is None else previous[..., :32])
+            # v4.1.6 carries earlier candidates after the current binding. Only
+            # the live one is ever used for another step of the relation walk.
+            prior = None if previous is None else previous[..., 32 : 64 + mem.sources.ids.size(-1)]
+            with torch.autocast(x.device.type, enabled=False):
+                query = self.cell.query_adapter(self.cell.W_k(x.float()))
+                request = None
+                if getattr(self.design, "routing", None) == "query":
+                    request = torch.cat((self.pointer.q_start(x.float()), self.pointer.q_end(x.float())), -1)
+                factors = ()
+                if isinstance(self.design, V413):
+                    score = self.cell.binding.factors(mem, self.routing_ids, self.embedder.emb, request, add_mask)
+                    factors = (score,)
+                    if isinstance(self.design, V415):
+                        factors += ((self.routing_ids, self.embedder.emb, add_mask),)
+            read, next_binding, extra_bias = self.cell.binding.step(mem, query, prior, request, *factors)
+            if relational is not None:
+                read = read + self.cell.recall(relational, x)
+            core = copy(self.core)
+            core.role_bias = self.cell.O_rel(read)
+            query_delta = self.cell.O_mem(read).float()
+        elif relational is not None:
             if self.design.variant == "B":
                 if not loop_idx:
                     delta = self.cell.residual(self.cell.recall(relational, x))
@@ -242,11 +384,12 @@ class Unified(RecursiveSLM):
                     query_delta = self.cell.O_mem(read).float()
         if not loop_idx and delta is not None:
             x = x + delta.to(x.dtype)
-        mem = kwargs.get("enc_mem")
         bias = None
         if mem is not None:
             keys, values = (mem.k_mem_core, mem.v_mem_core) if loop_idx else (mem.k_mem_entry, mem.v_mem_entry)
             scores = self._compute_mem_bias(x, mem) if query_delta is None else routed_bias(self, x, mem, query_delta)
+            if extra_bias is not None:
+                scores = scores + extra_bias.to(scores.dtype)
             bias = keys, values, scores, mem.chunk_size
         out, _, kv, conv = core.forward_cached(
             x,
@@ -260,28 +403,49 @@ class Unified(RecursiveSLM):
             past_conv=kwargs.get("past_conv"),
             use_cache=kwargs.get("use_cache", False),
             mem_kv_bias=bias,
-            read_state=kwargs.get("read_state"),
+            read_state=local_state,
         )
+        if extra_bias is not None:
+            read_state.value = torch.cat((local_state.value, next_binding), dim=-1)
+            if isinstance(self.design, V416):
+                if previous is not None:
+                    read_state.value = torch.cat((read_state.value, previous[..., 32:]), dim=-1)
+                if self.pointer.capture_path:
+                    self.pointer.selection = (self.cell.binding, mem, self.routing_ids, self.embedder.emb, add_mask)
+            if self.pointer.capture_path:
+                # The pointer belongs to this call, including its checkpoint replay.
+                # Only the final pass is consumed, before any backward recomputation.
+                self.pointer.last_read = read_state.value
         gate = self.exit_gate[slot]
         if self.design:
             gate = gate.clamp(0.0, 1.0)
         return torch.lerp(x, out, gate.to(x.dtype)), kv, conv
 
-    def forward_hidden(self, input_ids, *, rows=(), **kwargs):
+    def forward_hidden(self, input_ids, *, rows=(), pointer_features=False, **kwargs):
         cache = kwargs.get("past_cache")
-        if not rows and not isinstance(cache, EventCache):
+        capture = (pointer_features or self.pointer_output) and hasattr(self.pointer, "path_gate")
+        if not capture and not rows and not isinstance(cache, EventCache) and not isinstance(self.design, V413):
             return super().forward_hidden(input_ids, **kwargs)
         view = self._view(input_ids, rows, cache)
         h, next_cache, depth = RecursiveSLM.forward_hidden(view, input_ids, **kwargs)
+        if capture and view.pointer.last_read is not None:
+            h = view.pointer.read_features(h, view.pointer.last_read)
         if next_cache and isinstance(view.prelude, ObservedPrelude):
             next_cache = EventCache(**vars(next_cache), cursors=view.prelude.cursors)
+        if next_cache and isinstance(self.design, V413):
+            if isinstance(next_cache, EventCache):
+                next_cache.routing_ids = view.routing_ids.clone()
+            else:
+                next_cache = RoutingCache(**vars(next_cache), routing_ids=view.routing_ids.clone())
         return h, next_cache, depth
 
     def forward_logits(self, input_ids, **kwargs):
         h, cache, depth = self.forward_hidden(input_ids, **kwargs)
-        return self.embedder.project_logits(h), cache, depth
+        return self.embedder.project_logits(self.pointer.generation_features(h)), cache, depth
 
     def compute_loss(self, input_ids, ntp_labels, mtp_labels=None, *, rows=(), **kwargs):
+        if isinstance(self.design, V4) and (mtp_labels is not None or kwargs.get("jepa_weight", 0) > 0):
+            raise ValueError("BACA v4 uses next-token training without MTP or JEPA heads")
         rows = rows or self.training_rows
         if self.training_rows:
             self.training_rows = ()
@@ -294,8 +458,11 @@ class Unified(RecursiveSLM):
             for r in rows
         ):
             raise ValueError("Invalid training plan")
-        view = self._view(input_ids, rows) if rows else self
+        view = self._view(input_ids, rows) if rows or hasattr(self.pointer, "path_gate") else self
         loss, metrics = RecursiveSLM.compute_loss(view, input_ids, ntp_labels, mtp_labels, **kwargs)
+        if getattr(view.pointer, "auxiliary", None) is not None:
+            metrics["dual_pass"] = view.pointer.auxiliary.detach()
+            loss = loss + 0.25 * view.pointer.auxiliary
         if isinstance(view.prelude, ObservedPrelude):
             tap = view.prelude
             metrics["completed_events"] = sum(c.bank.cursor for c in tap.cursors)
@@ -323,8 +490,9 @@ def scratch(arm="BACA", seed=1701, gain=1.0, *, rotate=False, design=DEFAULT):
         with torch.no_grad():
             model.embedder.logit_gain.fill_(gain)
     counts = model.counts()
+    limit = 2_500_000 if isinstance(design, V413) else 2_000_000
     if not (
-        sum(p.numel() for p in model.inference_parameters()) == counts["inference_total"] < 2_000_000
+        sum(p.numel() for p in model.inference_parameters()) == counts["inference_total"] < limit
         and sum(p.numel() for p in model.parameters()) == counts["train_total"]
     ):
         raise ValueError("Unified variant budget mismatch")

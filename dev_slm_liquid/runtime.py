@@ -13,6 +13,7 @@ from dev_slm.train.development import Pilot, digest
 from dev_slm.train.optim import CooldownEMA, HybridMuonAdamW, WSDSchedule
 
 from .architecture import DEFAULT, Architecture
+from .binding import V4, V41, V412, V413, V414, V415, V416, V417, V418
 from .contexts import CODEBOOK
 from .liquid import EXTRA, Calibration
 from .mesu import Envelope
@@ -39,6 +40,22 @@ def manifest(model):
 
     if model.design is not None:
         schema = "unified-liquid-v3" if isinstance(model.design, V3) else "unified-liquid-v2"
+        if isinstance(model.design, V4):
+            schema = "unified-liquid-v4.1" if isinstance(model.design, V41) else "unified-liquid-v4"
+        if isinstance(model.design, V412):
+            schema = "unified-liquid-v4.1.2"
+        if isinstance(model.design, V413):
+            schema = "unified-liquid-v4.1.3"
+        if isinstance(model.design, V414):
+            schema = "unified-liquid-v4.1.4"
+        if isinstance(model.design, V415):
+            schema = "unified-liquid-v4.1.5"
+        if isinstance(model.design, V416):
+            schema = "unified-liquid-v4.1.6"
+        if isinstance(model.design, V417):
+            schema = "unified-liquid-v4.1.7"
+        if isinstance(model.design, V418):
+            schema = "unified-liquid-v4.1.8"
         meta.update(schema=schema, design=asdict(model.design))
         meta["protocol"] = digest([meta["protocol"], meta["schema"], meta["design"]])
     return meta
@@ -47,6 +64,24 @@ def manifest(model):
 def checkpoint_design(meta):
     if meta["schema"] == "unified-liquid-v1":
         return None
+    if meta["schema"] == "unified-liquid-v4.1.8" and isinstance(meta.get("design"), dict):
+        return V418(**meta["design"])
+    if meta["schema"] == "unified-liquid-v4.1.7" and isinstance(meta.get("design"), dict):
+        return V417(**meta["design"])
+    if meta["schema"] == "unified-liquid-v4.1.6" and isinstance(meta.get("design"), dict):
+        return V416(**meta["design"])
+    if meta["schema"] == "unified-liquid-v4.1.5" and isinstance(meta.get("design"), dict):
+        return V415(**meta["design"])
+    if meta["schema"] == "unified-liquid-v4.1.4" and isinstance(meta.get("design"), dict):
+        return V414(**meta["design"])
+    if meta["schema"] == "unified-liquid-v4.1.3" and isinstance(meta.get("design"), dict):
+        return V413(**meta["design"])
+    if meta["schema"] == "unified-liquid-v4.1.2" and isinstance(meta.get("design"), dict):
+        return V412(**meta["design"])
+    if meta["schema"] == "unified-liquid-v4.1" and isinstance(meta.get("design"), dict):
+        return V41(**meta["design"])
+    if meta["schema"] == "unified-liquid-v4" and isinstance(meta.get("design"), dict):
+        return V4(**meta["design"])
     if meta["schema"] == "unified-liquid-v3" and isinstance(meta.get("design"), dict):
         return V3(**meta["design"])
     if meta["schema"] != "unified-liquid-v2" or not isinstance(meta.get("design"), dict):
@@ -210,12 +245,40 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=1701)
     parser.add_argument("--gain", type=float, choices=(1.0, 0.125), default=1.0)
     parser.add_argument("--rotate", action="store_true", help="Optional fixed quarter-turn readout control")
-    parser.add_argument("--v3", choices=("A", "B", "C", "D"), help="Opt-in BACA v3 comparison")
+    versions = parser.add_mutually_exclusive_group()
+    versions.add_argument("--v3", choices=("A", "B", "C", "D"), help="Opt-in BACA v3 comparison")
+    versions.add_argument("--v4", action="store_true", help="Opt-in BACA v4 with transient evidence binding")
+    versions.add_argument("--v418", action="store_true", help="Enable private adaptive subject revision")
+    versions.add_argument("--v417", action="store_true", help="Mix selected evidence into output probabilities")
+    versions.add_argument("--v416", choices=("A", "B", "C"), help="Select from persistent pass candidates")
+    versions.add_argument("--v415", action="store_true", help="Learn relation codes and walk visible records")
+    versions.add_argument("--v414", action="store_true", help="Protect subject-specific liquid writes")
+    versions.add_argument("--v413", action="store_true", help="Factorized dendritic evidence routing")
+    versions.add_argument("--v412", action="store_true", help="Compound keys, record routing and controlled drive")
+    versions.add_argument("--v41", action="store_true", help="Action addressing and learned path copying")
     parser.add_argument("--learned-pool", action="store_true", help="Use a learned matrix key pooling vector")
     args = parser.parse_args()
-    if args.learned_pool and args.v3 not in ("B", "C", "D"):
+    if args.learned_pool and not args.v4 and args.v3 not in ("B", "C", "D"):
         parser.error("Learned address pooling requires a v3 matrix")
     design = V3(variant=args.v3, learned_pool=args.learned_pool) if args.v3 else DEFAULT
+    if args.v418:
+        design = V418()
+    if args.v417:
+        design = V417()
+    if args.v416:
+        design = V416(readout=args.v416)
+    if args.v415:
+        design = V415()
+    if args.v414:
+        design = V414()
+    if args.v413:
+        design = V413()
+    if args.v412:
+        design = V412()
+    if args.v41:
+        design = V41()
+    if args.v4:
+        design = V4(learned_pool=args.learned_pool)
     print(
         json.dumps(
             initialize(

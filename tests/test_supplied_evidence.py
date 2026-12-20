@@ -194,6 +194,21 @@ def test_scorecard_requires_distinct_complete_seed_set():
         replication.scorecard(pairs, ref)
 
 
+def test_cpu_training_restores_seed_and_preserves_stream(tmp_path, tok):
+    stats = []
+    for seed in (1701, 1702):
+        folder = tmp_path / str(seed)
+        folder.mkdir()
+        options = {} if seed == 1701 else {"init_seed": seed}
+        train(tok, "U", "cpu", 1, 8, folder / "U.pt", **options)
+        model, row = restore(folder, "U", "cpu")
+        assert model.seed == row["seed"] == seed
+        stats.append(row)
+    assert stats[0]["fingerprint"] != stats[1]["fingerprint"]
+    for key in replication.BUDGET:
+        assert stats[0][key] == stats[1][key]
+
+
 @pytest.mark.gpu
 def test_seeded_training_round_trip(tmp_path, tok):
     stats = {}

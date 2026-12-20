@@ -1,0 +1,222 @@
+{
+  "fingerprint": "d47e28b7760c098803945c0c888d78140afb87ce87c0642b957dc64d3bd415de",
+  "parameters": 1998077,
+  "worlds_per_split": 120,
+  "device": "cuda:0",
+  "original": {
+    "baseline": {
+      "correct": {
+        "base": 32,
+        "binding": 49,
+        "property": 42,
+        "question": 47,
+        "irrelevant": 37,
+        "reorder": 32,
+        "owner": 63,
+        "item": 106,
+        "new_items": 41,
+        "new_owner_lookup": 2,
+        "new_color_lookup": 32,
+        "missing_owner": 0,
+        "missing_item": 0,
+        "paraphrase": 33
+      },
+      "paired": {
+        "binding": {
+          "changed": 2,
+          "both_correct": 0
+        },
+        "property": {
+          "changed": 81,
+          "both_correct": 30
+        },
+        "question": {
+          "changed": 25,
+          "both_correct": 2
+        },
+        "irrelevant": {
+          "changed": 72,
+          "both_correct": 29
+        },
+        "reorder": {
+          "changed": 0,
+          "both_correct": 32
+        },
+        "paraphrase": {
+          "changed": 7,
+          "both_correct": 30
+        }
+      }
+    },
+    "copy_path": {
+      "correct": {
+        "base": 113,
+        "binding": 115,
+        "property": 113,
+        "question": 115,
+        "irrelevant": 114,
+        "reorder": 113,
+        "owner": 120,
+        "item": 119,
+        "new_items": 120,
+        "new_owner_lookup": 17,
+        "new_color_lookup": 114,
+        "missing_owner": 0,
+        "missing_item": 0,
+        "paraphrase": 115
+      },
+      "paired": {
+        "binding": {
+          "changed": 113,
+          "both_correct": 108
+        },
+        "property": {
+          "changed": 112,
+          "both_correct": 109
+        },
+        "question": {
+          "changed": 112,
+          "both_correct": 108
+        },
+        "irrelevant": {
+          "changed": 9,
+          "both_correct": 109
+        },
+        "reorder": {
+          "changed": 0,
+          "both_correct": 113
+        },
+        "paraphrase": {
+          "changed": 4,
+          "both_correct": 112
+        }
+      }
+    }
+  },
+  "additional": {
+    "baseline": {
+      "correct": {
+        "base": 36,
+        "binding": 44,
+        "property": 37,
+        "question": 42,
+        "irrelevant": 40,
+        "reorder": 36,
+        "owner": 59,
+        "item": 112,
+        "new_items": 36,
+        "new_owner_lookup": 2,
+        "new_color_lookup": 38,
+        "missing_owner": 0,
+        "missing_item": 0,
+        "paraphrase": 38
+      },
+      "paired": {
+        "binding": {
+          "changed": 0,
+          "both_correct": 0
+        },
+        "property": {
+          "changed": 72,
+          "both_correct": 29
+        },
+        "question": {
+          "changed": 26,
+          "both_correct": 5
+        },
+        "irrelevant": {
+          "changed": 74,
+          "both_correct": 32
+        },
+        "reorder": {
+          "changed": 0,
+          "both_correct": 36
+        },
+        "paraphrase": {
+          "changed": 8,
+          "both_correct": 34
+        }
+      }
+    },
+    "copy_path": {
+      "correct": {
+        "base": 112,
+        "binding": 115,
+        "property": 116,
+        "question": 114,
+        "irrelevant": 111,
+        "reorder": 112,
+        "owner": 120,
+        "item": 120,
+        "new_items": 120,
+        "new_owner_lookup": 19,
+        "new_color_lookup": 111,
+        "missing_owner": 0,
+        "missing_item": 0,
+        "paraphrase": 117
+      },
+      "paired": {
+        "binding": {
+          "changed": 109,
+          "both_correct": 107
+        },
+        "property": {
+          "changed": 114,
+          "both_correct": 111
+        },
+        "question": {
+          "changed": 110,
+          "both_correct": 106
+        },
+        "irrelevant": {
+          "changed": 8,
+          "both_correct": 109
+        },
+        "reorder": {
+          "changed": 0,
+          "both_correct": 112
+        },
+        "paraphrase": {
+          "changed": 5,
+          "both_correct": 112
+        }
+      }
+    },
+    "suffix_only": {
+      "correct": {
+        "base": 36,
+        "binding": 45
+      },
+      "paired": {
+        "binding": {
+          "changed": 0,
+          "both_correct": 0
+        }
+      }
+    },
+    "no_join": {
+      "correct": {
+        "base": 36,
+        "binding": 43
+      },
+      "paired": {
+        "binding": {
+          "changed": 5,
+          "both_correct": 0
+        }
+      }
+    },
+    "no_suffix": {
+      "correct": {
+        "base": 86,
+        "binding": 83
+      },
+      "paired": {
+        "binding": {
+          "changed": 119,
+          "both_correct": 55
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "fingerprint": "d47e28b7760c098803945c0c888d78140afb87ce87c0642b957dc64d3bd415de",
+  "worlds": 120,
+  "start": 120,
+  "device": "cuda:0",
+  "original_prompt": {
+    "unique_prior_max": {
+      "correct": 120,
+      "both_correct": 120
+    },
+    "baseline": {
+      "correct": 36,
+      "both_correct": 0
+    },
+    "copy_path": {
+      "correct": 112,
+      "both_correct": 107
+    }
+  },
+  "different_ending": {
+    "unique_prior_max": {
+      "correct": 0,
+      "both_correct": 0
+    },
+    "baseline": {
+      "correct": 1,
+      "both_correct": 0
+    },
+    "copy_path": {
+      "correct": 1,
+      "both_correct": 0
+    }
+  }
+}

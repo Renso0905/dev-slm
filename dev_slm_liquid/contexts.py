@@ -1,5 +1,6 @@
 """One transient bank per scope. All transitions are speculative until published by the caller."""
 
+import re
 from copy import copy
 from dataclasses import dataclass, field, replace
 from math import isfinite, log
@@ -12,6 +13,7 @@ from dev_slm.memory.library import Scope
 from dev_slm.train.development import seed
 
 from .liquid import Trace
+from .revision import Record
 
 CODEBOOK = "walsh32-v1"
 CODES = torch.tensor([[(-1.0) ** ((i & j).bit_count()) for j in range(32)] for i in range(8)]) / 32**0.5
@@ -37,6 +39,7 @@ class Event:
     categories: tuple[str, ...] = ()
     # Offsets in the visible, control-filtered event. Preserve legacy stream digests.
     subject: tuple[int, int] | None = field(default=None, repr=False)
+    action_span: tuple[int, int] | None = field(default=None, repr=False)
 
     def __post_init__(self):
         if self.categories:
@@ -131,6 +134,14 @@ class Slot:
     counts: dict = field(default_factory=dict)
     last: int = 0
     sources: tuple = ()
+    subjects: dict = field(default_factory=dict)
+    records: dict = field(default_factory=dict)
+
+
+def visible_subject(prompt, candidates):
+    """Only an unambiguous whole word can request an isolated state."""
+    matches = set(re.findall(r"[\w-]+", prompt)).intersection(candidates)
+    return next(iter(matches)) if len(matches) == 1 else None
 
 
 @dataclass
@@ -220,6 +231,21 @@ class Bank:
             weights = (scores / 0.1).softmax(0)
             return selected, torch.tensordot(weights, torch.stack([state(i) for i in eligible]), dims=1)
 
+    def read_prompt(self, key, cue, prompt, *, soft=False):
+        """Read only settled, unique (visible cue, visible subject) pairs."""
+        if cue and not self.probe:
+            candidates = [
+                (i, name, state)
+                for i, slot in self.slots.items()
+                for (panel, name), state in slot.subjects.items()
+                if panel == cue
+            ]
+            name = visible_subject(prompt, (n for _, n, _ in candidates))
+            selected = [(i, state) for i, n, state in candidates if n == name]
+            if len(selected) == 1:
+                return selected[0]
+        return self.read(key, soft=soft)
+
     def _apply(self, cell, item, *, bypass=False, ambiguous=False):
         s, e = self.current, item.event
         hist = s.counts.get(e.key, e.prior())
@@ -252,7 +278,38 @@ class Bank:
         if item.key is not None and not ambiguous:
             prototype = item.key if prototype is None else F.normalize(0.9 * prototype + 0.1 * item.key, dim=0)
         refs = tuple(dict.fromkeys((*s.sources, (e.source, e.revision))))[-64:]
-        self.slots[self.active] = Slot(step.h, step.trace, prototype, sig, counts, self.cursor, refs)
+        # The shared write above remains the fallback. Private matrices never
+        # inherit it. Replacing the map keeps forks and speculative probes private.
+        subjects = s.subjects
+        records = s.records
+        capacity = getattr(getattr(cell, "design", None), "subject_capacity", 0)
+        if capacity and item.cue and e.object and e.subject and e.action_span and e.dt > 0:
+            subjects = subjects.copy()
+            index = item.cue, e.object
+            previous = subjects.pop(index, None)
+            if previous is None:
+                previous = torch.zeros_like(s.h)
+            code = CODES[self.active].to(s.h.device)
+            records = records.copy()
+            if getattr(cell.design, "adaptive_revision", False) and e.outcome is not None and not ambiguous:
+                old = records.get(index, Record())
+                revised = old.update(item)
+                records[index] = revised
+                subjects[index] = (
+                    previous
+                    if revised.confirmed is old.confirmed
+                    else revised.replay(cell, previous, code, self.intervention)
+                )
+            else:
+                records.pop(index, None)
+                subjects[index] = cell(
+                    item.x, previous, address=item.address, code=code, dt=e.dt, intervention=self.intervention
+                ).h
+            if len(subjects) > capacity:
+                evicted = next(iter(subjects))
+                subjects.pop(evicted)
+                records.pop(evicted, None)
+        self.slots[self.active] = Slot(step.h, step.trace, prototype, sig, counts, self.cursor, refs, subjects, records)
         while sum(len(slot.counts) for slot in self.slots.values()) > 128:
             i = min((i for i, s in self.slots.items() if s.counts), key=lambda i: self.slots[i].last)
             self.slots[i] = replace(self.slots[i], counts=dict(list(self.slots[i].counts.items())[1:]))
