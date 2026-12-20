@@ -139,6 +139,9 @@ def evaluate(model, tok, *, device_split="development"):
                     f = feat(Reading(panel, noun, c, win == c))
 
                     def capture(module, args, step):
+                        # Read only the shared write, even with a second private update.
+                        if args[1] is not bank.current.h:
+                            return
                         stats[bank.cursor - 1].append(
                             torch.stack(
                                 ((step.candidate.tanh().abs() > 0.99).float().mean(), step.saturated.float().mean())
@@ -152,10 +155,10 @@ def evaluate(model, tok, *, device_split="development"):
                         handle.remove()
             if len(bank.slots) != 1:
                 raise ValueError("Unexpected context change")
-            state = bank.read(f.key, soft=model.design.soft_read)[1]
             for noun in (a, b):
-                rows.append(question(Trial(scope, "short", (), panel, noun, order, ""), True))
-                hs.append(state)
+                prompt = question(Trial(scope, "short", (), panel, noun, order, ""), True)
+                rows.append(prompt)
+                hs.append(bank.read_prompt(f.key, f.cue, prompt, soft=model.design.soft_read)[1])
     dynamics = []
     for group in stats:
         candidate, rate = torch.stack(group).mean(0).tolist()

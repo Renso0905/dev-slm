@@ -89,6 +89,18 @@ class V413(V412):
         return super().parameters + 64 * 32 + (64 + 32) * 2 * 16 + 2
 
 
+@dataclass(frozen=True)
+class V414(V413):
+    """Retain the evidence router and isolate recognized subjects in each liquid slot."""
+
+    subject_capacity: int = 16
+
+    def __post_init__(self):
+        super().__post_init__()
+        if type(self.subject_capacity) is not int or not 1 <= self.subject_capacity <= 16:
+            raise ValueError("Expected between 1 and 16 subject states per context")
+
+
 class FactorRouter(nn.Module):
     """A content-addressed conjunction over the visible history and each individual record."""
 

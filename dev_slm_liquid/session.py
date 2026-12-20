@@ -157,7 +157,9 @@ class Session:
             ids = self.tok.encode(cue) if cue else ()
             if view.design:
                 ids = [i for i in ids if i >= 16]
-            selected, h = self.bank.read(cue_key(view, ids), soft=bool(view.design and view.design.soft_read))
+            selected, h = self.bank.read_prompt(
+                cue_key(view, ids), tuple(ids), prompt, soft=bool(view.design and view.design.soft_read)
+            )
         elif selected is not None:
             h = self.bank.slots[selected].h
         if selected is not None:
