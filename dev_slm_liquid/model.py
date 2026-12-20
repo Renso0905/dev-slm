@@ -67,7 +67,7 @@ class _PointerVocabulary:
         self.width = width
 
     def project_logits(self, hidden):
-        return self.embedder.project_logits(hidden[..., :self.width])
+        return self.embedder.project_logits(hidden[..., : self.width])
 
 
 class EventPointer(PointerCoda):
@@ -250,14 +250,18 @@ class Unified(RecursiveSLM):
         extra_gate = self.cfg.d_model if self.design and self.design.channel_gate else 0
         if extra_gate:
             counts["channel_gate"] = extra_gate
+        if hasattr(self, "depth_mixer"):
+            counts["depth_mixer"] = sum(p.numel() for p in self.depth_mixer.parameters())
         for key in ("inference_total", "train_total"):
-            counts[key] += counts["liquid"] + extra_gate
+            counts[key] += counts["liquid"] + extra_gate + counts.get("depth_mixer", 0)
         return counts
 
     def parameter_groups_for_optim(self):
         if getattr(self, "mesu_owned", False):
             raise RuntimeError("MESU owns the continual branch")
         muon, decay, other = super().parameter_groups_for_optim()
+        if hasattr(self, "depth_mixer"):
+            decay.extend(self.depth_mixer.parameters())
         if self.cell is not None:
             for p in self.cell.parameters():
                 (decay if p.ndim == 2 else other).append(p)
@@ -292,6 +296,10 @@ class Unified(RecursiveSLM):
         return view
 
     def _compute_loop_input(self, x_pre, recent_states, loop_idx=1):
+        if recent_states and hasattr(self, "depth_mixer"):
+            states = [x_pre, *recent_states[-self.cfg.loop_attn_res_window :]]
+            query = self.w_depth_q[min(loop_idx, self.cfg.r_train_max - 1) - 1]
+            return self.depth_mixer(torch.stack(states, dim=2), self.depth_norm, query)
         if self.design and self.design.shared_depth and recent_states:
             sources = [x_pre, *recent_states[-self.cfg.loop_attn_res_window :]]
             query = self.w_depth_q[min(loop_idx, self.cfg.r_train_max - 1) - 1]
@@ -417,7 +425,11 @@ class Unified(RecursiveSLM):
                     read_state.value = torch.cat((read_state.value, previous[..., 32:]), dim=-1)
                 if self.pointer.capture_path:
                     self.pointer.selection = (
-                        self.cell.binding, mem, self.routing_ids, self.embedder.emb, add_mask,
+                        self.cell.binding,
+                        mem,
+                        self.routing_ids,
+                        self.embedder.emb,
+                        add_mask,
                         getattr(self, "progress", None),
                     )
             if self.pointer.capture_path:
