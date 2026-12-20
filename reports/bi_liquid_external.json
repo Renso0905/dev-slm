@@ -1,0 +1,111 @@
+{
+  "start": 41000,
+  "worlds": 40,
+  "runs": [
+    {
+      "seed": 1701,
+      "arm": "v49",
+      "fingerprint": "b267219cc183e7c9d91f01e348af8012b00dc03fdf2d662a16c4d49cb477a677",
+      "both": 40,
+      "without": 4
+    },
+    {
+      "seed": 1701,
+      "arm": "control8",
+      "fingerprint": "ed669ec99a643ba805dc4503d64c6be74bf5339d1cc9105dbbb0eff6b31ce526",
+      "both": 40,
+      "without": 4
+    },
+    {
+      "seed": 1701,
+      "arm": "control32",
+      "fingerprint": "00ce83a43f4a6ec3065c263efeada50b3acc449072837734761f1a7a4125342a",
+      "both": 40,
+      "without": 0
+    },
+    {
+      "seed": 1701,
+      "arm": "ff32",
+      "fingerprint": "230b04a298dcb09144e31afc7ae8b0fcbabfd152b0ff463e19cd78f122bc992b",
+      "both": 40,
+      "without": 4
+    },
+    {
+      "seed": 1701,
+      "arm": "outer32",
+      "fingerprint": "434bd37f1b59507092118c0c8f813a0c10b0a49326742593d4b0eba47b3ccc17",
+      "both": 40,
+      "without": 0
+    },
+    {
+      "seed": 1702,
+      "arm": "v49",
+      "fingerprint": "3ce4c12bd7e16521624f2b2950b08c702b8725b2e702a057f4d4efe8ce1e31e8",
+      "both": 40,
+      "without": 0
+    },
+    {
+      "seed": 1702,
+      "arm": "control8",
+      "fingerprint": "db0a10797efa8a322f718d0ce5b545b63609f7f897361e3f33e06f6c6dffe8e5",
+      "both": 40,
+      "without": 0
+    },
+    {
+      "seed": 1702,
+      "arm": "control32",
+      "fingerprint": "ecc5a58262e0c9da2a82d311c0ef793719409fb258a93e9e9b4c0eafa8d1e7b7",
+      "both": 40,
+      "without": 0
+    },
+    {
+      "seed": 1702,
+      "arm": "ff32",
+      "fingerprint": "b7f829cf86e5506fdce7dac780a44e5c8da0d496f18ae6695006058ddc6abc75",
+      "both": 40,
+      "without": 0
+    },
+    {
+      "seed": 1702,
+      "arm": "outer32",
+      "fingerprint": "9c819fbd9e723b808abcd4264d5c9022aaf9f8a20cb869f9733f877b9b7f9e2a",
+      "both": 40,
+      "without": 0
+    },
+    {
+      "seed": 1703,
+      "arm": "v49",
+      "fingerprint": "f868367336be0624b42bb4b8128541509376bec3d39d122d46fd2d60d9d861eb",
+      "both": 40,
+      "without": 5
+    },
+    {
+      "seed": 1703,
+      "arm": "control8",
+      "fingerprint": "60dcce13922d6d7483d9392f42ebdd6afc9da847b14faa050ef2c1043a18546e",
+      "both": 40,
+      "without": 5
+    },
+    {
+      "seed": 1703,
+      "arm": "control32",
+      "fingerprint": "3e3477364b08e01f928f37558505c4f2f32e8ced32277b8062ea56f64c5689c7",
+      "both": 40,
+      "without": 5
+    },
+    {
+      "seed": 1703,
+      "arm": "ff32",
+      "fingerprint": "67d9bfc8961cab8748de148ad5e8dba1ca06464925f9b043f71b2bed2d37b8b1",
+      "both": 40,
+      "without": 5
+    },
+    {
+      "seed": 1703,
+      "arm": "outer32",
+      "fingerprint": "5a4e310a6525f9ccc7b42b4007b20d675a4459cce3a0354d34509b3c3423ef5e",
+      "both": 40,
+      "without": 5
+    }
+  ]
+}

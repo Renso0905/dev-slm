@@ -354,8 +354,8 @@ class Binding(nn.Module):
             if hasattr(self, "walk"):
                 if walk_inputs is None:
                     raise ValueError("Missing causal walk inputs")
-                ids, embedding, mask = walk_inputs
-                target = self.walk(memory, ids, embedding, length, mask, pointer, target)
+                ids, embedding, mask, *progress = walk_inputs
+                target = self.walk(memory, ids, embedding, length, mask, pointer, target, *progress)
             # Unmatched or diffuse paths can steer attention toward the existing null
             # value. The language model still decides whether to emit an abstention.
             confidence = target.square().sum(-1, keepdim=True).clamp(0, 1)

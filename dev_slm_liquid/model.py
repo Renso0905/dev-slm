@@ -67,7 +67,7 @@ class _PointerVocabulary:
         self.width = width
 
     def project_logits(self, hidden):
-        return self.embedder.project_logits(hidden[..., :self.width])
+        return self.embedder.project_logits(hidden[..., : self.width])
 
 
 class EventPointer(PointerCoda):
@@ -100,9 +100,9 @@ class EventPointer(PointerCoda):
             if self.selection is None:
                 path = read_state[..., 64:].float()
             else:
-                binding, mem, ids, embedding, mask = self.selection
+                binding, mem, ids, embedding, mask, progress = self.selection
                 passes = read_state[..., 32:].unflatten(-1, (-1, 32 + mem.sources.ids.size(-1)))
-                path = binding.selector(passes, binding.walk, mem, ids, embedding, mask)
+                path = binding.selector(passes, binding.walk, mem, ids, embedding, mask, progress=progress)
             if self.evidence_output:
                 return torch.cat((hidden.float(), gate * path), -1)
             bias = gate * (path + 1e-6).log()
@@ -250,14 +250,18 @@ class Unified(RecursiveSLM):
         extra_gate = self.cfg.d_model if self.design and self.design.channel_gate else 0
         if extra_gate:
             counts["channel_gate"] = extra_gate
+        if hasattr(self, "depth_mixer"):
+            counts["depth_mixer"] = sum(p.numel() for p in self.depth_mixer.parameters())
         for key in ("inference_total", "train_total"):
-            counts[key] += counts["liquid"] + extra_gate
+            counts[key] += counts["liquid"] + extra_gate + counts.get("depth_mixer", 0)
         return counts
 
     def parameter_groups_for_optim(self):
         if getattr(self, "mesu_owned", False):
             raise RuntimeError("MESU owns the continual branch")
         muon, decay, other = super().parameter_groups_for_optim()
+        if hasattr(self, "depth_mixer"):
+            decay.extend(self.depth_mixer.parameters())
         if self.cell is not None:
             for p in self.cell.parameters():
                 (decay if p.ndim == 2 else other).append(p)
@@ -292,6 +296,10 @@ class Unified(RecursiveSLM):
         return view
 
     def _compute_loop_input(self, x_pre, recent_states, loop_idx=1):
+        if recent_states and hasattr(self, "depth_mixer"):
+            states = [x_pre, *recent_states[-self.cfg.loop_attn_res_window :]]
+            query = self.w_depth_q[min(loop_idx, self.cfg.r_train_max - 1) - 1]
+            return self.depth_mixer(torch.stack(states, dim=2), self.depth_norm, query)
         if self.design and self.design.shared_depth and recent_states:
             sources = [x_pre, *recent_states[-self.cfg.loop_attn_res_window :]]
             query = self.w_depth_q[min(loop_idx, self.cfg.r_train_max - 1) - 1]
@@ -363,7 +371,12 @@ class Unified(RecursiveSLM):
                     score = self.cell.binding.factors(mem, self.routing_ids, self.embedder.emb, request, add_mask)
                     factors = (score,)
                     if isinstance(self.design, V415):
-                        factors += ((self.routing_ids, self.embedder.emb, add_mask),)
+                        if not loop_idx and hasattr(self, "cursor"):
+                            self.progress = self.cursor.plan(
+                                self.cell.binding.walk, mem, self.routing_ids, x.size(1), add_mask
+                            )
+                        progress = getattr(self, "progress", None)
+                        factors += ((self.routing_ids, self.embedder.emb, add_mask, progress, loop_idx),)
             read, next_binding, extra_bias = self.cell.binding.step(mem, query, prior, request, *factors)
             if relational is not None:
                 read = read + self.cell.recall(relational, x)
@@ -411,7 +424,14 @@ class Unified(RecursiveSLM):
                 if previous is not None:
                     read_state.value = torch.cat((read_state.value, previous[..., 32:]), dim=-1)
                 if self.pointer.capture_path:
-                    self.pointer.selection = (self.cell.binding, mem, self.routing_ids, self.embedder.emb, add_mask)
+                    self.pointer.selection = (
+                        self.cell.binding,
+                        mem,
+                        self.routing_ids,
+                        self.embedder.emb,
+                        add_mask,
+                        getattr(self, "progress", None),
+                    )
             if self.pointer.capture_path:
                 # The pointer belongs to this call, including its checkpoint replay.
                 # Only the final pass is consumed, before any backward recomputation.

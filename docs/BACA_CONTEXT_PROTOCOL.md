@@ -1,0 +1,19 @@
+# Conditional rule transfer under 3M
+
+Issue #60, continuing the original Core experiment in #89. Keep every setting below fixed across seeds 1701–1703. Use only forward play observations and causal next-token loss. Never expose the evaluator, table, move direction or answer choices to the learner. Do not tune on the evaluation splits, change the default model or access the sealed benchmark.
+
+A play has two visible cues on each move. The first is up or down and the second is day or night. Direction depends on one cue and the other is irrelevant. Randomize the active cue and polarity per play. Sample three moves per cue combination from two adjacent wheels, requiring both wheels in each play. Exchange outcomes between opposite plays independently per observation for the null. Use the same input tokens, positions, observation multiset, target budget and four passes for all fits.
+
+Compare three continuations. Start the coherent and null arms at the previous long coherent wheel block. Start the third arm at the previous long independent block and use the new coherent stream. Train only the original Core with 768 batches of 32 plays and 59 predictions each. Keep the same AdamW, LR, warmup and cooldown as #89. Fit a separate stopping head on additional disjoint plays shared within the same stream condition. Keep an exact original block for bank sessions. Count every persistent parameter and lexical entry including the stopping head against the 3M cap.
+
+Test a fresh source and opposite target wheel per problem. Show 12 observations on the source, balanced by start and cue combination. Score each of four queries in two opposite worlds. Both possible answers are absent. Use three disjoint sets of presentation orders. The two opposite plays and all queries in each group share one order. Report single-cue controls, unseen equality versus inequality and unseen single-exception rules separately. All four cue combinations are illustrated. This tests applying a new table to another wheel. It cannot establish the ability to infer a missing cell without evidence.
+
+The primary score requires all eight free next tokens in a group. Report newline, individual hits, opposite pairs, and the entire group separately. For evidence of transfer require at least ten percentage points over the new null, unadapted model and disabled Core on each held-out family and split, with improvement on at least two seeds and no loss on any seed. Evaluate prior practice separately against the third arm. Check the frozen reader, fixed depths, old wheel retention, story NLL, protected memory and adaptive stopping separately. No promotion from this development study.
+
+## Exploratory follow-up
+
+The first original continuation struggled with both cues. Compare two continuations of the same coherent pooled block in #89, with uniform scalar pooling and with learned causal context matching. Include a matched independent control for the latter and replay its trained weights with matching disabled. Give all three the same 768-step budget as the original. No additional fitting on probes. Use fixed four passes for the primary comparison. Require improvement over shuffled training, uniform training and disabling matching, subject to the same seed and split criteria. Count this as exploratory even if successful.
+
+## Longer practice and retention test
+
+After seeing weak early transfer and losses on the original wheel battery, run the same learned attention Core for 2,304 updates. Compare conditional training throughout against replacing every third batch with fresh old-game observations. Use one 60-token window per play in both. Keep shuffled controls with the same replacements. The two shared new batches of every three must match exactly between runs. Fix the longer schedules now and reserve new prompt orders for the final test. No further tuning. The long comparisons are exploratory and refer to this synthetic observation distribution only.

@@ -49,7 +49,7 @@ class RelationWalk(nn.Module):
         inside = content & (before > 0) & (after > 0)
         return within, source, end, inside
 
-    def forward(self, memory, ids, embedding, length, mask, previous, fallback):
+    def forward(self, memory, ids, embedding, length, mask, previous, fallback, progress=None, step=0):
         if self.control is not None and (self.training or self.control not in ("flat", "stop", "off", "specific")):
             raise ValueError("Expected a frozen walk control")
         if self.control == "off":
@@ -108,7 +108,14 @@ class RelationWalk(nn.Module):
             if hasattr(self, "predicates"):
                 # A whole-word match takes precedence over partial BPE overlaps.
                 # Restrict the intervention to the first step and visible anchors.
-                preferred = self.predicates(ids.repeat_interleave(chunks, 0), src.ids, visible, source, within)
+                preferred = self.predicates(
+                    ids.repeat_interleave(chunks, 0),
+                    src.ids,
+                    visible,
+                    source,
+                    within,
+                    stories=getattr(self, "stories", None),
+                )
                 preferred = preferred & anchor
                 logits = logits + preferred.float() * 12
             starts = logits.masked_fill(~anchor, -1e9).softmax(-1) * anchor
@@ -120,6 +127,8 @@ class RelationWalk(nn.Module):
             # mass only from a reached endpoint to a matching source. Endpoints
             # without a continuation keep their mass, even on later passes.
             allowed = requested & source[:, None]
+            if progress is not None:
+                allowed = progress.restrict(allowed, step)
             strength = logits.exp() * allowed
             links = memory.evidence.links
             total = strength @ links.transpose(1, 2)
