@@ -91,6 +91,9 @@ class RelationWalk(nn.Module):
             count = frequency[:, None].expand_as(phrase)
             rarest = count.masked_fill(~phrase, count.size(-1) + 1).amin(-1, keepdim=True)
             phrase = phrase & (count == rarest)
+        if hasattr(self, "stories"):
+            aliases = self.stories.aliases(ids.repeat_interleave(chunks, 0), src.ids, visible, source, phrase, seen)
+            seen = seen | aliases
         requested = (seen.float() @ phrase.float().transpose(1, 2)) > 0
         if self.specific:
             # Give exact, informative terms priority over arbitrary learned

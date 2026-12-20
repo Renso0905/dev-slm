@@ -145,6 +145,18 @@ class V417(V416):
             raise ValueError("v4.1.7 uses the A trajectory reader")
 
 
+@dataclass(frozen=True)
+class V418(V417):
+    """Local revision of private subject matrices. Reuses all v4.1.7 weights."""
+
+    adaptive_revision: bool = True
+
+    def __post_init__(self):
+        super().__post_init__()
+        if type(self.adaptive_revision) is not bool:
+            raise ValueError("Expected boolean revision policy")
+
+
 class FactorRouter(nn.Module):
     """A content-addressed conjunction over the visible history and each individual record."""
 
