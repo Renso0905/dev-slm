@@ -222,6 +222,14 @@ def run(path, tok, arm, seed, archive, screen, device):
     validate(stats, arm, seed, archive)
     if arm in FROZEN:
         model = protected(model)
+    result = evaluate_model(model, tok, screen, device)
+    if _fingerprint(model) != stats["fingerprint"]:
+        raise ValueError("Evaluation changed weights")
+    return dict(arm=arm, stats=stats, screen=screen, device=device, result=result)
+
+
+@torch.inference_mode()
+def evaluate_model(model, tok, screen, device):
     if screen == "memory":
         result = memory(model, tok)
     elif screen == "capacity":
@@ -247,9 +255,7 @@ def run(path, tok, arm, seed, archive, screen, device):
         )
     else:
         raise ValueError("Unknown screen")
-    if _fingerprint(model) != stats["fingerprint"]:
-        raise ValueError("Evaluation changed weights")
-    return dict(arm=arm, stats=stats, screen=screen, device=device, result=result)
+    return result
 
 
 if __name__ == "__main__":

@@ -193,9 +193,10 @@ def check_scores(row, previous=None):
                 raise ValueError("Baseline actions failed to reproduce")
 
 
-def check_holdouts(tok):
+def check_holdouts(tok, *, extra_words=()):
     """Audit actual token exposure in both regenerated training streams."""
-    held = {i for word in (*NAMES.values(), *PROPER.values(), *SYNONYMS.values()) for i in tok.encode(" " + word)}
+    words = (*NAMES.values(), *PROPER.values(), *SYNONYMS.values(), *extra_words)
+    held = {i for word in words for i in tok.encode(" " + word)}
     text = set()
     for i in range(200):
         for a, b in (

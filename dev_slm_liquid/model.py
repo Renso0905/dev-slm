@@ -19,7 +19,7 @@ from dev_slm.model.recursive import RecursiveKVCache, RecursiveSLM, _depth_attn_
 from dev_slm.train.development_runtime import TENSORS
 
 from .architecture import DEFAULT, Architecture, GuardedCore
-from .binding import V4, V41, V412, V413, Binding, BoundMemory
+from .binding import V4, V41, V412, V413, V415, Binding, BoundMemory
 from .contexts import Bank
 from .copy_path import PathSources
 from .liquid import EXTRA, Liquid
@@ -341,6 +341,8 @@ class Unified(RecursiveSLM):
                 if isinstance(self.design, V413):
                     score = self.cell.binding.factors(mem, self.routing_ids, self.embedder.emb, request, add_mask)
                     factors = (score,)
+                    if isinstance(self.design, V415):
+                        factors += ((self.routing_ids, self.embedder.emb, add_mask),)
             read, next_binding, extra_bias = self.cell.binding.step(mem, query, prior, request, *factors)
             if relational is not None:
                 read = read + self.cell.recall(relational, x)
