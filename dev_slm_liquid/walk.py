@@ -49,7 +49,7 @@ class RelationWalk(nn.Module):
         inside = content & (before > 0) & (after > 0)
         return within, source, end, inside
 
-    def forward(self, memory, ids, embedding, length, mask, previous, fallback):
+    def forward(self, memory, ids, embedding, length, mask, previous, fallback, progress=None, step=0):
         if self.control is not None and (self.training or self.control not in ("flat", "stop", "off", "specific")):
             raise ValueError("Expected a frozen walk control")
         if self.control == "off":
@@ -120,6 +120,8 @@ class RelationWalk(nn.Module):
             # mass only from a reached endpoint to a matching source. Endpoints
             # without a continuation keep their mass, even on later passes.
             allowed = requested & source[:, None]
+            if progress is not None:
+                allowed = progress.restrict(allowed, step)
             strength = logits.exp() * allowed
             links = memory.evidence.links
             total = strength @ links.transpose(1, 2)

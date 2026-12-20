@@ -15,7 +15,7 @@ class PassSelector(nn.Module):
         nn.init.eye_(self.goal.weight)
         self.control = None
 
-    def forward(self, passes, walk, memory, ids, embedding, mask):
+    def forward(self, passes, walk, memory, ids, embedding, mask, *, progress=None):
         b, length, depth, features = passes.shape
         chunks = memory.n_chunks
         width = memory.chunk_size if chunks > 1 else length
@@ -99,6 +99,8 @@ class PassSelector(nn.Module):
             chosen = (scores.softmax(-1).unsqueeze(-1) * paths).sum(2)
         active = (visible.float() @ (match & source[:, None]).float()).sum(-1) > 0
         selected = torch.where(active[..., None], chosen, paths[:, :, 0])
+        if progress is not None:
+            selected = progress.select(selected, paths)
         return selected.reshape(b, -1, src.size(1))[:, :length]
 
 
