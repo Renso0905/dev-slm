@@ -20,6 +20,7 @@ from .stream import Reading
 from .supplied import LOOPS, target
 
 COLORS = ("red", "blue")
+EXTRA_NOUNS = ("chair", "rope", "tray", "trumpet")
 
 
 def decode(model, tok, rows, states):
@@ -89,9 +90,9 @@ def evaluate(model, tok, *, device_split="development"):
     device = model.cell.P.weight.device
     model.cpu()
     gold = torch.tensor([target(tok, c) for c in COLORS])
-    if device_split not in ("train", "development"):
+    if device_split not in ("train", "development", "extra"):
         raise ValueError("Development probes only")
-    nouns = [x.noun for x in DOMAINS[device_split]]
+    nouns = EXTRA_NOUNS if device_split == "extra" else [x.noun for x in DOMAINS[device_split]]
 
     @lru_cache(None)
     def feat(r):
@@ -177,7 +178,7 @@ def evaluate(model, tok, *, device_split="development"):
         all_four=int(hit.all(-1).all(-1).sum()),
         same_response=int((out[:, 1:3, 0] == out[:, 1:3, 1]).sum()),
     )
-    if device_split == "train":
+    if device_split in ("train", "extra"):
         return dict(geometry=geometry, decisions=decisions)
     model.cpu()
     cues = cue_probe(model, tok, feat, gold, device)
