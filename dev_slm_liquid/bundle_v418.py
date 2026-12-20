@@ -19,6 +19,10 @@ SCHEMA = "baca-v418-inference-1"
 
 def load_bundle(path, *, device="cpu"):
     bundle = torch.load(path, map_location="cpu", weights_only=True)
+    return restore_bundle(bundle, device=device)
+
+
+def restore_bundle(bundle, *, device="cpu"):
     if bundle["schema"] != SCHEMA or bundle["tokenizer"] != TOKENIZER or bundle["seed"] not in SEEDS:
         raise ValueError("Wrong inference bundle")
     model = scratch("BACA", seed=bundle["seed"], gain=0.125, design=V418())
