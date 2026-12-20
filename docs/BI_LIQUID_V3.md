@@ -2,7 +2,7 @@
 
 [Issue 60](https://github.com/Renso0905/dev-slm/issues/60) · [Cell and design](../dev_slm_liquid/relational.py) · [Mechanical tests](../tests/test_liquid_relational.py)
 
-V3 is opt-in. The existing `scratch()` and initializer defaults still select v2. The combined design is **D**, with Fork B disabled by default in sessions. The four variants let a later experiment separate storage from routing. No trained accuracy or retention result is implied.
+V3 is opt-in. The existing `scratch()` and initializer defaults still select v2. The combined design is **D**, with Fork B enabled by default in sessions as of [the supplied-evidence pilot](SUPPLIED_EVIDENCE.md). Use `fork_b=False` for isolated Fork A controls. A, B and C remain standalone. The four variants let a later experiment separate storage from routing. No trained accuracy or retention result is implied.
 
 | Variant | State per slot | Core output | External query router | Inference weights |
 | --- | --- | --- | --- | ---: |
