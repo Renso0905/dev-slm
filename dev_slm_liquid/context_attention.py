@@ -47,7 +47,10 @@ class Attentive(nn.Module):
             self.temperature = nn.Parameter(torch.tensor(6.0))
 
     def match_scale(self):
-        return self.temperature.clamp_min(6) if hasattr(self, "temperature") else 6
+        if not hasattr(self, "temperature"):
+            return 6
+        # Select the live branch at the floor, including on builds with a zero clamp derivative there.
+        return torch.where(self.temperature >= 6, self.temperature, 6.0)
 
     def forward(self, x, loops, disable=False, *, observe=None):
         core = self.base
