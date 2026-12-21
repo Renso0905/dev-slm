@@ -70,7 +70,9 @@ A separate conflict probe reverses just the earliest or latest of the three matc
 
 ## Decision
 
-Keep the default and the training recipe unchanged. The next low-cost test would compare 6301 and 6302 with the same retrieved scalar while varying the query features, then repeat on both other reader lineages. Check the sign of the target-versus-opposite logit margin and require improvement on multiple readers without losing familiar groups. The data do not yet support a general matcher repair, an embedding change or a particular number of memory slots.
+The [seed 6302 follow-up](BI_LIQUID_V65_SEED.md) tests the sign of the retrieved value, transfers it between seeds and traces the difference back to rehearsal.
+
+Keep the default and the training recipe unchanged. Require improvement on multiple readers without losing familiar groups. The data do not yet support a general matcher repair, an embedding change or a particular number of memory slots.
 
 ## Reproduction
 
