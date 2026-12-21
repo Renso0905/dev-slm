@@ -125,6 +125,7 @@ def report(folder):
         held=old["held"],
         confirmation=hashes,
         selection=selection,
+        posthoc_depth=read(folder / "depth.json"),
         results=results,
         seeds=records,
     )
