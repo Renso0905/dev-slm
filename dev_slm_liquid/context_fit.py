@@ -50,13 +50,14 @@ def restore(root, wheels, out, seed, arm):
     return model, info
 
 
-def fit(model, rows, *, steps=STEPS, midpoint=None, trainable=None, step_depth=None):
+def fit(model, rows, *, steps=STEPS, midpoint=None, trainable=None, step_depth=None, schedule_steps=None):
     if not rows.is_cuda or rows.shape != (steps, BATCH, WIDTH):
         raise ValueError("Expected the matched CUDA stream")
     model.train()
     params = list(model.core.parameters() if trainable is None else trainable)
     opt = torch.optim.AdamW(params, lr=LR, weight_decay=0.01, fused=True)
-    wsd = WSDSchedule(steps, 24, 96)
+    # A prefix replay keeps the original decay boundary even when stopping early.
+    wsd = training_schedule(steps, schedule_steps)
     losses = []
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
@@ -88,6 +89,13 @@ def fit(model, rows, *, steps=STEPS, midpoint=None, trainable=None, step_depth=N
         peak_bytes=peak,
         loss_by_64=[round(v, 5) for v in torch.stack(losses).view(-1, 64).mean(1).tolist()],
     )
+
+
+def training_schedule(steps, schedule_steps=None):
+    horizon = steps if schedule_steps is None else schedule_steps
+    if horizon < steps:
+        raise ValueError("Schedule ends before the training stream")
+    return WSDSchedule(horizon, 24, 96)
 
 
 def run(tok, root, wheels, out, seed, arm):

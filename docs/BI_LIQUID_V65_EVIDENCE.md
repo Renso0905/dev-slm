@@ -81,6 +81,8 @@ All group scores are out of 300. At 192 updates, the disjoint words also reached
 
 **Decision.** Keep Bi-Liquid BACA v6.0 — 6M (Balanced) as the default. For a prospective comparison, evaluate shorter remapping continuations at 96, 192, 288 and 384 updates against 1,536 on additional seeds. Include independent cue assignments, story retention and strict wheels before promoting any checkpoint.
 
+The [six-seed v6.6 follow-up](BI_LIQUID_V66.md) tested those four short checkpoints against the full continuation. Earlier stopping improved individual answers across seeds but reduced story accuracy substantially.
+
 ## Reproduction and limits
 
 The first saved trained stage was rehearsal end. We reconstructed the six original 2,304-update control runs from their pinned starts and exact training streams. Each matched all 24 archived block losses at logged precision and its final fingerprint. A second 6302 replay sampled every four updates inside 1,344–1,440 and matched every common snapshot. The 1,536-update 6302 remapping replay matched the archived 64-update loss blocks and final fingerprint. These replays used 33,349,632 next-token targets on the RTX 3080. We kept all new snapshots local and left the original models unchanged.

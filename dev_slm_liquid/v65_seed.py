@@ -31,9 +31,9 @@ ARCHIVE = Path("reports/bi_liquid_v65.json")
 FOCUS = 6302
 
 
-def rearrange(ids, source, held):
+def rearrange(ids, source, held, *, seed=6502):
     """New cue assignments and display orders. Retain twins, underlying rules and targets."""
-    gen = torch.Generator().manual_seed(6502)
+    gen = torch.Generator().manual_seed(seed)
     order = torch.rand((300, 12), generator=gen).argsort(1).repeat_interleave(8, 0)
     original = ids.clone()
     moves = ids[:, :60].reshape(-1, 12, 5)
