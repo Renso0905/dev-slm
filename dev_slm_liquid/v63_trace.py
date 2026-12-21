@@ -50,10 +50,10 @@ def checkpoints(a, seed):
         yield name, model
 
 
-def distribution(raw):
+def distribution(raw, scale=6):
     q = F.normalize(raw.float(), dim=-1)
     k = F.pad(q[:, :-1], (0, 0, 1, 0))
-    return (6 * (q[:, -1:] @ k.mT)).softmax(-1).squeeze(1)
+    return (scale * (q[:, -1:] @ k.mT)).softmax(-1).squeeze(1)
 
 
 def entropy(p):
@@ -75,7 +75,8 @@ def observe(model, ids, depth=LOOPS):
         h = model.forward_hidden(ids, num_loops=depth)[0]
     finally:
         hook.remove()
-    return model.embedder.project_logits(h[:, -1]), distribution(saved[0])
+    scale = model.core.match_scale() if hasattr(model.core, "match_scale") else 6
+    return model.embedder.project_logits(h[:, -1]), distribution(saved[0], scale)
 
 
 def scalar(x):
@@ -134,20 +135,23 @@ def transfer(a, seed, tok, rows):
         for label, model in ((arm, system.neural), (arm + "_half", half(system))):
             model.cuda()
             for depth in (2, 4) if arm != "6M" else (4,):
-                record = {}
-                for key in ("original", "new_words", "BXA", "BAX"):
-                    trials = rows[key]
-                    ids = torch.tensor([tok.encode(r.prompt) for r in trials], device="cuda")
-                    logits, p = observe(model, ids, depth)
-                    mask = outcome_mask(ids)
-                    require(torch.equal(mask.cpu(), matching_outcomes(rows["original"])), "Unpaired surfaces")
-                    hits = measure(trials, logits.argmax(-1).tolist(), [False] * len(trials), tok)
-                    record[key] = dict(
-                        groups=sorted(complete(hits)), words=hits["first"], match=scalar(masses(p, mask)["match"])
-                    )
-                result[f"{label}_{depth}"] = record
+                result[f"{label}_{depth}"] = transfer_panel(model, tok, rows, depth)
             model.cpu()
     return result
+
+
+@torch.inference_mode()
+def transfer_panel(model, tok, rows, depth):
+    record = {}
+    for key in ("original", "new_words", "BXA", "BAX"):
+        trials = rows[key]
+        ids = torch.tensor([tok.encode(r.prompt) for r in trials], device="cuda")
+        logits, p = observe(model, ids, depth)
+        mask = outcome_mask(ids)
+        require(torch.equal(mask.cpu(), matching_outcomes(rows["original"])), "Unpaired surfaces")
+        hits = measure(trials, logits.argmax(-1).tolist(), [False] * len(trials), tok)
+        record[key] = dict(groups=sorted(complete(hits)), words=hits["first"], match=scalar(masses(p, mask)["match"]))
+    return record
 
 
 def outcome_mask(ids):
