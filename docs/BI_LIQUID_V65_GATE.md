@@ -58,7 +58,7 @@ After the main run, we switched the gate with all learned coefficients fixed and
 
 With the gated fit, opening the branch at inference lost 48 familiar groups on net for one additional reserved group. Holding gated inference fixed, training with the gate added five reserved groups, all on 6302. These six fits share three frozen readers and the same practice stream. The results support using a gate for retention in this setting. They leave the cause of the seed-specific response unresolved.
 
-A useful next check is to exchange the four fitted coefficients between 6302 and the other checkpoints at fixed gated inference. That would distinguish a transferable correction from an advantage tied to how the receiving model processes retrieved writes.
+The [bidirectional transplant study](BI_LIQUID_V65_TRANSPLANT.md) exchanged all four coefficients and then isolated the two-token weight. The full vector failed to transfer the advantage to any of the other five checkpoints.
 
 ## Reproduction
 
