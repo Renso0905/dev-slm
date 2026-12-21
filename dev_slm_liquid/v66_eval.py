@@ -118,42 +118,48 @@ def verify(row, seed, step, history):
         )
 
 
+def score_checkpoint(base, fp, standard, inputs, labels, direction, baseline=None):
+    """Score both paths and keep per-group outcomes for paired duration or curriculum comparisons."""
+    expected = _fingerprint(base)
+    row = dict(fingerprint=fp)
+    base.cuda()
+    diag = measure(base, inputs["held"], labels, direction)
+    row["aligned"] = diag["aligned"]
+    row["corrected"] = dict(held=diag["corrected"], **{k: corrected(base, inputs[k], labels) for k in ("new", "fresh")})
+    base.cpu()
+    masks = {}
+    for arm in ("native", "gated"):
+        model = (
+            adapt(base, "joint").requires_grad_(False)
+            if arm == "native"
+            else transplant(base, torch.tensor([0.0, GAIN, 0.0, 0.0]))
+        )
+        before = _fingerprint(model)
+        arm_scores = dict(standard=scores(evaluate(model, *standard)[0]))
+        model.cuda()
+        for key, x in inputs.items():
+            r, solved = probe(model, x, labels)
+            masks[arm, key] = solved
+            arm_scores[key] = {k: r[k] for k in ("words", "pairs", "groups")}
+            arm_scores[key].update(paired(solved if baseline is None else baseline[arm, key], solved))
+            if key == "held":
+                row["mass"] = r["match"]
+        require(
+            _fingerprint(model.cpu()) == before and base_digest(model) == expected == _fingerprint(base),
+            "Weights changed",
+        )
+        row[arm] = arm_scores
+    return row, masks
+
+
 def score_seed(a, reader, seed, plan, standard, inputs, labels, direction):
-    baseline, results = {}, {}
+    baseline, results = None, {}
     history = read(EVIDENCE)
     for step, base, fp in checkpoints(a, reader, seed, plan):
         print("Scoring", seed, step, flush=True)
-        expected = _fingerprint(base)
-        row = dict(fingerprint=fp)
-        base.cuda()
-        diag = measure(base, inputs["held"], labels, direction)
-        row["aligned"] = diag["aligned"]
-        row["corrected"] = dict(
-            held=diag["corrected"], **{k: corrected(base, inputs[k], labels) for k in ("new", "fresh")}
-        )
-        base.cpu()
-        for arm in ("native", "gated"):
-            model = (
-                adapt(base, "joint").requires_grad_(False)
-                if arm == "native"
-                else transplant(base, torch.tensor([0.0, GAIN, 0.0, 0.0]))
-            )
-            before = _fingerprint(model)
-            arm_scores = dict(standard=scores(evaluate(model, *standard)[0]))
-            model.cuda()
-            for key, x in inputs.items():
-                r, solved = probe(model, x, labels)
-                if step == UPDATES:
-                    baseline[arm, key] = solved
-                arm_scores[key] = {k: r[k] for k in ("words", "pairs", "groups")}
-                arm_scores[key].update(paired(baseline[arm, key], solved))
-                if key == "held":
-                    row["mass"] = r["match"]
-            require(
-                _fingerprint(model.cpu()) == before and base_digest(model) == expected == _fingerprint(base),
-                "Weights changed",
-            )
-            row[arm] = arm_scores
+        row, solved = score_checkpoint(base, fp, standard, inputs, labels, direction, baseline)
+        if step == UPDATES:
+            baseline = solved
         verify(row, seed, step, history)
         results[step] = row
         print(

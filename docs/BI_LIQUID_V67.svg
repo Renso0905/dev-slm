@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 446" role="img" aria-labelledby="title desc">
+<title id="title">Bi-Liquid BACA v6.7 · Which seeds solved unfamiliar cues?</title>
+<desc id="desc">With fixed gated retrieval, seed 6302 accounts for most of the reserved groups solved under reduced remapping. The story column shows fresh story accuracy across all six seeds.</desc>
+<rect width="1000" height="446" fill="#f8fafc" rx="12"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#152e46">
+<text x="30" y="40" font-size="25" font-weight="700" text-anchor="start" fill="#152e46">Bi-Liquid BACA v6.7   /   Who benefits from phased remapping?</text>
+<text x="30" y="72" font-size="18" font-weight="400" text-anchor="start" fill="#152e46">Complete groups on reserved cues with fixed gated retrieval</text>
+<rect x="639" y="59" width="18" height="13" fill="#265ba7"/>
+<text x="666" y="72" font-size="17" font-weight="600" text-anchor="start" fill="#265ba7">6302</text>
+<rect x="743" y="59" width="18" height="13" fill="#007968"/>
+<text x="770" y="72" font-size="17" font-weight="600" text-anchor="start" fill="#007968">Other five seeds</text>
+<text x="30" y="117" font-size="16" font-weight="600" text-anchor="start" fill="#52677e">Schedule</text>
+<text x="214" y="117" font-size="16" font-weight="600" text-anchor="start" fill="#52677e">Groups solved</text>
+<text x="646" y="117" font-size="16" font-weight="600" text-anchor="end" fill="#52677e">6302</text>
+<text x="735" y="117" font-size="16" font-weight="600" text-anchor="end" fill="#52677e">Others</text>
+<text x="829" y="117" font-size="16" font-weight="600" text-anchor="end" fill="#52677e">Total</text>
+<text x="952" y="117" font-size="16" font-weight="600" text-anchor="end" fill="#52677e">Story</text>
+<rect x="30" y="132" width="923" height="1" fill="#cedbe4"/>
+<text x="30" y="160" font-size="18" font-weight="600" text-anchor="start" fill="#152e46">Shared start (192)</text>
+<rect x="214" y="142" width="288" height="23" fill="#265ba7"/>
+<rect x="502" y="142" width="30" height="23" fill="#007968"/>
+<text x="646" y="160" font-size="18" font-weight="600" text-anchor="end" fill="#265ba7">48</text>
+<text x="735" y="160" font-size="18" font-weight="600" text-anchor="end" fill="#007968">5</text>
+<text x="829" y="160" font-size="18" font-weight="600" text-anchor="end" fill="#152e46">53</text>
+<text x="952" y="160" font-size="18" font-weight="600" text-anchor="end" fill="#152e46">29.89%</text>
+<rect x="30" y="185" width="923" height="1" fill="#cedbe4"/>
+<text x="30" y="213" font-size="18" font-weight="600" text-anchor="start" fill="#152e46">Continuous</text>
+<rect x="214" y="195" width="150" height="23" fill="#265ba7"/>
+<rect x="364" y="195" width="6" height="23" fill="#007968"/>
+<text x="646" y="213" font-size="18" font-weight="600" text-anchor="end" fill="#265ba7">25</text>
+<text x="735" y="213" font-size="18" font-weight="600" text-anchor="end" fill="#007968">1</text>
+<text x="829" y="213" font-size="18" font-weight="600" text-anchor="end" fill="#152e46">26</text>
+<text x="952" y="213" font-size="18" font-weight="600" text-anchor="end" fill="#152e46">44.42%</text>
+<rect x="30" y="238" width="923" height="1" fill="#cedbe4"/>
+<text x="30" y="266" font-size="18" font-weight="600" text-anchor="start" fill="#152e46">Early</text>
+<rect x="214" y="248" width="18" height="23" fill="#265ba7"/>
+<rect x="232" y="248" width="72" height="23" fill="#007968"/>
+<text x="646" y="266" font-size="18" font-weight="600" text-anchor="end" fill="#265ba7">3</text>
+<text x="735" y="266" font-size="18" font-weight="600" text-anchor="end" fill="#007968">12</text>
+<text x="829" y="266" font-size="18" font-weight="600" text-anchor="end" fill="#152e46">15</text>
+<text x="952" y="266" font-size="18" font-weight="600" text-anchor="end" fill="#152e46">44.65%</text>
+<rect x="30" y="291" width="923" height="1" fill="#cedbe4"/>
+<text x="30" y="319" font-size="18" font-weight="600" text-anchor="start" fill="#152e46">Reduced</text>
+<rect x="214" y="301" width="312" height="23" fill="#265ba7"/>
+<rect x="526" y="301" width="12" height="23" fill="#007968"/>
+<text x="646" y="319" font-size="18" font-weight="600" text-anchor="end" fill="#265ba7">52</text>
+<text x="735" y="319" font-size="18" font-weight="600" text-anchor="end" fill="#007968">2</text>
+<text x="829" y="319" font-size="18" font-weight="600" text-anchor="end" fill="#152e46">54</text>
+<text x="952" y="319" font-size="18" font-weight="600" text-anchor="end" fill="#152e46">44.52%</text>
+<rect x="30" y="344" width="923" height="1" fill="#cedbe4"/>
+<text x="30" y="372" font-size="18" font-weight="600" text-anchor="start" fill="#152e46">Protected</text>
+<rect x="214" y="354" width="102" height="23" fill="#265ba7"/>
+<rect x="316" y="354" width="66" height="23" fill="#007968"/>
+<text x="646" y="372" font-size="18" font-weight="600" text-anchor="end" fill="#265ba7">17</text>
+<text x="735" y="372" font-size="18" font-weight="600" text-anchor="end" fill="#007968">11</text>
+<text x="829" y="372" font-size="18" font-weight="600" text-anchor="end" fill="#152e46">28</text>
+<text x="952" y="372" font-size="18" font-weight="600" text-anchor="end" fill="#152e46">40.93%</text>
+<text x="30" y="422" font-size="16" font-weight="400" text-anchor="start" fill="#52677e">Each seed attempts 300 groups of eight answers. All schedules finish at update 1,536 except the shared start.</text>
+</g>
+</svg>

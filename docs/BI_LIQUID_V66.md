@@ -51,6 +51,8 @@ At 192 updates, strict wheels gained 31 pairs and story accuracy fell by 14.53 p
 
 **Next experiment.** Hold the total training budget and story stream fixed at 1,536 updates. Compare continuous remapping with an early remapping window followed by the original game curriculum. Track the same 192-update checkpoint through the later story training. This would test whether the early transfer gains survive while story performance catches up.
 
+The [v6.7 phased remapping study](BI_LIQUID_V67.md) follows all six starts to 1,536 updates under four schedules.
+
 ## How to read this experiment
 
 We used the six original Bi-Liquid BACA v6.4 remapping lineages. Each 3M balanced parent was expanded to the same 5,992,697-parameter variable-depth model. We regenerated the complete stream and depth schedule before training on the first 384 updates. This preserves the original data order, 24-step warm-up, learning rate and shuffled 2/4/6-pass training depths. The original 96-step decay starts at step 1,440, beyond all four short checkpoints. A compressed schedule with an earlier decay remains untested.
