@@ -79,9 +79,9 @@ def compare(rows, baselines):
     return dict(gained=gained, lost=lost)
 
 
-def aggregate(seeds, arm):
+def aggregate(seeds, arm, *, timing=None):
     rows = [s["arms"][arm] for s in seeds]
-    result = summarize(seeds, arm, timing=arm in ARMS)
+    result = summarize(seeds, arm, timing=arm in ARMS if timing is None else timing)
     result["reserve"] = dict(
         correct=sum(r["reserve"]["correct"] for r in rows),
         nll=round(mean(r["reserve"]["nll"] for r in rows), 6),

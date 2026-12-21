@@ -31,10 +31,10 @@ POSITIONS = UPDATES * BATCH * (WIDTH - 1)
 PRIOR = Path("reports/bi_liquid_balance.json")
 
 
-def stories(tok, cache, *, reserve=False):
+def stories(tok, cache, *, reserve=False, confirmation=False):
     require(cache.is_file(), "Expected verified filtered cache")
     start = 2 * ROWS + STEPS * BATCH
-    size = (5 if reserve else 4) * HOLDOUT
+    size = (6 if confirmation else 5 if reserve else 4) * HOLDOUT
     rows, tests = windows(*filtered(None, cache), tok, start + STEPS * BATCH, size, STORY_WIDTH)
     _, confirm, audit, fresh, *extra = tests.split(HOLDOUT)
     old = read(PRIOR)
@@ -46,6 +46,8 @@ def stories(tok, cache, *, reserve=False):
     held["fresh"] = fresh
     if reserve:
         held["reserve"] = extra[0]
+    if confirmation:
+        held["confirmation"] = extra[1]
     return rows[start:, :WIDTH].contiguous().view(STEPS, BATCH, WIDTH), held
 
 
@@ -120,12 +122,12 @@ def run(a, tok, seed, tier, arm, rows):
     print(name, after, stats["seconds"], flush=True)
 
 
-def parser(*, evaluation=False, report=False, arms=ARMS):
+def parser(*, evaluation=False, report=False, arms=ARMS, default_arms=None):
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("tokenizer", "root", "balanced", "cache", "out"):
         p.add_argument(name, type=Path)
     p.add_argument("--seeds", nargs="+", type=int, choices=SEEDS, default=SEEDS)
-    p.add_argument("--arms", nargs="+", choices=arms, default=arms)
+    p.add_argument("--arms", nargs="+", choices=arms, default=default_arms or arms)
     if report:
         p.add_argument("--dest", required=True, type=Path)
     if evaluation:

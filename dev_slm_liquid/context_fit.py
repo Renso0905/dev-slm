@@ -50,7 +50,7 @@ def restore(root, wheels, out, seed, arm):
     return model, info
 
 
-def fit(model, rows, *, steps=STEPS, midpoint=None, trainable=None):
+def fit(model, rows, *, steps=STEPS, midpoint=None, trainable=None, step_depth=None):
     if not rows.is_cuda or rows.shape != (steps, BATCH, WIDTH):
         raise ValueError("Expected the matched CUDA stream")
     model.train()
@@ -64,10 +64,11 @@ def fit(model, rows, *, steps=STEPS, midpoint=None, trainable=None):
     for step, batch in enumerate(rows):
         opt.param_groups[0]["lr"] = LR * wsd.lr_multiplier(step)
         opt.zero_grad(set_to_none=True)
+        depth = LOOPS if step_depth is None else step_depth(step)
         with torch.autocast("cuda", dtype=torch.bfloat16):
-            h, _, ran = model.forward_hidden(batch[:, :-1], num_loops=LOOPS)
+            h, _, ran = model.forward_hidden(batch[:, :-1], num_loops=depth)
             loss = vocabulary_loss(model, h, batch[:, 1:], 0)
-        if ran != LOOPS:
+        if ran != depth:
             raise ValueError("Depth drift")
         loss.backward()
         torch.nn.utils.clip_grad_norm_(params, 1.0, error_if_nonfinite=True)

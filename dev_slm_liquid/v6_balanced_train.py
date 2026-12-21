@@ -54,7 +54,7 @@ def train(a, tok, seed, arm, rows):
     continue_fit(a, tok, seed, rows, name, system, provenance)
 
 
-def continue_fit(a, tok, seed, rows, name, system, provenance):
+def continue_fit(a, tok, seed, rows, name, system, provenance, *, step_depth=None):
     require(not any((a.out / f"{name}.{ext}").exists() for ext in ("pt", "json")), "Run already exists")
     initial = system.metadata()
     live = Sessions(system.memory, tok)
@@ -62,7 +62,14 @@ def continue_fit(a, tok, seed, rows, name, system, provenance):
     print(name, system.budget(), before, flush=True)
     torch.manual_seed(seed + 6001)
     model = system.neural.cuda()
-    stats = fit(model, rows.cuda(), steps=UPDATES, midpoint=live.revise, trainable=model.adapted().parameters())
+    stats = fit(
+        model,
+        rows.cuda(),
+        steps=UPDATES,
+        midpoint=live.revise,
+        trainable=model.adapted().parameters(),
+        step_depth=step_depth,
+    )
     model.cpu()
     check_active(model)
     after = live.measure()
