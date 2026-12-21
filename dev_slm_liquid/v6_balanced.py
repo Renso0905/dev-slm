@@ -91,12 +91,15 @@ class Balanced6(BACA6):
         require(tier == TIER, "Unsupported balanced tier")
         return cls.expand(BACA6.build(memory, "3M"))
 
+    def sizes(self):
+        return SIZES.copy()
+
     def budget(self):
         adapted = self.neural.adapted()
         sizes = {k: sum(p.numel() for p in block.parameters()) for k, block in adapted.items()}
         protected = set(self.memory.parameters())
         active = set(adapted.parameters())
-        require(sizes == SIZES and self.tier == TIER, "Balanced budget drift")
+        require(sizes == self.sizes() and self.tier == TIER, "Balanced budget drift")
         require(not any(p.requires_grad for p in protected), "Unprotected reader")
         require({p for p in self.neural.parameters() if p.requires_grad} == active, "Training scope drift")
         require(set(self.neural.parameters()) <= protected | active, "Uncounted parameters")
@@ -105,7 +108,7 @@ class Balanced6(BACA6):
         return dict(entries=count(self.memory) + trained, trainable=trained)
 
     def metadata(self):
-        return {**super().metadata(), "schema": "baca-v6-balanced", "stages": SIZES.copy()}
+        return {**super().metadata(), "schema": "baca-v6-balanced", "stages": self.sizes()}
 
     def export(self, path, parent_path):
         payload = dict(

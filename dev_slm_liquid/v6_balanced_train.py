@@ -20,7 +20,7 @@ from .wheels import LOOPS
 REFERENCE = Path("reports/bi_liquid_v6.json")
 
 
-def initialize(a, seed, arm, rows):
+def initialize(a, seed, arm, rows, *, expand=Balanced6.expand):
     small = start(a, seed, "3M", None)
     prior = read(REFERENCE)["seeds"][str(seed)]["arms"]
     source = small.metadata()["fingerprint"]
@@ -29,7 +29,7 @@ def initialize(a, seed, arm, rows):
         old = prior[f"{tier}.{arm}"]
         require(old["stream"] == stream and old["positions"] == POSITIONS, "Training data drift")
     require(prior[f"3M.{arm}"]["start"] == source, "Starting point drift")
-    system = Balanced6.expand(small)
+    system = expand(small)
     ids = rows[0, :, :-1]
     before, after = (predict(x.neural, ids, LOOPS) for x in (small, system))
     torch.testing.assert_close(before[0], after[0], atol=2e-5, rtol=1e-5)
@@ -40,15 +40,22 @@ def initialize(a, seed, arm, rows):
 
 
 def check_active(model):
-    layers = [model.embedder.extra.projection.weight, model.core.base.step[2].weight[:, 256:]]
-    for block in (model.input_block, model.output_block):
-        layers.extend((block.wo.weight, block.w_down.weight))
+    layers = [model.core.base.step[2].weight[:, 256:]]
+    if "vocabulary" in model.adapted():
+        layers.append(model.embedder.extra.projection.weight)
+        for block in (model.input_block, model.output_block):
+            layers.extend((block.wo.weight, block.w_down.weight))
     require(all(bool(w.detach().abs().sum(0).gt(0).all()) for w in layers), "Inactive expansion")
 
 
 def train(a, tok, seed, arm, rows):
     name = f"{seed}.6M.{arm}"
     system, provenance = initialize(a, seed, arm, rows)
+    continue_fit(a, tok, seed, rows, name, system, provenance)
+
+
+def continue_fit(a, tok, seed, rows, name, system, provenance):
+    require(not any((a.out / f"{name}.{ext}").exists() for ext in ("pt", "json")), "Run already exists")
     initial = system.metadata()
     live = Sessions(system.memory, tok)
     before = live.measure()
@@ -64,7 +71,7 @@ def train(a, tok, seed, arm, rows):
     require(meta["parent"] == initial["parent"] and meta["fingerprint"] != initial["fingerprint"], "Update drift")
     path = a.out / f"{name}.pt"
     system.export(path, a.root / str(seed) / "v49.pt")
-    require(Balanced6.load(path).metadata() == meta, "Reload drift")
+    require(type(system).load(path).metadata() == meta, "Reload drift")
     save(a.out / f"{name}.json", dict(**meta, **provenance, before=before, after=after, **stats))
     print(name, after, stats["seconds"], flush=True)
 

@@ -116,12 +116,12 @@ def run(a, tok, seed, tier, arm, rows):
     print(name, after, stats["seconds"], flush=True)
 
 
-def args(*, evaluation=False, report=False):
+def args(*, evaluation=False, report=False, arms=ARMS):
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("tokenizer", "root", "balanced", "cache", "out"):
         p.add_argument(name, type=Path)
     p.add_argument("--seeds", nargs="+", type=int, choices=SEEDS, default=SEEDS)
-    p.add_argument("--arms", nargs="+", choices=ARMS, default=ARMS)
+    p.add_argument("--arms", nargs="+", choices=arms, default=arms)
     if report:
         p.add_argument("--dest", required=True, type=Path)
     if evaluation:
