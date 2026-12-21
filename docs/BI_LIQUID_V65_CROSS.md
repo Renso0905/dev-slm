@@ -48,6 +48,8 @@ The 6301 × 6302 run reached 2,040 correct words out of 2,400 after both interve
 
 **Decision.** Keep the default unchanged. The two runs using stream 6302 are useful contrasting examples for studying why retrieval and interpretation diverge. A blanket sign flip would destroy the original 6302 result. All four models scored zero complete held-out groups unaided. The 204-group result uses two interventions chosen for diagnosis and cannot be counted as an unassisted gain. Test any proposed repair with natural routing on additional readers and new cues. To isolate the role of rehearsal itself, keep later training examples and the depth schedule fixed across the four rehearsal endpoints.
 
+The [read alignment follow-up](BI_LIQUID_V65_ALIGNMENT.md) tests learned gains, routing adjustments and an explicit sequence lookup on the frozen checkpoints.
+
 ## Reading the tests
 
 We used four inference passes and 0.625 input gain. Each of the 300 groups requires eight correct greedy answers across four cue combinations and two opposite plays. An error on any answer fails that group. The 100 reserved words occur in stories and never serve as training cues. The rearranged panel uses the same vocabulary and latent questions with new assignments and demonstration orders.

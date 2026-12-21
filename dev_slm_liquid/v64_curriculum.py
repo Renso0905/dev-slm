@@ -19,7 +19,7 @@ def cues(tok):
     return torch.tensor([tok.encode(" " + w)[0] for w in (*FIRST, *SECOND, *ALT_A, *ALT_B)])
 
 
-def pools(tok, text):
+def ranked_words(tok, text):
     rings, verbs, stop = symbols(tok)
     blocked = set(rings.flatten().tolist() + verbs.tolist() + [stop])
     for pair in LEXICONS:
@@ -32,8 +32,12 @@ def pools(tok, text):
         word = tok.decode([i])
         if len(word) >= 3 and word.isalpha() and word.isascii() and tok.encode(" " + word) == [i]:
             eligible.append(i)
+    return sorted(eligible, key=lambda i: (-freq[i], i))
+
+
+def pools(tok, text):
     # Randomly reserve one of each eleven neighboring frequencies for new game roles.
-    ranked = sorted(eligible, key=lambda i: (-freq[i], i))[: TRAIN_SIZE + HELD_SIZE]
+    ranked = ranked_words(tok, text)[: TRAIN_SIZE + HELD_SIZE]
     require(len(ranked) == 1100, "Insufficient atomic story tokens")
     rng = Random(6400)
     train, held = [], []
