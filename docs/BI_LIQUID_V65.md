@@ -59,12 +59,12 @@ At level k, randomly ordered query keys use direction bits 1 through k cyclicall
 
 | Condition | 1 rule | 2 | 3 | 4 | 5 | Single answers, 1 → 5 |
 |---|---:|---:|---:|---:|---:|---:|
-| Control | 742 | 481 | 395 | 272 | 262 | 94.0% → 81.3% |
+| Control | 742 | 481 | 395 | 272 | 262 | 93.9% → 81.3% |
 | Remap | 663 | 433 | 373 | 248 | 240 | 92.4% → 79.9% |
 | Copy | 640 | 401 | 343 | 236 | 214 | 88.3% → 75.8% |
 | Both | 614 | 398 | 349 | 245 | 243 | 89.2% → 77.6% |
 
-All 24 checkpoints decline from one to five on both individual answers and groups. The biggest average fall is from one to two. The one-rule condition admits a global direction shortcut. Increasing the number of independent assignments removes that shortcut. This measures interference between associations retrieved one at a time. It cannot establish a hard slot limit or the ability to compose five facts in one answer.
+All 24 checkpoints decline from one to five on both individual answers and groups. The control drops from 10,823 to 9,371 correct answers out of 11,520. The biggest average fall is from one to two. The one-rule condition admits a global direction shortcut. Increasing the number of independent assignments makes that shortcut less reliable. This measures interference between associations retrieved one at a time. It cannot establish a hard slot limit or the ability to compose five facts in one answer.
 
 A separate conflict probe reverses just the earliest or latest of the three matching outcomes in the original familiar panel. Scoring the two-of-three majority, controls solve 858 and 697 groups respectively, down from 1,562. All four conditions do worse with a late contradiction. The prompt does not specify whether the last observation is an update, so interpret this as sensitivity to evidence order.
 
