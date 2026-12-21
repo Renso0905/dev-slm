@@ -1,4 +1,4 @@
-# v4.9 NextLat continuation experiment
+# Bi-Liquid BACA v4.9 NextLat continuation experiment
 
 [Issue #60](https://github.com/Renso0905/dev-slm/issues/60) · [Frozen baseline](BI_LIQUID_V49.md) · [Experimental scorecard](../reports/bi_liquid_v49_nextlat.json)
 

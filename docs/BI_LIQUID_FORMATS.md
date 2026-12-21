@@ -1,4 +1,4 @@
-# BACA format transfer below 3M
+# Bi-Liquid BACA · Format transfer below 3M
 
 **Changing the wording between moves helped the Core use two familiar vocabularies together.** The gain appeared on two of three seeds. Word order remained brittle, and story prediction regressed. Keep the default model unchanged.
 

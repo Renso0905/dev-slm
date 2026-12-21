@@ -1,4 +1,6 @@
-# BACA v6.0 paired continuation protocol (#60)
+# Bi-Liquid BACA v6.0 · Paired 3M and 5M continuation protocol (#60)
+
+[Bi-Liquid BACA model index](BI_LIQUID_BACA.md)
 
 Research configuration only. Use the three #93 balanced endpoints (1701–1703). Compare a continued 3M baseline and a 5M system with only the independent Core's shared update widened from 256 to 3,008. Keep its existing weights and initially zero the new outgoing columns. Preserve the frozen v4.9 bank and shared language layers. No selector, bank calls or answer options on the neural path.
 

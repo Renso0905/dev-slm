@@ -1,4 +1,4 @@
-# BACA memory protection and recursive training protocol
+# Bi-Liquid BACA · Memory protection and recursive training protocol
 
 Issue #60. Research only. No production, benchmark or training data changes. Keep all model parameters including persistent lexical entries and any copies under 3,000,000.
 

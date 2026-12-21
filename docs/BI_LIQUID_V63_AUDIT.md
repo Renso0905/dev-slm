@@ -1,8 +1,8 @@
-# BACA v6.3 pre-launch audit
+# Bi-Liquid BACA v6.3 · Audit of 6M variants and their 3M parents
 
-**Keep Balanced 6M as the default.** Variable depth with half input gain reached 175/288 reordered groups at four passes and retained all 432 wheel pairs at two. Neither setting cleared both language thresholds. The earliest saved evidence of the seed split is in game-only practice, before the first mixed story batch.
+**Keep v6.0 — 6M (Balanced) as the default.** v6.2 — 6M (Variable Depth) with half input gain reached 175/288 reordered groups at four passes and retained all 432 wheel pairs at two. Neither setting cleared both language thresholds. The earliest saved evidence of the seed split is in game-only practice, before the first mixed story batch.
 
-[Issue #60](https://github.com/Renso0905/dev-slm/issues/60) · [v6.2 study](BI_LIQUID_V62.md) · [Replay and cosine scores](../reports/bi_liquid_v63_audit.json) · [Checkpoint traces](../reports/bi_liquid_v63_trace.json) · [Gradient and timing data](../reports/bi_liquid_v63_controls.json)
+[Bi-Liquid BACA model index](BI_LIQUID_BACA.md) · [Issue #60](https://github.com/Renso0905/dev-slm/issues/60) · [v6.2 study](BI_LIQUID_V62.md) · [Replay and cosine scores](../reports/bi_liquid_v63_audit.json) · [Checkpoint traces](../reports/bi_liquid_v63_trace.json) · [Gradient and timing data](../reports/bi_liquid_v63_controls.json)
 
 ## Does half-gain add to variable depth?
 
@@ -10,18 +10,18 @@ All rows use the three saved seeds 1701, 1702 and 1703. Gain multiplies the adde
 
 | Weights | Passes | Gain | Groups /36 | Reordered /288 | Wheels /432 | Fresh accuracy | NLL | Reserve accuracy |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Balanced 6M | 4 | 1 | 14 | 117 | 420 | 45.27% | 2.741 | 37.61% |
-| Balanced 6M | 4 | ½ | 22 | 162 | 420 | 44.42% | 2.790 | 36.80% |
-| v6.2 control | 4 | 1 | 14 | 110 | 391 | 45.35% | 2.740 | 37.45% |
-| v6.2 control | 4 | ½ | 20 | 158 | 426 | 44.49% | 2.790 | 36.60% |
-| v6.2 control | 2 | 1 | 8 | 63 | 390 | 43.76% | 2.849 | 35.80% |
-| v6.2 control | 2 | ½ | 15 | 114 | 428 | 42.35% | 2.935 | 34.41% |
-| Variable depth | 4 | 1 | 17 | 134 | 413 | 45.17% | 2.755 | 37.26% |
-| Variable depth | 4 | ½ | **22** | **175** | 426 | 44.32% | 2.807 | 36.53% |
-| Variable depth | 2 | 1 | 17 | 137 | 418 | 45.00% | 2.762 | 37.24% |
-| Variable depth | 2 | ½ | 21 | 171 | **432** | 44.19% | 2.817 | 36.33% |
+| v6.0 — 6M (Balanced) | 4 | 1 | 14 | 117 | 420 | 45.27% | 2.741 | 37.61% |
+| v6.0 — 6M (Balanced) | 4 | ½ | 22 | 162 | 420 | 44.42% | 2.790 | 36.80% |
+| v6.2 — 6M (Control) | 4 | 1 | 14 | 110 | 391 | 45.35% | 2.740 | 37.45% |
+| v6.2 — 6M (Control) | 4 | ½ | 20 | 158 | 426 | 44.49% | 2.790 | 36.60% |
+| v6.2 — 6M (Control) | 2 | 1 | 8 | 63 | 390 | 43.76% | 2.849 | 35.80% |
+| v6.2 — 6M (Control) | 2 | ½ | 15 | 114 | 428 | 42.35% | 2.935 | 34.41% |
+| v6.2 — 6M (Variable Depth) | 4 | 1 | 17 | 134 | 413 | 45.17% | 2.755 | 37.26% |
+| v6.2 — 6M (Variable Depth) | 4 | ½ | **22** | **175** | 426 | 44.32% | 2.807 | 36.53% |
+| v6.2 — 6M (Variable Depth) | 2 | 1 | 17 | 137 | 418 | 45.00% | 2.762 | 37.24% |
+| v6.2 — 6M (Variable Depth) | 2 | ½ | 21 | 171 | **432** | 44.19% | 2.817 | 36.33% |
 
-At four passes, halving gain on variable depth added five groups, 41 reordered groups and 13 wheel pairs. Against the original 6M at half gain, the reordered gain of 13 came from **0 / +15 / −2** across seeds. Both models reached 22 groups but swapped two group identities on 1702. Two passes with half gain gained nine reorders over original half gain, at the cost of one primary group. At two passes and half gain, variable depth beat the matched fixed-depth control by six groups, 57 reorders and four wheels. Seed 1701 still solved zero primary groups and zero reorders throughout.
+At four passes, halving gain on Variable Depth added five groups, 41 reordered groups and 13 wheel pairs. Against v6.0 — 6M (Balanced) at half gain, the reordered gain of 13 came from **0 / +15 / −2** across seeds. Both models reached 22 groups but swapped two group identities on 1702. Two passes with half gain gained nine reorders over original half gain, at the cost of one primary group. At two passes and half gain, Variable Depth beat the matched fixed-depth control by six groups, 57 reorders and four wheels. Seed 1701 still solved zero primary groups and zero reorders throughout.
 
 The language gate requires 21,873 correct predictions out of 49,152 (44.5%) and NLL ≤2.80. Half gain with four passes fell 87 hits short and two passes fell 153 short. Even the narrow control at half gain fell seven hits short. The combination improves some decisions but cannot establish where the information was learned. On the matched four-pass control, half gain alone recovered 35 wheel pairs. A single evaluation setting can obscure the effect of training.
 
@@ -48,7 +48,7 @@ Each cell is mean final-query probability on the three matching outcomes in 384 
 | Rehearsal | 2,304 | 2.41% | 19.82% | 19.67% |
 | Agreement | 3,072 | 2.99% | 24.65% | 25.07% |
 | Mixed formats | 3,840 | 6.87% | 56.28% | 50.55% |
-| Balanced #93 | 4,608 | 6.76% | 53.64% | 53.37% |
+| v5.9 — 3M (Balanced) · #93 | 4,608 | 6.76% | 53.64% | 53.37% |
 
 By rehearsal the gap was already about 17 percentage points. The largest increase for both successful seeds was **during formats**, at +31.63 and +25.48 points over 768 updates versus +3.88 for 1701. No saved stage shows 1701 above 40%. Sparse snapshots cannot exclude a transient peak or locate an exact transition step. A random matcher can attend to outcome positions without distinguishing cue combinations. At #93, 1701 assigned 6.76% to three matching outcomes and 19.86% to nine others, almost equal per position.
 
@@ -62,13 +62,13 @@ Mean cosine over distinct within-set pairs, averaged across seeds. Each row comp
 
 | Weights | Frozen E₀ | Trained E₁ | Combined embedding | Prelude | After input block |
 |---|---:|---:|---:|---:|---:|
-| Balanced 6M | .195 / .214 | .213 / .123 | .547 / .610 | .528 / .576 | .514 / .569 |
-| Control | .195 / .214 | .214 / .122 | .547 / .610 | .528 / .576 | .516 / .568 |
-| Variable depth | .195 / .214 | .212 / .125 | .547 / .609 | .527 / .576 | .494 / .525 |
+| v6.0 — 6M (Balanced) | .195 / .214 | .213 / .123 | .547 / .610 | .528 / .576 | .514 / .569 |
+| v6.2 — 6M (Control) | .195 / .214 | .214 / .122 | .547 / .610 | .528 / .576 | .516 / .568 |
+| v6.2 — 6M (Variable Depth) | .195 / .214 | .212 / .125 | .547 / .609 | .527 / .576 | .494 / .525 |
 
 Held-out E₁ rows were less similar on average. The modest contextual gap was present before the input block and varied by seed. These small panels give no clear evidence of a shared collapsed direction. They cannot establish that the rule circuit uses the available distinctions.
 
-On paired single-wording trials, every setting scored **0/36** complete groups for new cues, BXA and BAX separately. Variable depth with four passes and half gain answered 234/288 familiar words, 75/288 new-cue words, 99/288 BXA and 116/288 BAX. On 1702 the matching attention was 54.1% for familiar cues, 34.6% for new cues and **66.4% for BAX**. Even strong targeting can coexist with complete-group failure. Measure what the values encode and how they are read out before attributing the whole failure to key alignment.
+On paired single-wording trials, every setting scored **0/36** complete groups for new cues, BXA and BAX separately. Variable Depth with four passes and half gain answered 234/288 familiar words, 75/288 new-cue words, 99/288 BXA and 116/288 BAX. On 1702 the matching attention was 54.1% for familiar cues, 34.6% for new cues and **66.4% for BAX**. Even strong targeting can coexist with complete-group failure. Measure what the values encode and how they are read out before attributing the whole failure to key alignment.
 
 ## RTX 3080 latency
 

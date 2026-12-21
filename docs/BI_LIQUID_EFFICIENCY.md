@@ -1,4 +1,4 @@
-# BACA training efficiency on the RTX 3080
+# Bi-Liquid BACA · Training efficiency on the RTX 3080
 
 [Issue #60](https://github.com/Renso0905/dev-slm/issues/60) · [Issue #62](https://github.com/Renso0905/dev-slm/issues/62) · [Frozen v4.9](BI_LIQUID_V49.md) · [All 54 runs and confirmation](../reports/bi_liquid_efficiency.json)
 

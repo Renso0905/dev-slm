@@ -1,8 +1,8 @@
-# BACA v6.3 · Matcher dry run and fixed-gain evaluation
+# Bi-Liquid BACA v6.3 · Matcher dry run and 6M input gain evaluation
 
-[Issue #60](https://github.com/Renso0905/dev-slm/issues/60) · [Pre-launch audit](BI_LIQUID_V63_AUDIT.md) · [Matcher data](../reports/bi_liquid_v63_matcher.json) · [Gain data](../reports/bi_liquid_v63_gain.json)
+[Bi-Liquid BACA model index](BI_LIQUID_BACA.md) · [Issue #60](https://github.com/Renso0905/dev-slm/issues/60) · [Pre-launch audit](BI_LIQUID_V63_AUDIT.md) · [Matcher data](../reports/bi_liquid_v63_matcher.json) · [Gain data](../reports/bi_liquid_v63_gain.json)
 
-**Use the saved variable-depth model at two passes and 0.625 input gain as the reasoning reference for the next experiment.** It cleared the five development thresholds and solved 175/288 groups on eight new demonstration orders. Keep Balanced 6M as the default. The reasoning reference lost story accuracy, and all of its complete groups came from two seeds. We took zero optimizer steps.
+**Use v6.2 — 6M (Variable Depth) at two passes and 0.625 input gain as the reasoning reference for the next experiment.** It cleared the five development thresholds and solved 175/288 groups on eight new demonstration orders. Keep v6.0 — 6M (Balanced) as the default. The reasoning reference lost story accuracy, and all of its complete groups came from two seeds. We took zero optimizer steps.
 
 ## What the 6M expansion retained
 
@@ -10,15 +10,15 @@ The inference change scales only the residual added by the input block. For Prel
 
 | Weights | Passes | Gain | Story accuracy | Loss | Complete /36 | Reordered /288 | Wheels /432 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Balanced 6M | 4 | 1 | 45.27% | 2.741 | 14 | 117 | 420 |
-| Balanced 6M | 4 | 0.5 | 44.42% | 2.790 | 22 | 162 | 420 |
-| Balanced 6M | 4 | 0.625 | 44.84% | 2.762 | 18 | 142 | 420 |
-| Variable depth | 4 | 0.625 | 44.82% | 2.777 | 20 | 164 | 426 |
-| Variable depth | 2 | 1 | 45.00% | 2.762 | 17 | 137 | 418 |
-| Variable depth | 2 | 0.875 | 44.93% | 2.764 | 20 | 159 | 425 |
-| Variable depth | 2 | 0.75 | 44.89% | 2.771 | 21 | 168 | 432 |
-| Variable depth | 2 | 0.625 | **44.67%** | **2.786** | **22** | **172** | **432** |
-| Variable depth | 2 | 0.5 | 44.19% | 2.817 | 21 | 171 | 432 |
+| v6.0 — 6M (Balanced) | 4 | 1 | 45.27% | 2.741 | 14 | 117 | 420 |
+| v6.0 — 6M (Balanced) | 4 | 0.5 | 44.42% | 2.790 | 22 | 162 | 420 |
+| v6.0 — 6M (Balanced) | 4 | 0.625 | 44.84% | 2.762 | 18 | 142 | 420 |
+| v6.2 — 6M (Variable Depth) | 4 | 0.625 | 44.82% | 2.777 | 20 | 164 | 426 |
+| v6.2 — 6M (Variable Depth) | 2 | 1 | 45.00% | 2.762 | 17 | 137 | 418 |
+| v6.2 — 6M (Variable Depth) | 2 | 0.875 | 44.93% | 2.764 | 20 | 159 | 425 |
+| v6.2 — 6M (Variable Depth) | 2 | 0.75 | 44.89% | 2.771 | 21 | 168 | 432 |
+| v6.2 — 6M (Variable Depth) | 2 | 0.625 | **44.67%** | **2.786** | **22** | **172** | **432** |
+| v6.2 — 6M (Variable Depth) | 2 | 0.5 | 44.19% | 2.817 | 21 | 171 | 432 |
 
 The 0.625 and 0.75 two-pass settings were the only two of 15 to reach ≥21,873 story hits out of 49,152, ≤2.80 nats, ≥21 groups, ≥162 reorders and ≥420 strict wheel pairs. Gain 0.625 earned one extra group and four extra reorders over 0.75, giving up 108 story hits. It beat the story threshold by 85 hits. After selection, the width-matched v6.2 fixed-depth control at the same two passes and 0.625 gain scored 43.05% story accuracy, 2.891 nats, 14 groups, 102 reorders and 426 wheels. Holding inference fixed, the variable schedule gained eight groups, 70 reorders and six wheels.
 
@@ -26,16 +26,16 @@ We reused the [archived scores](../reports/bi_liquid_v63_audit.json) at gains 0.
 
 ## How much of the original reasoning survived expansion?
 
-We reloaded the three #93 parent checkpoints, verified their fingerprints against the training sources and scored them at four passes. They solved **18/36 groups and 160/288 reorders** with 27.14% fresh story accuracy and 426/432 wheels. These are the actual starting weights. The continued 3M comparator received the same additional targets as the expanded 6M variants.
+We reloaded the three v5.9 — 3M (Balanced) parent checkpoints (#93), verified their fingerprints against the training sources and scored them at four passes. They solved **18/36 groups and 160/288 reorders** with 27.14% fresh story accuracy and 426/432 wheels. These are the actual starting weights. The continued 3M comparator received the same additional targets as the expanded 6M variants.
 
-The [retention scorecard](../reports/bi_liquid_v63_retention.json) tracks identities within each seed and permutation. Kept and lost are relative to #93. Added counts new successes on previously unsolved groups.
+The [retention scorecard](../reports/bi_liquid_v63_retention.json) tracks identities within each seed and permutation. Kept and lost are relative to #93. Added counts new successes on previously unsolved groups. The 3M model has no added input block, so input gain does not apply.
 
-| Continuation and inference | Primary kept / lost / added | Primary total | Reorders kept / lost / added | Reordered total |
-|---|---:|---:|---:|---:|
-| 3M continued, four passes | 16 / 2 / 5 | 21 | 143 / 17 / 23 | 166 |
-| Balanced 6M, four passes | 9 / 9 / 5 | 14 | 86 / 74 / 31 | 117 |
-| Variable depth, four passes | 11 / 7 / 6 | 17 | 102 / 58 / 32 | 134 |
-| Variable depth, two passes, 0.625 gain | **16 / 2 / 6** | **22** | **140 / 20 / 32** | **172** |
+| Bi-Liquid BACA model | Passes | Input gain | Primary kept / lost / added | Primary total | Reorders kept / lost / added | Reordered total |
+|---|---:|---:|---:|---:|---:|---:|
+| v6.0 — 3M (Continued) | 4 | — | 16 / 2 / 5 | 21 | 143 / 17 / 23 | 166 |
+| v6.0 — 6M (Balanced) | 4 | 1 | 9 / 9 / 5 | 14 | 86 / 74 / 31 | 117 |
+| v6.2 — 6M (Variable Depth) | 4 | 1 | 11 / 7 / 6 | 17 | 102 / 58 / 32 | 134 |
+| v6.2 — 6M (Variable Depth) | 2 | 0.625 | **16 / 2 / 6** | **22** | **140 / 20 / 32** | **172** |
 
 The selected setting preserved 16 of 18 original groups and 140 of 160 reorders. It also shared 19 of 21 groups and 147 of 166 reorders with the continued 3M model. These are behavioral comparisons between checkpoints. They cannot establish whether an internal circuit was preserved or relearned.
 
@@ -43,16 +43,16 @@ The selected setting preserved 16 of 18 original groups and 140 of 160 reorders.
 
 The new questions use permutations 632100–632107 on the four existing splits twice, checked against earlier prompts and the matcher monitoring panel. The new story panel is the seventh disjoint block of 256 windows in the filtered cache. We checked 60-token prefix uniqueness across training and all seven blocks. The historical 44.5% threshold applies to the original story panel. On this separate block, compare models on the same examples.
 
-| Model | Gain | New orders by seed /96 | Total /288 | Seventh block | Loss |
-|---|---:|---:|---:|---:|---:|
-| Balanced 6M, four passes | 1 | 0 / 32 / 87 | 119 | 41.70% | 2.946 |
-| Balanced 6M, four passes | 0.5 | 0 / 65 / 95 | 160 | 41.06% | 3.000 |
-| v6.2 fixed-depth control, two passes | 0.625 | 0 / 36 / 68 | 104 | 39.42% | 3.104 |
-| Variable depth, four passes | 0.5 | 0 / 84 / 92 | 176 | 40.61% | 3.014 |
-| Variable depth, two passes | 0.5 | 0 / 84 / 88 | 172 | 40.41% | 3.024 |
-| Variable depth, two passes | 0.625 | 0 / 87 / 88 | 175 | 40.92% | 2.991 |
+| Bi-Liquid BACA model | Passes | Input gain | New orders by seed /96 | Total /288 | Seventh block | Loss |
+|---|---:|---:|---:|---:|---:|---:|
+| v6.0 — 6M (Balanced) | 4 | 1 | 0 / 32 / 87 | 119 | 41.70% | 2.946 |
+| v6.0 — 6M (Balanced) | 4 | 0.5 | 0 / 65 / 95 | 160 | 41.06% | 3.000 |
+| v6.2 — 6M (Control) | 2 | 0.625 | 0 / 36 / 68 | 104 | 39.42% | 3.104 |
+| v6.2 — 6M (Variable Depth) | 4 | 0.5 | 0 / 84 / 92 | 176 | 40.61% | 3.014 |
+| v6.2 — 6M (Variable Depth) | 2 | 0.5 | 0 / 84 / 88 | 172 | 40.41% | 3.024 |
+| v6.2 — 6M (Variable Depth) | 2 | 0.625 | 0 / 87 / 88 | 175 | 40.92% | 2.991 |
 
-Of the 56 extra groups versus Balanced 6M on the new orders, 55 came from seed 1702. The original panel gave 0 / 11 / 11 complete groups, all with correct newlines. Every seed retained 144/144 strict wheels. The new orders reuse rule families and three existing models. They give no estimate of emergence reliability across independent runs.
+Of the 56 extra groups versus v6.0 — 6M (Balanced) on the new orders, 55 came from seed 1702. The original panel gave 0 / 11 / 11 complete groups, all with correct newlines. Every seed retained 144/144 strict wheels. The new orders reuse rule families and three existing models. They give no estimate of emergence reliability across independent runs.
 
 The selected models retained their fingerprints. Memory scored 24/24 stable and 24/24 changed per reader before and after a live revision, with no blank hits. The separate single-wording tests yielded 234/288 correct words on familiar inputs, 58 on unfamiliar cues, 87 on BXA and 103 on BAX. All three unfamiliar panels remained at 0/36 complete groups.
 
@@ -92,7 +92,7 @@ Each planned fit has 2,304 rehearsal, 768 agreement, 768 mixed format and 768 ba
 
 ## Reproduction
 
-Use the CUDA environment and verified local assets described in the [audit](BI_LIQUID_V63_AUDIT.md). Set the tokenizer, cache, v4.9 bundle directory, wheel directory, #93 balanced Core directory, Balanced 6M directory and v6.2 directory below. Use unused output filenames. All commands leave the archived weights and default model unchanged.
+Use the CUDA environment and verified local assets described in the [audit](BI_LIQUID_V63_AUDIT.md). Set the tokenizer, cache, v4.9 bundle directory, wheel directory, #93 balanced Core directory, v6.0 — 6M (Balanced) directory and v6.2 directory below. Use unused output filenames. All commands leave the archived weights and default model unchanged.
 
 ```powershell
 $env:OMP_NUM_THREADS = '1'

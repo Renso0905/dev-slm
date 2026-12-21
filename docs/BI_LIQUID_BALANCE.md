@@ -1,4 +1,8 @@
-# BACA balanced practice below 3M
+# Bi-Liquid BACA v5.9 — 3M (Balanced)
+
+[Bi-Liquid BACA model index](BI_LIQUID_BACA.md) · [Practice protocol](BACA_BALANCE_PROTOCOL.md)
+
+The family index uses v5.9 — 3M (Balanced) for the balanced endpoint of #93. This retrospective name distinguishes the parent from the [v6.0 — 3M (Continued)](BI_LIQUID_V6.md) model trained from it.
 
 **Mixing 16 game windows and 16 story windows in every update gave the strongest combination of skills.** Compared with the game-specialized checkpoint from [#92](BI_LIQUID_FORMATS.md), held-out story loss fell from 13.463 to 7.117. The score across four wordings rose from 20 to 21 of 36 on fresh orders. The protected bank retained and revised its records across every fit. The harder reasoning skill remained concentrated in two seeds.
 

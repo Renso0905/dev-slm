@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 804" role="img" aria-labelledby="title desc">
-<title id="title">Seed 1701 separated from the other two seeds by the rehearsal checkpoint</title>
+<title id="title">Bi-Liquid BACA v6.3 · Seed 1701 separated from the other two seeds by rehearsal</title>
 <desc id="desc">Five checkpoints on the direct path to the balanced parent. The chart compares matching and nonmatching attention, game and story entropy, and match and write weight norms.</desc>
 <rect width="1080" height="804" fill="#fafbfc"/>
 <g font-family="Segoe UI,Arial,sans-serif" fill="#172e40">
@@ -10,7 +10,7 @@
 <text x="856" y="39" font-size="17" fill="#172e40" font-weight="600" text-anchor="start">1702</text>
 <circle cx="948" cy="33" r="6" fill="#4953b1"/>
 <text x="960" y="39" font-size="17" fill="#172e40" font-weight="600" text-anchor="start">1703</text>
-<text x="35" y="69" font-size="16" fill="#466070" font-weight="400" text-anchor="start">Direct ancestors of #93   ·   Final query over 63 positions   ·   Checkpoints are spaced by stage, independent of duration</text>
+<text x="35" y="69" font-size="16" fill="#466070" font-weight="400" text-anchor="start">Bi-Liquid BACA v5.9 — 3M (Balanced) · Ancestors of #93 · Final query over 63 positions · Spacing by stage, independent of duration</text>
 <text x="38" y="108" font-size="18" fill="#172e40" font-weight="650" text-anchor="start">Matching outcomes  ·  % of attention</text>
 <path d="M74 130h420" stroke="#cfdce3"/>
 <text x="62" y="135" font-size="14" fill="#526575" font-weight="400" text-anchor="end">60</text>

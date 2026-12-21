@@ -1,4 +1,4 @@
-# BACA conditional transfer under 3M
+# Bi-Liquid BACA · Conditional transfer under 3M
 
 **The neural Core applied familiar cue rules without the engineered reader on two of three seeds. It failed to transfer reliably to rules requiring both cues.** Rehearsal preserved the earlier skill. Keep the default model unchanged and stay at 3M.
 

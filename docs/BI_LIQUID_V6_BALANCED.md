@@ -1,12 +1,14 @@
-# Balanced BACA v6 at 6M
+# Bi-Liquid BACA v6.0 — 6M (Balanced)
 
-This [issue #60](https://github.com/Renso0905/dev-slm/issues/60) variant expands the common 3M starting point from the [v6 width study](BI_LIQUID_V6.md). It keeps the two explicit paths for neural prediction and protected memory. The original v6 bundles and training defaults remain available.
+[Bi-Liquid BACA model index](BI_LIQUID_BACA.md)
+
+This [issue #60](https://github.com/Renso0905/dev-slm/issues/60) variant expands the shared v5.9 — 3M (Balanced) parent from the [v6.0 width study](BI_LIQUID_V6.md). It keeps the two explicit paths for neural prediction and protected memory. The original v6 bundles and training defaults remain available.
 
 ## What changed in the results
 
 The balanced model improved short story continuations in all three seeds. It lost seven conditional groups relative to the continued 3M baseline. All seven losses in the aggregate came from seed 1702. The [scorecard](../reports/bi_liquid_v6_balanced.json) records each run and its controls.
 
-| Measure across three seeds | v6 3M | v6 5M | Balanced v6 6M |
+| Measure across three seeds | v6.0 — 3M (Continued) | v6.0 — 5M (Core Only) | v6.0 — 6M (Balanced) |
 | --- | ---: | ---: | ---: |
 | Fresh story loss, nats per token | 6.354 | 5.996 | 2.741 |
 | Next token, out of 49,152 | 16,376 (33.32%) | 18,717 (38.08%) | 22,253 (45.27%) |

@@ -1,4 +1,4 @@
-# Independent Core screen under 3M entries
+# Bi-Liquid BACA · Independent Core screen under 3M entries
 
 Issue #60. Freeze this design before fitting. Keep the reader, vocabulary, prelude, coda, loop controls and every parameter outside the recurrent block fixed. Preserve all previous exports. Use only next-token prediction of developmental play observations. No external examples, questions, derived chains, inverse pairs, next-move labels supplied separately, hand-selected target positions or benchmark feedback.
 

@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="670" viewBox="0 0 1100 670" role="img" aria-labelledby="title description">
-<title id="title">Complete groups by seed on eight new demonstration orders</title>
+<title id="title">Bi-Liquid BACA v6.2 · Complete groups by seed on eight new demonstration orders</title>
 <desc id="description">Each row shows a model. Each seed has a maximum of 96 complete groups. The report includes a table of exact counts.</desc>
 <style>text{font-family:Segoe UI,Arial,sans-serif;font-size:17px;fill:#16313f;font-variant-numeric:tabular-nums}.head{font-weight:600}.title{font-size:24px;font-weight:600}.note{font-size:15px;fill:#436473}</style>
 <rect width="1100" height="670" rx="12" fill="#f8fafb"/>
-<text x="26" y="40" class="title">Which seeds solved the reordered questions?</text>
+<text x="26" y="40" class="title">Bi-Liquid BACA v6.2 — 6M · Which seeds solved the reordered questions?</text>
 <text x="26" y="68" class="note">Each bar shows complete groups out of 96. A group requires all 32 answers across the four wordings.</text>
 <rect x="14" y="124" width="1072" height="158" rx="8" fill="#e7eff2"/>
 <text x="27" y="106" class="head">Model</text>
@@ -11,7 +11,7 @@
 <text x="290" y="106" class="head">Seed 1701</text>
 <text x="510" y="106" class="head">Seed 1702</text>
 <text x="730" y="106" class="head">Seed 1703</text>
-<text x="27" y="151" class="">3M continued</text>
+<text x="27" y="151" class="">v6.0 — 3M (Continued)</text>
 <rect x="290" y="139" width="150" height="12" fill="#d6e1e5" rx="3"/>
 <rect x="290" y="139" width="0.00" height="12" fill="#7152a1" rx="3"/>
 <text x="474" y="151" text-anchor="end">0</text>
@@ -22,7 +22,7 @@
 <rect x="730" y="139" width="123.44" height="12" fill="#0b806e" rx="3"/>
 <text x="914" y="151" text-anchor="end">79</text>
 <text x="1056" y="151" class="head" text-anchor="end">166</text>
-<text x="27" y="190" class="">6M original</text>
+<text x="27" y="190" class="">v6.0 — 6M (Balanced)</text>
 <rect x="290" y="178" width="150" height="12" fill="#d6e1e5" rx="3"/>
 <rect x="290" y="178" width="0.00" height="12" fill="#7152a1" rx="3"/>
 <text x="474" y="190" text-anchor="end">0</text>
@@ -33,7 +33,7 @@
 <rect x="730" y="178" width="132.81" height="12" fill="#0b806e" rx="3"/>
 <text x="914" y="190" text-anchor="end">85</text>
 <text x="1056" y="190" class="head" text-anchor="end">117</text>
-<text x="27" y="229" class="">6M half at inference</text>
+<text x="27" y="229" class="">v6.0 Balanced · 0.5 gain</text>
 <rect x="290" y="217" width="150" height="12" fill="#d6e1e5" rx="3"/>
 <rect x="290" y="217" width="0.00" height="12" fill="#7152a1" rx="3"/>
 <text x="474" y="229" text-anchor="end">0</text>
@@ -44,7 +44,7 @@
 <rect x="730" y="217" width="146.88" height="12" fill="#0b806e" rx="3"/>
 <text x="914" y="229" text-anchor="end">94</text>
 <text x="1056" y="229" class="head" text-anchor="end">162</text>
-<text x="27" y="268" class="">v6.1 output gate</text>
+<text x="27" y="268" class="">v6.1 — 6M (Gated)</text>
 <rect x="290" y="256" width="150" height="12" fill="#d6e1e5" rx="3"/>
 <rect x="290" y="256" width="0.00" height="12" fill="#7152a1" rx="3"/>
 <text x="474" y="268" text-anchor="end">0</text>
@@ -55,7 +55,7 @@
 <rect x="730" y="256" width="104.69" height="12" fill="#0b806e" rx="3"/>
 <text x="914" y="268" text-anchor="end">67</text>
 <text x="1056" y="268" class="head" text-anchor="end">123</text>
-<text x="27" y="322" class="">v6.2 control</text>
+<text x="27" y="322" class="">v6.2 — 6M (Control)</text>
 <rect x="290" y="310" width="150" height="12" fill="#d6e1e5" rx="3"/>
 <rect x="290" y="310" width="0.00" height="12" fill="#7152a1" rx="3"/>
 <text x="474" y="322" text-anchor="end">0</text>
@@ -110,7 +110,7 @@
 <rect x="730" y="466" width="85.94" height="12" fill="#0b806e" rx="3"/>
 <text x="914" y="478" text-anchor="end">55</text>
 <text x="1056" y="478" class="head" text-anchor="end">103</text>
-<text x="27" y="517" class="head">Variable depth</text>
+<text x="27" y="517" class="head">Variable Depth</text>
 <rect x="290" y="505" width="150" height="12" fill="#d6e1e5" rx="3"/>
 <rect x="290" y="505" width="0.00" height="12" fill="#7152a1" rx="3"/>
 <text x="474" y="517" text-anchor="end">0</text>
@@ -132,7 +132,7 @@
 <rect x="730" y="544" width="43.75" height="12" fill="#0b806e" rx="3"/>
 <text x="914" y="556" text-anchor="end">28</text>
 <text x="1056" y="556" class="head" text-anchor="end">60</text>
-<text x="27" y="595" class="head">Variable depth + output</text>
+<text x="27" y="595" class="head">Variable Depth + Output Gate</text>
 <rect x="290" y="583" width="150" height="12" fill="#d6e1e5" rx="3"/>
 <rect x="290" y="583" width="0.00" height="12" fill="#7152a1" rx="3"/>
 <text x="474" y="595" text-anchor="end">0</text>

@@ -1,4 +1,4 @@
-# What the 2M liquid state changes
+# Bi-Liquid BACA · What the 2M liquid state changes
 
 [Issue 60](https://github.com/Renso0905/dev-slm/issues/60) · [Scorecard](../reports/bi_liquid_state_probe.json) · [Probe](../dev_slm_liquid/state_probe.py) · [Tests](../tests/test_liquid_state_probe.py)
 

@@ -1,4 +1,4 @@
-# Protecting BACA memory and training for additional passes
+# Bi-Liquid BACA · Memory protection and additional passes
 
 **Keep the existing four-pass default.** A compressed correction preserved all measured bank capabilities. Letting the reader follow longer visible queries also made five- and six-hop questions tractable. The separate advantage from variable-depth training failed to repeat on the main test. No training recipe met every [predefined condition](BACA_PASS_PROTOCOL.md) across both phases.
 

@@ -1,10 +1,12 @@
-# BACA v6.3 · Six-seed upstream matcher rescue
+# Bi-Liquid BACA v6.3 — 3M (Matcher Study)
 
-[Issue #60](https://github.com/Renso0905/dev-slm/issues/60) · [Preflight measurements](BI_LIQUID_V63_PREFLIGHT.md) · [Pinned streams and starts](../reports/bi_liquid_v63_matcher.json) · [Runner](../dev_slm_liquid/v63_rescue.py) · [Report](../dev_slm_liquid/v63_rescue_report.py)
+[Bi-Liquid BACA model index](BI_LIQUID_BACA.md) · [Issue #60](https://github.com/Renso0905/dev-slm/issues/60) · [Preflight measurements](BI_LIQUID_V63_PREFLIGHT.md) · [Pinned streams and starts](../reports/bi_liquid_v63_matcher.json) · [Runner](../dev_slm_liquid/v63_rescue.py) · [Report](../dev_slm_liquid/v63_rescue_report.py)
 
 ## Question and scope
 
-Can the matcher reliably target relevant evidence during format practice and retain that ability during mixed story practice? This experiment trains only the shared Core and matcher under the 3M cap. The inherited reader, vocabulary, Prelude, Coda and memory remain frozen. It leaves the 6M default and the external benchmark untouched.
+Can the matcher reliably target relevant evidence during format practice and retain that ability during mixed story practice? This experiment trains only the shared Core and matcher under the 3M cap. The inherited reader, vocabulary, Prelude, Coda and memory remain frozen. The default remains [Bi-Liquid BACA v6.0 — 6M (Balanced)](BI_LIQUID_V6_BALANCED.md). The external benchmark remains sealed.
+
+The experiment is also called matcher rescue. In the local results, `control`, `optimizer` and `temperature` identify the three arms of this 3M study. The [6M control from v6.2](BI_LIQUID_V62.md) belongs to a separate comparison.
 
 Each row below uses one archived wheel parent and a fresh matcher and game seed. Each seed gets all three fits. Their order rotates to distribute first, second and third positions evenly.
 

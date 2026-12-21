@@ -1,5 +1,5 @@
-# Bi-Liquid BACA v6 Balanced 6M
-*An engineering field guide to the trained model*
+# Bi-Liquid BACA v6.0 — 6M (Balanced)
+*An engineering field guide to the trained model* · [Bi-Liquid BACA model index](BI_LIQUID_BACA.md)
 
 Which weights saw the question? Which state could influence the answer? What breaks when a component is removed?
 
@@ -101,7 +101,7 @@ The neural path has 4,877,089 parameters. The reader has 2,009,665 neural parame
 
 ### 2.2 How the 3M starting point grew
 
-| Component | v6 3M | v6 5M | Balanced 6M | 6M increase over 3M |
+| Component | v6.0 — 3M (Continued) | v6.0 — 5M (Core Only) | v6.0 — 6M (Balanced) | 6M increase over 3M |
 |---|---:|---:|---:|---:|
 | Preserved v4.9 parent including tables | 2,456,283 | 2,456,283 | 2,456,283 | 0 |
 | Additional tied vocabulary | 0 | 0 | 811,008 | 26.07% |
@@ -548,16 +548,16 @@ Each candidate above had maximum path mass 1.0 at that boundary. Both rows passe
 ### 9.1 Lineage
 
 ```text
-Internally trained Unified BACA reader
+Internally trained Bi-Liquid BACA reader
   → v4.1.8 subject revision
   → lexical tables, coverage repair and ordered cursor
   → frozen v4.9 export for each seed ─────────────────────────┐
-                                                             ├─ v6 common 3M starting state
+                                                             ├─ v5.9 — 3M (Balanced) · #93 parent
 Pooled wheel Core → learned context matching → rehearsal    │
   → agreement rules → mixed formats → #93 balanced practice ─┘
-      ├─ original v6 3M continuation
-      ├─ original v6 5M continuation, update only widened
-      └─ balanced v6 6M continuation, four stages expanded
+      ├─ v6.0 — 3M (Continued)
+      ├─ v6.0 — 5M (Core Only), update only widened
+      └─ v6.0 — 6M (Balanced), four stages expanded
 ```
 
 The last three runs are siblings. `v6_train.start` reconstructs the 3M parent using `v49.pt` and the seed's `.balanced.pt` from #93, and checks the prior scorecard. It does not start with a finished `3M.mixed.pt`. Each seed carries its own history. The 2,899,968 target positions below cover the **last continuation only**. The weights originated inside the project. The earlier training and fitted tables are prior experience.
@@ -622,9 +622,9 @@ A tensor digest does not specify software behavior. The ordered cursor, tokeniza
 <a id="scores"></a>
 ## 10. What the experiments measure
 
-### 10.1 Matched v6 comparison
+### 10.1 Matched v6.0 comparison
 
-| Metric | Common 3M start | Continued 3M | 5M Core-only | Balanced 6M |
+| Metric | v5.9 — 3M (Balanced) | v6.0 — 3M (Continued) | v6.0 — 5M (Core Only) | v6.0 — 6M (Balanced) |
 |---|---:|---:|---:|---:|
 | Fresh story loss, nats per target ↓ | 6.793 | 6.354 | 5.996 | **2.741** |
 | Next token correct | 27.14% | 33.32% | 38.08% | **45.27%** |

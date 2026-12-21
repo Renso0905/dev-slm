@@ -1,4 +1,4 @@
-# Cross-family transfer below 3M
+# Bi-Liquid BACA · Cross-family transfer below 3M
 
 Issue #60 continues #90. Fix this design before fitting. This is a development experiment with previously explored rule families. Keep the evaluation harness sealed. Use only causal next-token loss on synthetic forward observations. Keep all model and data artifacts local.
 

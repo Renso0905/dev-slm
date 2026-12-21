@@ -1,30 +1,30 @@
-# BACA v6.1 · What residual gating changed at 6M
+# Bi-Liquid BACA v6.1 — 6M (Gated)
 
-**Keep the current Balanced 6M default and the continued 3M reasoning reference.** No trained arm met all five goals. For a low-cost reasoning experiment, the best option remains halving the existing 6M input residual at inference. That change preserved all 14 original complete groups and added eight. Training the same gain from the start produced only 12 groups.
+**Keep v6.0 — 6M (Balanced) as the default and v6.0 — 3M (Continued) as the reasoning reference.** No trained arm met all five goals. For a low-cost reasoning experiment, the best option remains halving the existing 6M input residual at inference. That change preserved all 14 original complete groups and added eight. Training the same gain from the start produced only 12 groups.
 
-[Issue #60](https://github.com/Renso0905/dev-slm/issues/60) · [Study protocol](BACA_V61_PROTOCOL.md) · [Machine-readable results](../reports/bi_liquid_v61.json) · [Original field guide](BI_LIQUID_V6_6M_FIELD_GUIDE.md)
+[Bi-Liquid BACA model index](BI_LIQUID_BACA.md) · [Issue #60](https://github.com/Renso0905/dev-slm/issues/60) · [Study protocol](BACA_V61_PROTOCOL.md) · [Machine-readable results](../reports/bi_liquid_v61.json) · [Original field guide](BI_LIQUID_V6_6M_FIELD_GUIDE.md)
 
 ## What to use
 
 - **Ordinary continuation with the existing wheel requirement.** Keep A. B scored the most story hits and C the most exact two-token completions, but both gave up wheel pairs and conditional groups. The story gains were small on the reserved windows.
 - **Conditional reasoning with the existing 6M weights.** Treat the half-strength inference setting as an experimental option. It scored 22/36 on the familiar panel and 156/288 on new orders. The continued 3M reached 21/36 and 168/288. Their ranking changed, and neither solved seed 1701.
-- **Further gate research.** E, the token-dependent output gate, is the only trained gate to beat A on both conditional panels. It improved from 14 to 17 groups and from 117 to 127 reordered groups. The net loss of 14 wheel pairs came entirely from seed 1702. Investigate that tradeoff before combining it with other changes.
+- **Further gate research.** The Gated variant (arm E) uses a token-dependent output gate. It is the only trained gate to beat A on both conditional panels. It improved from 14 to 17 groups and from 117 to 127 reordered groups. The net loss of 14 wheel pairs came entirely from seed 1702. Investigate that tradeoff before combining it with other changes.
 
 ## Primary comparison
 
-Each trained arm has three complete fits. A reproduced the published Balanced 6M neural weight fingerprints for all three seeds. Separate replays of the published 3M and 6M bundles reproduced their story, conditional, wheel, phrase and supplied-evidence scores. The 6M row therefore serves as both the historical result and the retrained control. The inference-only row uses the published weights without another update.
+Each trained arm has three complete fits. A reproduced the published neural weight fingerprints of v6.0 — 6M (Balanced) for all three seeds. Separate replays of the published 3M and 6M bundles reproduced their story, conditional, wheel, phrase and supplied-evidence scores. The 6M row therefore serves as both the historical result and the retrained control. The inference-only row uses the published weights without another update.
 
 Seed columns follow **1701 / 1702 / 1703** throughout. Story accuracy covers 49,152 next-token decisions. Loss is in nats per target, lower is better. The two-token measure requires an exact greedy continuation after a 32-token prefix. Wheel pairs require the right word and newline in both opposite worlds.
 
 | Model | Story accuracy | Loss ↓ | Two tokens /768 | Groups by seed /12 | Groups /36 | Wheels /432 |
 |---|---:|---:|---:|---:|---:|---:|
-| 3M continued | 33.32% | 6.354 | 41 | 0 / 11 / 10 | 21 | 424 |
-| A · 6M control | 45.27% | 2.741 | 99 | 0 / 4 / 10 | 14 | 420 |
-| 6M · half at inference | 44.42% | 2.790 | 97 | 0 / 10 / 12 | 22 | 420 |
+| v6.0 — 3M (Continued) | 33.32% | 6.354 | 41 | 0 / 11 / 10 | 21 | 424 |
+| A · v6.0 — 6M (Balanced) | 45.27% | 2.741 | 99 | 0 / 4 / 10 | 14 | 420 |
+| v6.0 — 6M (Balanced) · 0.5 input gain | 44.42% | 2.790 | 97 | 0 / 10 / 12 | 22 | 420 |
 | B · fixed half | 45.59% | 2.737 | 99 | 0 / 5 / 7 | 12 | 393 |
 | C · scalar input | 45.42% | 2.739 | 110 | 0 / 5 / 7 | 12 | 406 |
 | D · token input | 45.24% | 2.749 | 105 | 0 / 7 / 4 | 11 | 411 |
-| E · token output | 45.51% | 2.738 | 108 | 0 / 7 / 10 | 17 | 406 |
+| E · v6.1 — 6M (Gated) | 45.51% | 2.738 | 108 | 0 / 7 / 10 | 17 | 406 |
 | F · both gates | 45.25% | 2.756 | 100 | 0 / 6 / 6 | 12 | 409 |
 | G · Core skip | 45.39% | 2.740 | 105 | 0 / 3 / 8 | 11 | 409 |
 | H · Core only | 38.36% | 5.975 | 42 | 0 / 11 / 10 | 21 | 418 |
@@ -43,13 +43,13 @@ These tests were set aside after the exploratory sweep. The story panel adds 256
 
 | Model | Story accuracy | Loss ↓ | Groups by seed /96 | Groups /288 | With newline /288 |
 |---|---:|---:|---:|---:|---:|
-| 3M continued | 30.65% | 6.533 | 0 / 88 / 80 | 168 | 168 |
-| A · 6M control | 42.32% | 2.907 | 0 / 33 / 84 | 117 | 117 |
-| 6M · half at inference | 41.43% | 2.959 | 0 / 62 / 94 | 156 | 156 |
+| v6.0 — 3M (Continued) | 30.65% | 6.533 | 0 / 88 / 80 | 168 | 168 |
+| A · v6.0 — 6M (Balanced) | 42.32% | 2.907 | 0 / 33 / 84 | 117 | 117 |
+| v6.0 — 6M (Balanced) · 0.5 input gain | 41.43% | 2.959 | 0 / 62 / 94 | 156 | 156 |
 | B · fixed half | 42.39% | 2.900 | 0 / 40 / 64 | 104 | 104 |
 | C · scalar input | 42.41% | 2.899 | 0 / 32 / 56 | 88 | 88 |
 | D · token input | 42.44% | 2.913 | 0 / 55 / 25 | 80 | 80 |
-| E · token output | 42.38% | 2.901 | 0 / 56 / 71 | 127 | 127 |
+| E · v6.1 — 6M (Gated) | 42.38% | 2.901 | 0 / 56 / 71 | 127 | 127 |
 | F · both gates | 42.36% | 2.914 | 0 / 52 / 48 | 100 | 100 |
 | G · Core skip | 42.22% | 2.907 | 0 / 24 / 57 | 81 | 81 |
 | H · Core only | 36.11% | 6.140 | 0 / 83 / 80 | 163 | 163 |
@@ -64,13 +64,13 @@ A complete group requires 32 correct answers across four cue combinations, two o
 
 | Model | Earlier /36 | #93 /36 | Words /1,152 | Pairs /576 | Strict /36 | Gained / lost vs 6M | Gained / lost vs 3M |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 3M continued | 21 | 21 | 949 | 378 | 21 | +9 / −2 | +0 / −0 |
-| A · 6M control | 15 | 15 | 869 | 344 | 14 | +0 / −0 | +2 / −9 |
-| 6M · half at inference | 21 | 20 | 940 | 380 | 22 | +8 / −0 | +3 / −2 |
+| v6.0 — 3M (Continued) | 21 | 21 | 949 | 378 | 21 | +9 / −2 | +0 / −0 |
+| A · v6.0 — 6M (Balanced) | 15 | 15 | 869 | 344 | 14 | +0 / −0 | +2 / −9 |
+| v6.0 — 6M (Balanced) · 0.5 input gain | 21 | 20 | 940 | 380 | 22 | +8 / −0 | +3 / −2 |
 | B · fixed half | 13 | 13 | 867 | 327 | 12 | +6 / −8 | +1 / −10 |
 | C · scalar input | 12 | 11 | 874 | 336 | 12 | +4 / −6 | +2 / −11 |
 | D · token input | 10 | 11 | 871 | 320 | 11 | +4 / −7 | +0 / −10 |
-| E · token output | 17 | 16 | 872 | 349 | 17 | +4 / −1 | +3 / −7 |
+| E · v6.1 — 6M (Gated) | 17 | 16 | 872 | 349 | 17 | +4 / −1 | +3 / −7 |
 | F · both gates | 12 | 13 | 881 | 350 | 12 | +4 / −6 | +2 / −11 |
 | G · Core skip | 10 | 10 | 849 | 316 | 11 | +2 / −5 | +1 / −11 |
 | H · Core only | 21 | 21 | 939 | 377 | 21 | +9 / −2 | +2 / −2 |
@@ -85,13 +85,13 @@ For this table only, each wording counts separately, giving 144 possible groups 
 
 | Model | Wording groups at 1 / 2 / 4 / 8 passes | Uniform /144 | Suffix pairs /576 | Newlines /1,152 at 4 | BXA / BAX / new words, each /36 |
 |---|---:|---:|---:|---:|---:|
-| 3M continued | 12 / 52 / 90 / 88 | 0 | 0 | 1152 | 0 / 0 / 0 |
-| A · 6M control | 9 / 37 / 70 / 78 | 0 | 0 | 1147 | 0 / 0 / 0 |
-| 6M · half at inference | 17 / 58 / 92 / 90 | 0 | 0 | 1151 | 0 / 0 / 0 |
+| v6.0 — 3M (Continued) | 12 / 52 / 90 / 88 | 0 | 0 | 1152 | 0 / 0 / 0 |
+| A · v6.0 — 6M (Balanced) | 9 / 37 / 70 / 78 | 0 | 0 | 1147 | 0 / 0 / 0 |
+| v6.0 — 6M (Balanced) · 0.5 input gain | 17 / 58 / 92 / 90 | 0 | 0 | 1151 | 0 / 0 / 0 |
 | B · fixed half | 19 / 42 / 60 / 54 | 0 | 0 | 1150 | 0 / 0 / 0 |
 | C · scalar input | 13 / 50 / 62 / 59 | 0 | 0 | 1152 | 0 / 0 / 0 |
 | D · token input | 13 / 32 / 59 / 55 | 0 | 0 | 1147 | 0 / 0 / 0 |
-| E · token output | 19 / 59 / 77 / 68 | 0 | 0 | 1144 | 0 / 0 / 0 |
+| E · v6.1 — 6M (Gated) | 19 / 59 / 77 / 68 | 0 | 0 | 1144 | 0 / 0 / 0 |
 | F · both gates | 39 / 46 / 63 / 58 | 0 | 0 | 1152 | 0 / 0 / 0 |
 | G · Core skip | 17 / 44 / 59 / 60 | 0 | 0 | 1151 | 0 / 0 / 0 |
 | H · Core only | 11 / 44 / 90 / 86 | 0 | 0 | 1152 | 0 / 0 / 0 |
@@ -109,7 +109,7 @@ The means below compare the final position of 256 reserved story prefixes and 38
 | Arm | Gate | 1701 | 1702 | 1703 |
 |---|---|---:|---:|---:|
 | D · token input | Input | 0.042 / 0.059 | 0.030 / 0.042 | 0.069 / 0.091 |
-| E · token output | Output | 0.613 / 0.075 | 0.642 / 0.321 | 0.726 / 0.263 |
+| E · v6.1 — 6M (Gated) | Output | 0.613 / 0.075 | 0.642 / 0.321 | 0.726 / 0.263 |
 | F · both gates | Input | 0.042 / 0.067 | 0.026 / 0.029 | 0.068 / 0.066 |
 | F · both gates | Output | 0.641 / 0.069 | 0.640 / 0.305 | 0.759 / 0.250 |
 
@@ -121,11 +121,11 @@ This additional diagnostic was designed after seeing the small gate values. It c
 
 | Arm | Input, story | Input, question | Output, story | Output, question |
 |---|---:|---:|---:|---:|
-| A · 6M control | 0.797 → 0.797 | 0.387 → 0.387 | 1.139 → 1.139 | 0.464 → 0.464 |
+| A · v6.0 — 6M (Balanced) | 0.797 → 0.797 | 0.387 → 0.387 | 1.139 → 1.139 | 0.464 → 0.464 |
 | B · fixed half | 1.035 → 0.518 | 0.482 → 0.241 | 1.147 → 1.147 | 0.450 → 0.450 |
 | C · scalar input | 1.239 → 0.398 | 0.500 → 0.160 | 1.131 → 1.131 | 0.442 → 0.442 |
 | D · token input | 2.628 → 0.235 | 1.018 → 0.082 | 1.178 → 1.178 | 0.463 → 0.463 |
-| E · token output | 0.796 → 0.796 | 0.418 → 0.418 | 1.551 → 1.006 | 0.859 → 0.214 |
+| E · v6.1 — 6M (Gated) | 0.796 → 0.796 | 0.418 → 0.418 | 1.551 → 1.006 | 0.859 → 0.214 |
 | F · both gates | 2.560 → 0.205 | 1.054 → 0.065 | 1.586 → 1.057 | 0.899 → 0.209 |
 | G · Core skip | 0.818 → 0.818 | 0.419 → 0.419 | 1.124 → 1.124 | 0.473 → 0.473 |
 
@@ -135,13 +135,13 @@ B learned a larger raw input update than A. At inference, halving A directly giv
 
 | Model | Story accuracy | Both tokens /256 | Wheels /144 | Story loss ↓ |
 |---|---:|---:|---:|---:|
-| 3M continued | 34.66% / 33.13% / 32.17% | 17 / 11 / 13 | 140 / 141 / 143 | 6.282 / 6.284 / 6.496 |
-| A · 6M control | 45.60% / 45.08% / 45.14% | 35 / 28 / 36 | 144 / 132 / 144 | 2.724 / 2.746 / 2.753 |
-| 6M · half at inference | 44.79% / 44.43% / 44.04% | 35 / 27 / 35 | 144 / 132 / 144 | 2.764 / 2.791 / 2.815 |
+| v6.0 — 3M (Continued) | 34.66% / 33.13% / 32.17% | 17 / 11 / 13 | 140 / 141 / 143 | 6.282 / 6.284 / 6.496 |
+| A · v6.0 — 6M (Balanced) | 45.60% / 45.08% / 45.14% | 35 / 28 / 36 | 144 / 132 / 144 | 2.724 / 2.746 / 2.753 |
+| v6.0 — 6M (Balanced) · 0.5 input gain | 44.79% / 44.43% / 44.04% | 35 / 27 / 35 | 144 / 132 / 144 | 2.764 / 2.791 / 2.815 |
 | B · fixed half | 46.07% / 45.44% / 45.25% | 36 / 31 / 32 | 134 / 118 / 141 | 2.715 / 2.737 / 2.759 |
 | C · scalar input | 45.80% / 45.26% / 45.20% | 39 / 36 / 35 | 136 / 131 / 139 | 2.721 / 2.740 / 2.756 |
 | D · token input | 45.42% / 45.23% / 45.07% | 32 / 36 / 37 | 140 / 128 / 143 | 2.734 / 2.755 / 2.758 |
-| E · token output | 45.83% / 45.37% / 45.32% | 36 / 38 / 34 | 144 / 118 / 144 | 2.722 / 2.739 / 2.754 |
+| E · v6.1 — 6M (Gated) | 45.83% / 45.37% / 45.32% | 36 / 38 / 34 | 144 / 118 / 144 | 2.722 / 2.739 / 2.754 |
 | F · both gates | 45.61% / 44.94% / 45.20% | 35 / 33 / 32 | 144 / 121 / 144 | 2.733 / 2.777 / 2.758 |
 | G · Core skip | 45.76% / 45.11% / 45.29% | 39 / 33 / 33 | 142 / 123 / 144 | 2.717 / 2.750 / 2.754 |
 | H · Core only | 39.57% / 38.27% / 37.25% | 16 / 14 / 12 | 144 / 133 / 141 | 5.903 / 5.901 / 6.123 |
@@ -156,11 +156,11 @@ The protected reader and shared weights stayed frozen. Each live session test sc
 
 | Arm | Counted entries | Trained parameters | Median fit s | Peak MiB | Last 64 steps, mixed loss by seed |
 |---|---:|---:|---:|---:|---:|
-| A · 6M control | 5,994,235 | 3,537,952 | 68.9 | 411.2 | 1.866 / 1.838 / 1.853 |
+| A · v6.0 — 6M (Balanced) | 5,994,235 | 3,537,952 | 68.9 | 411.2 | 1.866 / 1.838 / 1.853 |
 | B · fixed half | 5,994,235 | 3,537,952 | 67.8 | 411.2 | 1.864 / 1.833 / 1.853 |
 | C · scalar input | 5,994,236 | 3,537,953 | 68.1 | 412.1 | 1.862 / 1.836 / 1.850 |
 | D · token input | 5,994,492 | 3,538,209 | 69.2 | 412.2 | 1.869 / 1.840 / 1.854 |
-| E · token output | 5,994,492 | 3,538,209 | 69.4 | 415.1 | 1.861 / 1.836 / 1.853 |
+| E · v6.1 — 6M (Gated) | 5,994,492 | 3,538,209 | 69.4 | 415.1 | 1.861 / 1.836 / 1.853 |
 | F · both gates | 5,994,749 | 3,538,466 | 70.9 | 416.1 | 1.866 / 1.848 / 1.852 |
 | G · Core skip | 5,994,236 | 3,537,953 | 68.4 | 412.1 | 1.866 / 1.840 / 1.857 |
 | H · Core only | 5,994,441 | 3,538,158 | 36.6 | 440.0 | 4.402 / 4.514 / 4.721 |
@@ -209,7 +209,7 @@ prefix = torch.tensor([tok.encode("The little boy")])
 print(tok.decode(model.generate(prefix, steps=4)[0].tolist()))
 ```
 
-To reproduce the inference-only setting in memory, use a fresh copy of the original 6M weights. In this example `six` points to the directory containing the published bundles.
+To reproduce the inference-only setting in memory, use a fresh copy of the v6.0 — 6M (Balanced) weights. In this example `six` points to the directory containing the published bundles.
 
 ```python
 from dev_slm_liquid.v6_balanced import Balanced6

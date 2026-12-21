@@ -1,4 +1,4 @@
-# Conditional rule transfer under 3M
+# Bi-Liquid BACA · Conditional rule transfer under 3M
 
 Issue #60, continuing the original Core experiment in #89. Keep every setting below fixed across seeds 1701–1703. Use only forward play observations and causal next-token loss. Never expose the evaluator, table, move direction or answer choices to the learner. Do not tune on the evaluation splits, change the default model or access the sealed benchmark.
 
