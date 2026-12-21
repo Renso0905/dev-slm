@@ -19,6 +19,7 @@ from .v6_report import summarize, validate_row
 from .v6_train import POSITIONS, UPDATES
 from .v61 import ARMS
 from .v61_eval import BALANCED, ORDERS, REFERENCES
+from .v61_residuals import BLOCKS
 
 NAMES = (*REFERENCES, *ARMS)
 EXTRA = dict(balanced=0, half=0, scalar=1, input=257, output=257, both=514, skip=1, wide=206)
@@ -93,7 +94,19 @@ def aggregate(seeds, arm):
 
 def compact(row):
     keep = ("fingerprint", "entries", "wheels", "two_tokens", "language", "reserve", "orders", "gates")
-    fit = ("start", "stream", "source", "parent", "trainable", "before", "after", "seconds", "peak_bytes", "loss_by_64")
+    fit = (
+        "start",
+        "stream",
+        "source",
+        "parent",
+        "rms",
+        "trainable",
+        "before",
+        "after",
+        "seconds",
+        "peak_bytes",
+        "loss_by_64",
+    )
     return {
         **{k: row[k] for k in (*keep, *fit) if k in row},
         "solved": sorted(joint(row, NEW)),
@@ -117,7 +130,12 @@ def report(folder):
                 hashes = item["hashes"]
             require(hashes == item["hashes"], "Different reserve inputs")
             check(item["row"], seed, name, small, big, old["held"])
-            arms[name] = item["row"]
+            row = item["row"]
+            if name in BLOCKS:
+                rms = read(folder / f"{seed}.{name}.rms.json")
+                require(rms["fingerprint"] == row["fingerprint"] and rms["reserve"] == hashes["reserve"], "RMS drift")
+                row["rms"] = rms["stats"]
+            arms[name] = row
         seeds[seed] = dict(arms=arms)
     return dict(
         version="6.1",

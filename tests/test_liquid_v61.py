@@ -11,6 +11,7 @@ from dev_slm_liquid.v6 import BACA6
 from dev_slm_liquid.v6_balanced import Balanced6
 from dev_slm_liquid.v6_balanced_train import check_active
 from dev_slm_liquid.v61 import ARMS, Gate, Gated6
+from dev_slm_liquid.v61_residuals import relative_updates
 
 EXTRA = dict(half=0, scalar=1, input=257, output=257, both=514, skip=1, wide=206)
 
@@ -49,6 +50,12 @@ def test_expansion_and_learning(variant):
     )
     assert all(p.grad is None for p in system.memory.parameters())
     assert small.metadata() == original
+    if variant == "half":
+        before = m.forward_hidden(ids, num_loops=4)[0]
+        stats = relative_updates(m, ids)
+        assert stats["pre"]["applied"] == pytest.approx(stats["pre"]["raw"] / 2, abs=1e-6)
+        assert stats["post"]["applied"] == stats["post"]["raw"] > 0
+        assert torch.equal(before, m.forward_hidden(ids, num_loops=4)[0])
     x = ids.clone()
     x[:, 6:] += 50
     with torch.no_grad():
