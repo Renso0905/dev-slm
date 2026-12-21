@@ -2,6 +2,16 @@
 
 [Bi-Liquid BACA model index](BI_LIQUID_BACA.md) · [Issue #60](https://github.com/Renso0905/dev-slm/issues/60) · [Preflight measurements](BI_LIQUID_V63_PREFLIGHT.md) · [Pinned streams and starts](../reports/bi_liquid_v63_matcher.json) · [Runner](../dev_slm_liquid/v63_rescue.py) · [Report](../dev_slm_liquid/v63_rescue_report.py)
 
+## Which checkpoints went to 6M?
+
+The [6M continuation study](BI_LIQUID_V63_EXPANSION.md) follows all six 3M controls. Standard training gave the highest totals on both conditional reasoning panels. The temperature arm also cleared the attention criterion on every seed, but solved nine fewer primary groups and 71 fewer reorders.
+
+| 3M training arm | Above 40% at both stages /6 | Primary /72 | Reordered /576 | Strict wheels /864 |
+|---|---:|---:|---:|---:|
+| Control | 6 | 63 | 506 | 834 |
+| Optimizer | 4 | 44 | 350 | 840 |
+| Temperature | 6 | 54 | 435 | 831 |
+
 ## Question and scope
 
 Can the matcher reliably target relevant evidence during format practice and retain that ability during mixed story practice? This experiment trains only the shared Core and matcher under the 3M cap. The inherited reader, vocabulary, Prelude, Coda and memory remain frozen. The default remains [Bi-Liquid BACA v6.0 — 6M (Balanced)](BI_LIQUID_V6_BALANCED.md). The external benchmark remains sealed.
