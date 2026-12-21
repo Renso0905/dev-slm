@@ -89,6 +89,11 @@ def run(a, tok, seed, tier, arm, raw, held, prepared):
             and all(fit[k] == v for k, v in expected.items()),
             "Mismatched fit",
         )
+    save(a.out / f"{name}.eval.json", measure(name, system, tok, held, prepared))
+
+
+def measure(name, system, tok, held, prepared):
+    meta = system.metadata()
     model = system.neural
     wheels = retention(model, tok)
     model.cuda()
@@ -99,19 +104,16 @@ def run(a, tok, seed, tier, arm, raw, held, prepared):
     extra = diagnostics(system, tok)
     model.cpu()
     require(system.metadata() == meta, "Evaluation changed weights")
-    save(
-        a.out / f"{name}.eval.json",
-        dict(
-            fingerprint=meta["fingerprint"],
-            held={k: digest(x) for k, x in held.items()},
-            wheels=wheels,
-            language=language_scores,
-            panels=panels,
-            two_tokens=two_hits,
-            **extra,
-        ),
-    )
     print(name, language_scores["fresh"], sum(wheels.values()), [panels[k]["4"][2] for k in NEW], flush=True)
+    return dict(
+        fingerprint=meta["fingerprint"],
+        held={k: digest(x) for k, x in held.items()},
+        wheels=wheels,
+        language=language_scores,
+        panels=panels,
+        two_tokens=two_hits,
+        **extra,
+    )
 
 
 if __name__ == "__main__":

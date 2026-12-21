@@ -20,16 +20,17 @@ TOTALS = {"3M": 2_883_067, "5M": 4_999_355}
 
 
 @torch.no_grad()
-def widen(core, seed):
+def widen(core, seed, *, width=WIDTHS["5M"]):
     """Expand the shared update on CPU. New features start with zero contribution."""
     step = core.base.step
     first, last = step[0], step[2]
     n = WIDTHS["3M"]
+    require(width > n, "Expected a larger update")
     require(first.out_features == last.in_features == n and first.weight.device.type == "cpu", "Expected CPU baseline")
     with torch.random.fork_rng(devices=[]):
         torch.random.default_generator.manual_seed(seed + 6000)
-        left = nn.Linear(first.in_features, WIDTHS["5M"])
-        right = nn.Linear(WIDTHS["5M"], last.out_features)
+        left = nn.Linear(first.in_features, width)
+        right = nn.Linear(width, last.out_features)
     left.weight[:n].copy_(first.weight)
     left.bias[:n].copy_(first.bias)
     right.weight[:, :n].copy_(last.weight)

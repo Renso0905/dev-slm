@@ -50,11 +50,12 @@ def restore(root, wheels, out, seed, arm):
     return model, info
 
 
-def fit(model, rows, *, steps=STEPS, midpoint=None):
+def fit(model, rows, *, steps=STEPS, midpoint=None, trainable=None):
     if not rows.is_cuda or rows.shape != (steps, BATCH, WIDTH):
         raise ValueError("Expected the matched CUDA stream")
     model.train()
-    opt = torch.optim.AdamW(model.core.parameters(), lr=LR, weight_decay=0.01, fused=True)
+    params = list(model.core.parameters() if trainable is None else trainable)
+    opt = torch.optim.AdamW(params, lr=LR, weight_decay=0.01, fused=True)
     wsd = WSDSchedule(steps, 24, 96)
     losses = []
     torch.cuda.synchronize()
@@ -69,7 +70,7 @@ def fit(model, rows, *, steps=STEPS, midpoint=None):
         if ran != LOOPS:
             raise ValueError("Depth drift")
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.core.parameters(), 1.0, error_if_nonfinite=True)
+        torch.nn.utils.clip_grad_norm_(params, 1.0, error_if_nonfinite=True)
         opt.step()
         losses.append(loss.detach())
         if midpoint is not None and step + 1 == steps // 2:
