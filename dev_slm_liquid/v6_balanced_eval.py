@@ -10,7 +10,6 @@ from .nextlat_v49 import digest
 from .pass_report import require
 from .supplied import load
 from .v5_report import read, valid_positive
-from .v6_balanced import Balanced6
 from .v6_balanced_train import REFERENCE, check_active, initialize
 from .v6_eval import measure
 from .v6_probe import battery_rows
@@ -21,7 +20,14 @@ from .v6_train import POSITIONS, UPDATES, args, stories, streams
 def evaluate(a, tok, seed, arm, raw, held, prepared):
     initial, provenance = initialize(a, seed, arm, raw)
     name = f"{seed}.6M.{arm}"
-    system = Balanced6.load(a.out / f"{name}.pt")
+    system, fit = restore(a, seed, name, initial, provenance)
+    row = measure(name, system, tok, held, prepared)
+    validate_row(row)
+    return {**fit, **row}
+
+
+def restore(a, seed, name, initial, provenance):
+    system = type(initial).load(a.out / f"{name}.pt")
     check_active(system.neural)
     meta = system.metadata()
     fit = read(a.out / f"{name}.json")
@@ -31,9 +37,7 @@ def evaluate(a, tok, seed, arm, raw, held, prepared):
     require(fit["before"] == fit["after"] == LIVE, "Failed memory checks")
     require(len(fit["loss_by_64"]) * 64 == UPDATES, "Wrong update count")
     valid_positive(fit["seconds"], fit["peak_bytes"], *fit["loss_by_64"])
-    row = measure(name, system, tok, held, prepared)
-    validate_row(row)
-    return {**fit, **row}
+    return system, fit
 
 
 def report(a):

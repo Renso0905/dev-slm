@@ -136,7 +136,7 @@ def collect(a, tok, seed, text, held):
     return data
 
 
-def summarize(seeds, name):
+def summarize(seeds, name, *, timing=True):
     rows = [s["arms"][name] for s in seeds]
     results = dict(
         groups={k: [len(joint(r, keys)) for r in rows] for k, keys in dict(**PANELS, new=NEW).items()},
@@ -155,7 +155,7 @@ def summarize(seeds, name):
         supported=sum(r["evidence"][k]["correct"] for r in rows for k in SUPPORTED),
         abstain=sum(r["evidence"][k]["abstain"] for r in rows for k in KINDS if k not in SUPPORTED),
     )
-    if name != "prior":
+    if timing and name != "prior":
         results.update(seconds=median(r["seconds"] for r in rows), peak_bytes=max(r["peak_bytes"] for r in rows))
     return results
 

@@ -56,6 +56,20 @@ def test_expansion_and_learning(variant):
         torch.testing.assert_close(a, b)
 
 
+@pytest.mark.gpu
+def test_both_gates_cuda_fit():
+    from dev_slm_liquid.context_fit import BATCH, WIDTH, fit
+
+    system = Gated6.build(fixture(), "both")
+    m = system.neural.cuda()
+    rows = torch.arange(128 * BATCH * WIDTH, device="cuda").reshape(128, BATCH, WIDTH) % 8192
+    stats = fit(m, rows, steps=128, trainable=m.adapted().parameters())
+    assert len(stats["loss_by_64"]) == 2
+    for gate in m.gates.values():
+        assert gate.score.weight.detach().abs().sum() > 0
+    check_active(m)
+
+
 def test_gate_does_not_mix_tokens():
     x = torch.randn(2, 6, 256)
     for kind in ("scalar", "half", "token"):
