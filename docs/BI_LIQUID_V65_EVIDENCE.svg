@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 750" role="img" aria-labelledby="title desc">
+<title id="title">Bi-Liquid BACA 6302 evidence trajectory</title>
+<desc id="desc">Agreement separates during rehearsal near update 1400. Remapping improves corrected responses quickly. The native read remains weak.</desc>
+<rect width="1100" height="750" rx="12" fill="#f7fafc"/>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#172f45">
+<text x="35" y="39" font-size="23" fill="#172f45" font-weight="700" text-anchor="start">3M rehearsal   /   Agreement between the written sign and the preferred sign</text>
+<text x="35" y="68" font-size="17" fill="#233c52" font-weight="400" text-anchor="start">Reserved words  ·  2,400 questions at each sample  ·  Shading marks updates 1,344–1,440</text>
+<rect x="561.25" y="89" width="34.375" height="205" fill="#f7deb1"/>
+<path d="M80 294H905" stroke="#d6e0ea"/>
+<text x="67" y="299" font-size="15" fill="#486176" font-weight="400" text-anchor="end">40%</text>
+<path d="M80 253H905" stroke="#d6e0ea"/>
+<text x="67" y="258" font-size="15" fill="#486176" font-weight="400" text-anchor="end">50%</text>
+<path d="M80 212H905" stroke="#d6e0ea"/>
+<text x="67" y="217" font-size="15" fill="#486176" font-weight="400" text-anchor="end">60%</text>
+<path d="M80 171H905" stroke="#d6e0ea"/>
+<text x="67" y="176" font-size="15" fill="#486176" font-weight="400" text-anchor="end">70%</text>
+<path d="M80 130H905" stroke="#d6e0ea"/>
+<text x="67" y="135" font-size="15" fill="#486176" font-weight="400" text-anchor="end">80%</text>
+<path d="M80 89H905" stroke="#d6e0ea"/>
+<text x="67" y="94" font-size="15" fill="#486176" font-weight="400" text-anchor="end">90%</text>
+<text x="80" y="318" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0</text>
+<text x="217.5" y="318" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">384</text>
+<text x="355" y="318" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">768</text>
+<text x="492.5" y="318" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1152</text>
+<text x="630" y="318" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1536</text>
+<text x="767.5" y="318" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1920</text>
+<text x="905" y="318" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">2304</text>
+<polyline stroke="#94a7b8" stroke-width="2" stroke-linejoin="round" fill="none" points="80.0,253.0 114.4,253.2 148.8,255.2 183.1,251.4 217.5,249.9 251.9,246.7 286.3,246.2 320.6,247.5 355.0,249.9 389.4,246.2 423.8,242.8 458.1,245.5 492.5,247.5 526.9,248.2 561.3,249.9 595.6,261.9 630.0,253.9 664.4,258.3 698.8,254.7 733.1,255.7 767.5,261.4 801.9,259.1 836.3,253.2 870.6,236.9 905.0,235.9"/>
+<polyline stroke="#94a7b8" stroke-width="2" stroke-linejoin="round" fill="none" points="80.0,252.8 114.4,243.1 148.8,243.9 183.1,235.6 217.5,235.4 251.9,240.5 286.3,233.9 320.6,237.1 355.0,243.6 389.4,240.5 423.8,239.2 458.1,235.7 492.5,242.4 526.9,240.0 561.3,241.7 595.6,236.8 630.0,228.7 664.4,247.5 698.8,238.3 733.1,244.5 767.5,239.2 801.9,239.8 836.3,244.1 870.6,232.8 905.0,241.9"/>
+<polyline stroke="#94a7b8" stroke-width="2" stroke-linejoin="round" fill="none" points="80.0,258.8 114.4,253.3 148.8,253.9 183.1,247.2 217.5,250.6 251.9,241.2 286.3,243.4 320.6,244.6 355.0,248.4 389.4,245.1 423.8,245.0 458.1,247.3 492.5,235.2 526.9,236.4 561.3,240.7 595.6,238.0 630.0,237.6 664.4,246.7 698.8,239.5 733.1,240.7 767.5,239.2 801.9,239.3 836.3,247.2 870.6,242.8 905.0,240.0"/>
+<polyline stroke="#94a7b8" stroke-width="2" stroke-linejoin="round" fill="none" points="80.0,253.3 114.4,247.0 148.8,255.5 183.1,239.5 217.5,243.9 251.9,244.1 286.3,236.4 320.6,236.4 355.0,237.3 389.4,237.1 423.8,239.8 458.1,238.2 492.5,239.5 526.9,243.8 561.3,236.8 595.6,240.4 630.0,238.0 664.4,234.1 698.8,237.5 733.1,240.7 767.5,241.0 801.9,241.7 836.3,248.4 870.6,244.3 905.0,241.0"/>
+<polyline stroke="#94a7b8" stroke-width="2" stroke-linejoin="round" fill="none" points="80.0,259.5 114.4,255.9 148.8,253.5 183.1,226.3 217.5,246.5 251.9,240.7 286.3,235.6 320.6,243.8 355.0,243.9 389.4,242.6 423.8,241.7 458.1,238.7 492.5,239.5 526.9,235.6 561.3,241.9 595.6,245.0 630.0,242.3 664.4,236.6 698.8,238.5 733.1,233.5 767.5,239.0 801.9,241.0 836.3,246.7 870.6,238.5 905.0,239.2"/>
+<polyline stroke="#09756d" stroke-width="4" stroke-linejoin="round" fill="none" points="80.0,252.8 114.4,252.1 148.8,250.8 183.1,250.9 217.5,247.7 251.9,244.1 286.3,247.0 320.6,242.4 355.0,241.4 389.4,235.4 423.8,244.5 458.1,240.4 492.5,250.9 526.9,229.8 561.3,227.7 595.6,161.8 630.0,135.3 664.4,151.9 698.8,131.0 733.1,138.0 767.5,155.1 801.9,138.7 836.3,144.2 870.6,139.6 905.0,152.6"/>
+<text x="921" y="154" font-size="17" fill="#09756d" font-weight="700" text-anchor="start">6302</text>
+<text x="921" y="253" font-size="16" fill="#576b82" font-weight="600" text-anchor="start">Five peers</text>
+<text x="493" y="343" font-size="16" fill="#415971" font-weight="500" text-anchor="middle">Rehearsal updates</text>
+<text x="35" y="394" font-size="23" fill="#172f45" font-weight="700" text-anchor="start">6M remapping   /   Complete groups solved by seed 6302</text>
+<text x="35" y="423" font-size="17" fill="#233c52" font-weight="400" text-anchor="start">Reserved words  ·  300 groups of eight  ·  Update count restarts at expansion</text>
+<path d="M80 653H905" stroke="#d6e0ea"/>
+<text x="67" y="658" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<path d="M80 607.4444444444445H905" stroke="#d6e0ea"/>
+<text x="67" y="612.4444444444445" font-size="15" fill="#486176" font-weight="400" text-anchor="end">50</text>
+<path d="M80 561.8888888888889H905" stroke="#d6e0ea"/>
+<text x="67" y="566.8888888888889" font-size="15" fill="#486176" font-weight="400" text-anchor="end">100</text>
+<path d="M80 516.3333333333334H905" stroke="#d6e0ea"/>
+<text x="67" y="521.3333333333334" font-size="15" fill="#486176" font-weight="400" text-anchor="end">150</text>
+<path d="M80 470.77777777777777H905" stroke="#d6e0ea"/>
+<text x="67" y="475.77777777777777" font-size="15" fill="#486176" font-weight="400" text-anchor="end">200</text>
+<text x="80" y="677" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0</text>
+<text x="183.125" y="677" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">192</text>
+<text x="286.25" y="677" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">384</text>
+<text x="389.375" y="677" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">576</text>
+<text x="492.5" y="677" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">768</text>
+<text x="595.625" y="677" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">960</text>
+<text x="698.75" y="677" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1152</text>
+<text x="801.875" y="677" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1344</text>
+<text x="905" y="677" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1536</text>
+<polyline stroke="#09756d" stroke-width="3.5" stroke-linejoin="round" fill="none" points="80.0,632.0 131.6,536.4 183.1,461.7 234.7,494.5 286.3,465.3 337.8,510.9 389.4,490.8 440.9,487.2 492.5,529.1 544.1,512.7 595.6,547.3 647.2,530.0 698.8,559.2 750.3,538.2 801.9,543.7 853.4,573.7 905.0,523.6"/>
+<polyline stroke="#b45218" stroke-width="3.5" stroke-linejoin="round" fill="none" points="80.0,653.0 131.6,636.6 183.1,609.3 234.7,609.3 286.3,631.1 337.8,627.5 389.4,618.4 440.9,621.1 492.5,633.0 544.1,622.0 595.6,630.2 647.2,633.0 698.8,633.9 750.3,633.0 801.9,617.5 853.4,635.7 905.0,630.2"/>
+<polyline stroke="#48569a" stroke-width="3.5" stroke-linejoin="round" fill="none" points="80.0,653.0 131.6,653.0 183.1,653.0 234.7,650.3 286.3,653.0 337.8,653.0 389.4,653.0 440.9,652.1 492.5,653.0 544.1,652.1 595.6,653.0 647.2,653.0 698.8,652.1 750.3,653.0 801.9,653.0 853.4,653.0 905.0,653.0"/>
+<text x="920" y="528" font-size="17" fill="#09756d" font-weight="700" text-anchor="start">Corrected  142</text>
+<text x="920" y="627" font-size="17" fill="#b45218" font-weight="700" text-anchor="start">Gated  25</text>
+<text x="920" y="659" font-size="17" fill="#48569a" font-weight="700" text-anchor="start">Native  0</text>
+<text x="493" y="703" font-size="16" fill="#415971" font-weight="500" text-anchor="middle">Remapping updates</text>
+<text x="35" y="733" font-size="16" fill="#233c52" font-weight="400" text-anchor="start">Corrected uses known evidence positions. Gated uses visible token pairs with a fixed +0.25 coefficient.</text>
+</g></svg>

@@ -64,6 +64,8 @@ The simpler branch kept every previously solved familiar group and added seven. 
 
 **Decision.** Keep Bi-Liquid BACA v6.0 — 6M (Balanced) as the default. A gated two-token branch is worth testing on independent practice streams with fresh evaluations. The present gains are small, exploratory and concentrated on one seed. The evidence does not establish a universal sign, broad vocabulary transfer or generalization to other grammars.
 
+The [evidence trajectory study](BI_LIQUID_V65_EVIDENCE.md) follows the internal signal through rehearsal and remapping, then swaps the writer and receiving computation across the transition.
+
 ## Reproduction
 
 Use the tokenizer, story cache, original remapping checkpoints, earlier lookup directory and gated adapter directory from the [gated experiment](BI_LIQUID_V65_GATE.md). Supply fresh output paths. No checkpoints are written.
