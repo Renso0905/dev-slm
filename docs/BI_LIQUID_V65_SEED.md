@@ -71,7 +71,7 @@ The advantage is visible at rehearsal, the earliest saved trained stage. The con
 
 Keep the default unchanged. Prioritize testing whether corrected evidence flips the signal between opposite plays and whether the recipient interprets it consistently before investing in a matcher change. For a 6302-like checkpoint, increasing the share of attention on the right evidence is promising. For a 6305-like checkpoint, even perfectly selected positions leave a value problem.
 
-These frozen interventions localize the behavior. The original seed changes matcher initialization and game streams together. To isolate their contributions, the next controlled experiment would cross the 6301 and 6302 matcher starts with both rehearsal streams on reader 1701 and replicate on the other readers. The two crossed runs would require training. None was launched. The rearranged questions reuse vocabulary and the selected seed was identified on the original panel. Independent seeds and new vocabulary would be needed to estimate generalization.
+These frozen interventions localize the behavior. The original seed changes matcher initialization and game streams together. The [matcher and stream cross](BI_LIQUID_V65_CROSS.md) tests their contributions on reader 1701 in a separate training experiment. The rearranged questions reuse vocabulary and the selected seed was identified on the original panel. Independent seeds and new vocabulary would be needed to estimate generalization.
 
 ## Reproduction
 
