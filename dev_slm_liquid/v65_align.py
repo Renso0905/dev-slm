@@ -29,6 +29,8 @@ from .wheel_pool import Alternative
 CROSS = Path("reports/bi_liquid_v65_cross.json")
 ARMS = ("gain", "route", "joint")
 FOLLOWUP = "suffix"
+BRANCHES = ("open", "gated")
+FULL, CLOSED = 0.2, 0.4
 STEPS = 384
 SEED = 6503
 
@@ -49,26 +51,58 @@ def similarity(x, lag):
     return q @ k.mT
 
 
-def suffix_reads(ids, writes, length, natural, weights):
-    """Aggregate writes after earlier occurrences of each suffix, at every position."""
+def continuations(ids):
+    """Masks of visible writes following the last one through four tokens."""
     # Row i can use write j only when its matching sequence ends at j-1 and j <= i.
     equal = (ids[:, :, None] == ids[:, None, :]).tril(-1)
     same = equal
-    c = natural
-    for i, (gain, value) in enumerate(weights):
+    for i in range(4):
         if i:
             same = equal & F.pad(same[:, :-1, :-1], (1, 0, 1, 0))
-        mask = F.pad(same[:, :, :-1], (1, 0)).float()
+        yield F.pad(same[:, :, :-1], (1, 0)).float()
+
+
+def suffix_reads(ids, writes, length, natural, weights):
+    """Aggregate writes after earlier occurrences of each suffix, at every position."""
+    c = natural
+    for mask, (gain, value) in zip(continuations(ids), weights, strict=True):
         count = mask.sum(-1, keepdim=True)
         read = ((mask @ writes) * length.sqrt() / count.clamp_min(1)).tanh()
         c = c + gain * natural * (count > 0) + value * read
     return c
 
 
+class ConfidenceGate(nn.Module):
+    """Use native support for visible pair continuations as a confidence proxy."""
+
+    def __init__(self, enabled):
+        super().__init__()
+        self.enabled = enabled
+
+    def forward(self, p, pair):
+        available = pair.any(-1, keepdim=True).float()
+        if not self.enabled:
+            return available
+        support = (p * pair).sum(-1, keepdim=True)
+        return available * ((CLOSED - support) / (CLOSED - FULL)).clamp(0, 1)
+
+
+def signed_branch(ids, writes, length, p, weights, gate):
+    delta = torch.zeros_like(writes)
+    for n, (mask, weight) in enumerate(zip(continuations(ids), weights, strict=True), 1):
+        if n == 2:
+            scale = gate(p, mask)
+        count = mask.sum(-1, keepdim=True).clamp_min(1)
+        delta = delta + weight * ((mask @ writes) * length.sqrt() / count).tanh()
+    return scale * delta
+
+
 class ReadAdapter(nn.Module):
     def __init__(self, arm):
         super().__init__()
-        require(arm in (*ARMS, FOLLOWUP), "Unknown adapter")
+        require(arm in (*ARMS, FOLLOWUP, *BRANCHES), "Unknown adapter")
+        if arm in BRANCHES:
+            self.signed = nn.Parameter(torch.zeros(4))
         if arm == FOLLOWUP:
             self.mix = nn.Parameter(torch.zeros(4, 2))
         if arm in ("gain", "joint"):
@@ -95,6 +129,8 @@ class AdaptedCore(nn.Module):
         require(core.mode == "depth" and core.channels == 1, "Expected fixed-read scalar Core")
         self.original = core
         self.adapter = ReadAdapter(arm)
+        if arm in BRANCHES:
+            self.gate = ConfidenceGate(arm == "gated")
 
     def forward(self, x, loops, disable=False, *, ids=None):
         if disable:
@@ -112,6 +148,8 @@ class AdaptedCore(nn.Module):
         c = ((p @ writes) * length.sqrt()).tanh() * gain
         if hasattr(self.adapter, "mix"):
             c = suffix_reads(ids, writes, length, c, self.adapter.mix)
+        if hasattr(self, "gate"):
+            c = c + signed_branch(ids, writes, length, p, self.adapter.signed, self.gate)
         h = f
         for _ in range(loops):
             h = core.update(h + core.step(torch.cat((h, f, f * c), -1)))
@@ -140,7 +178,7 @@ class SuffixPath(Alternative):
 def adapt(base, arm):
     model = deepcopy(base).requires_grad_(False)
     model.core = AdaptedCore(model.core, arm)
-    if arm == FOLLOWUP:
+    if arm in (FOLLOWUP, *BRANCHES):
         model = SuffixPath(model)
     return model.eval()
 
@@ -174,6 +212,8 @@ def fit(base, arm, rows):
         groups.append(dict(params=[adapter.lags], lr=0.08))
     if hasattr(adapter, "mix"):
         groups.append(dict(params=[adapter.mix], lr=0.03))
+    if hasattr(adapter, "signed"):
+        groups.append(dict(params=[adapter.signed], lr=0.03))
     opt = torch.optim.Adam(groups)
     require({p for p in model.parameters() if p.requires_grad} == set(adapter.parameters()), "Scope drift")
     with torch.no_grad():
@@ -204,6 +244,7 @@ def fit(base, arm, rows):
         loss=torch.stack(losses).reshape(-1, 96).mean(1).tolist(),
         lags=state["lags"].tolist() if "lags" in state else [],
         mix=state["mix"].tolist() if "mix" in state else [],
+        **({"signed": state["signed"].tolist()} if "signed" in state else {}),
     )
 
 

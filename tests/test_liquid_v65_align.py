@@ -47,7 +47,9 @@ def test_causal_suffix_reads_match_a_sequential_lookup():
     torch.testing.assert_close(suffix_reads(ids, writes, length, raw, weights), expected)
 
 
-@pytest.mark.parametrize(("arm", "count"), [("gain", 193), ("route", 4), ("joint", 197), ("suffix", 8)])
+@pytest.mark.parametrize(
+    ("arm", "count"), [("gain", 193), ("route", 4), ("joint", 197), ("suffix", 8), ("open", 4), ("gated", 4)]
+)
 def test_only_adapter_updates_and_keeps_prefix_causal(arm, count):
     base = path(Context6.build(fixture(), "depth"), 5)
     before = _fingerprint(base)

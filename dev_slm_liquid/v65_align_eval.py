@@ -24,7 +24,7 @@ from .v65_seed import ARCHIVE, prepare
 
 
 @torch.inference_mode()
-def natural(model, ids, targets):
+def natural(model, ids, targets, *, return_groups=False):
     # Capture the unrestricted final row. Exact cue positions are used only after prediction.
     observed = []
 
@@ -43,8 +43,11 @@ def natural(model, ids, targets):
     p = torch.cat([w for w, _ in observed])
     gains = torch.cat([g for _, g in observed])
     mass = (p[:, 3:60:5] * routes(ids)[0]).sum(1)
-    result = probe_score(torch.cat(guesses) == targets, mass)
-    return dict(result, mean_gain=scalar(gains), negative=scalar(gains < 0))
+    correct = torch.cat(guesses) == targets
+    result = dict(probe_score(correct, mass), mean_gain=scalar(gains), negative=scalar(gains < 0))
+    if return_groups:
+        return result, correct.view(-1, 8).all(-1)
+    return result
 
 
 def restore(base, fp, folder, key, arm):

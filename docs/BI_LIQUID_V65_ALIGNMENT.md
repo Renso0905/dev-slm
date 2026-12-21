@@ -53,7 +53,7 @@ We used the same practice stream, hyperparameters and final-step scoring on the 
 
 **Keep the lookup experimental.** All 16 additional held-out groups came from 6302. The other two readers showed no net improvement on that panel, and the six models lost 40 familiar groups. Standard strict wheels stayed at 803/864, historical reorders rose from 402 to 411/576 and story hits moved from 43,685 to 43,673/98,304. These small aggregate changes conceal substantial differences among seeds.
 
-The next comparison should separate the effect of the lookup from the cost of disturbing the existing read. On frozen checkpoints, compare the learned blend with a separate signed branch that can leave a confident native read alone. Require held-out gains on multiple readers and preserved familiar performance before considering a default change.
+The [six-seed confidence-gated follow-up](BI_LIQUID_V65_GATE.md) preserved every previously solved familiar group. All additional reserved groups still came from 6302. Require held-out gains on multiple readers and preserved familiar performance before considering a default change.
 
 ## Practice and reproducibility
 
