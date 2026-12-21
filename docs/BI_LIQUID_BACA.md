@@ -15,6 +15,7 @@ Use **Bi-Liquid BACA vX.Y — Size (Variant)** on first mention. The version ide
 | [Bi-Liquid BACA v6.2 — 6M (Variable Depth)](BI_LIQUID_V62.md) | Variable depth, `depth` | Reasoning reference trained at two, four and six passes |
 | [Bi-Liquid BACA v6.3 — 3M (Matcher Study)](BI_LIQUID_V63_RESCUE.md) | Matcher Rescue | Experiment comparing control, optimizer and temperature across six training seeds |
 | [Bi-Liquid BACA v6.3 — 6M (Variable Depth)](BI_LIQUID_V63_EXPANSION.md) | Six control expansions | Continues each v6.3 3M control with the v6.2 Variable Depth recipe |
+| [Bi-Liquid BACA v6.4 — 6M (Compositional Learning)](BI_LIQUID_V64.md) | Remapping and copy curriculum | Tests unfamiliar game cues with the same starts and architecture as v6.3 |
 
 **Which 3M checkpoint?** The v5.9 (Balanced) label is retrospective. Use #93 or `.balanced.pt` to locate the parent. The [earlier v5.9 generation test](BI_LIQUID_REASONING.md#v59--generation) describes a separate evaluation. The v6.0 (Continued) checkpoint is a sibling of the 5M and 6M continuations. All three start from #93.
 
