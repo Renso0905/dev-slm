@@ -1,0 +1,202 @@
+{
+  "issue": 60,
+  "base": "98971e44375dc9e17cfad274c956457c5dc6f067",
+  "default": "Balanced 6M",
+  "generator": {
+    "name": "dev_slm_liquid.context_play.extended_stream",
+    "review": true,
+    "shuffle": false,
+    "shape": [
+      2304,
+      32,
+      60
+    ],
+    "dtype": "torch.int64",
+    "torch_version": "2.9.1+cu130",
+    "tokenizer_sha256": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c",
+    "targets_per_trajectory": 4349952
+  },
+  "panel": {
+    "prompts": "25a88b5ec1a8830d2aa302606e207785967807bd73e199bb458d5b69bab2c804",
+    "labels": "64aafc52e7dc090af69fba6a0e5700d79d1fb60b38eb490d1eb4d927f161b9c3",
+    "reassigned": "4e100e6fa87394286bc3745f90421bbb93a08d46f9785ed8ae27426f6cc6fbca"
+  },
+  "intervention": {
+    "name": "visible bigram continuation blend after tanh",
+    "start_after": 672,
+    "peak": 0.75,
+    "plateau_end": 1536,
+    "zero_at": 1920
+  },
+  "evaluation": [
+    672,
+    1536,
+    1920,
+    2112,
+    2208,
+    2304
+  ],
+  "primary": [
+    2208,
+    2304
+  ],
+  "behavior": {
+    "groups_min": 35,
+    "aligned_min": 0.8,
+    "D_strict_min": 0
+  },
+  "reliability": {
+    "total_min": 9,
+    "per_reader_min": 2
+  },
+  "improvement": {
+    "net_wins_min": 4,
+    "one_sided_exact_max": 0.05
+  },
+  "pairs": [
+    {
+      "reader": 1701,
+      "seed": 690101,
+      "stream": 690301,
+      "parent": "b267219cc183e7c9d91f01e348af8012b00dc03fdf2d662a16c4d49cb477a677",
+      "wheel": "8f4f68adec5cafe8e62f176f6fd0dcbe2b59f121e693b68af924a34d74e018c8",
+      "start": "5286787abdd4c572523c2dd00bff132d5b4b9527a4d818374b0ddaaa35ccca25",
+      "batches": "18f451926b66ef95360cdf98615f1d660dc3c07904cfba0bb16830130849d63a",
+      "prefix": "a5bdca421137c24ecf6db9eefc885b4a2d6c4a99b3c2e0b1955ce84e606cd822",
+      "suffix": "d95953c345b51025e11b1aab8a7d175c3c7897c275bd5247affb157b50268c0e",
+      "first": "control"
+    },
+    {
+      "reader": 1702,
+      "seed": 690102,
+      "stream": 690302,
+      "parent": "3ce4c12bd7e16521624f2b2950b08c702b8725b2e702a057f4d4efe8ce1e31e8",
+      "wheel": "5510e34f57ef6a7fea798712d49ffc0e87fa6e76b85e645aba54f0ba483f6c52",
+      "start": "9320fe96be55959912b1214aee1cacac37ce634fe5f24f55fbe946fc3b794a2e",
+      "batches": "65877f9c4119a072ca423144b933036f2dbc02c2bd7fcc80e23477c138eba276",
+      "prefix": "236e80d544ca95787c14d5736aeabdb9e6716d1fcd52d867bebeb3d2dd2120bb",
+      "suffix": "62f7a92209501fe7d5fa12978a9954fbe3abb96cad2606ac56616d44f1ada4fc",
+      "first": "fade"
+    },
+    {
+      "reader": 1703,
+      "seed": 690103,
+      "stream": 690303,
+      "parent": "f868367336be0624b42bb4b8128541509376bec3d39d122d46fd2d60d9d861eb",
+      "wheel": "1b2484d11682cab3d45d79718f77beeca8fcb39b27fc2d607a35ebbe7e3aeaa9",
+      "start": "e17bebbd126389e3ab65222fa9446e9e99f7fbc95b953e31199e59f5dcae15e9",
+      "batches": "f1c5e34aea867f44b0c800c81ef23935582137b9ef7b82e9fc9af1d2aaeee24d",
+      "prefix": "b12af73dab0c0e77c2adf20aab8cafef6460eb0982cfebedf2715b6c9e8aab22",
+      "suffix": "7be59e0e4db3d9a41160ea405667e17bbc0eaaf524cfc611891d4a31861ad9a5",
+      "first": "control"
+    },
+    {
+      "reader": 1701,
+      "seed": 690104,
+      "stream": 690304,
+      "parent": "b267219cc183e7c9d91f01e348af8012b00dc03fdf2d662a16c4d49cb477a677",
+      "wheel": "8f4f68adec5cafe8e62f176f6fd0dcbe2b59f121e693b68af924a34d74e018c8",
+      "start": "0600bb2d4d93a40053176be58f8704b6c2a966ebff54535b5b118fedec18edd7",
+      "batches": "b962b304e9998facabcc9e3a41b649dcb2b1b7b3f4dc8798b12946a232fdd920",
+      "prefix": "c61161ca3a2b241d1ad7df74bed3bdda606cf98e78e430e357fdd81b4c325a29",
+      "suffix": "c51d9aa83fc599885aa186c01d6ffe0eec011b0e0c6037ba6a4c96f8aa37cc34",
+      "first": "fade"
+    },
+    {
+      "reader": 1702,
+      "seed": 690105,
+      "stream": 690305,
+      "parent": "3ce4c12bd7e16521624f2b2950b08c702b8725b2e702a057f4d4efe8ce1e31e8",
+      "wheel": "5510e34f57ef6a7fea798712d49ffc0e87fa6e76b85e645aba54f0ba483f6c52",
+      "start": "3e09e5b37f02203129ce0d890250c6b7c5986175435085c7f8916efeecde6f70",
+      "batches": "43262860147fd31ff39a420cd01f66c64b0ad1beb2f6471c69ae2b2a61bdda67",
+      "prefix": "ea4cc42d70fca2f0e739de20761b93bc081abb81ea70f1c10cf43ff64f0d485c",
+      "suffix": "ec9361ab618be1cf95b7ceefc0ad734e623a35941a07368e614787cee7eeef76",
+      "first": "control"
+    },
+    {
+      "reader": 1703,
+      "seed": 690106,
+      "stream": 690306,
+      "parent": "f868367336be0624b42bb4b8128541509376bec3d39d122d46fd2d60d9d861eb",
+      "wheel": "1b2484d11682cab3d45d79718f77beeca8fcb39b27fc2d607a35ebbe7e3aeaa9",
+      "start": "4054f410a8a5f2fa8d673e44e2a74fa3dc2f4c5e12ceea9478b160b407e1a283",
+      "batches": "c143c0d1cc788ab76c83f3099bf205fb316ce6b2a61fced84ff9d487e29961c0",
+      "prefix": "b2bbd155af6c783982736938791b3fb8f8d7db57eb664498ee77f2eab7563da0",
+      "suffix": "1af16f0184bde9a8b9ecb6379408bb763e8bd8de59f600e98407ac1144434689",
+      "first": "fade"
+    },
+    {
+      "reader": 1701,
+      "seed": 690107,
+      "stream": 690307,
+      "parent": "b267219cc183e7c9d91f01e348af8012b00dc03fdf2d662a16c4d49cb477a677",
+      "wheel": "8f4f68adec5cafe8e62f176f6fd0dcbe2b59f121e693b68af924a34d74e018c8",
+      "start": "f02290559517725b68a141fee1a8f31640f6ff00682326f2589621e59e39be11",
+      "batches": "6cca5769654f3a7bca8414503f2b5959311c3a3f42bab28ee55b0cfd1d93f593",
+      "prefix": "21231fe49edfab2defabe2f40426613a8b4f59e20e4730a530e4a65f20197b99",
+      "suffix": "d2b89aeda3df4f3b20e633193b6be927cf71c309cd14406a30c26d262e51ca9b",
+      "first": "control"
+    },
+    {
+      "reader": 1702,
+      "seed": 690108,
+      "stream": 690308,
+      "parent": "3ce4c12bd7e16521624f2b2950b08c702b8725b2e702a057f4d4efe8ce1e31e8",
+      "wheel": "5510e34f57ef6a7fea798712d49ffc0e87fa6e76b85e645aba54f0ba483f6c52",
+      "start": "678e3731ceb7a5ac95c69df0d75b1a3b69c212b68607816e8a5e102b7fb619fe",
+      "batches": "56db6c85ae45f39d4cb665ab0f8177a7b005e55b8e962da7a8532111535a6cac",
+      "prefix": "75af11df9b05825c72a0ddcf9aa75ccb627c0111e3396e3782e4b1b79e5e1932",
+      "suffix": "eb3940b7c8ec19b9af5c33c6b523868956e06bcdf6cabb21bba9dabc0bc68319",
+      "first": "fade"
+    },
+    {
+      "reader": 1703,
+      "seed": 690109,
+      "stream": 690309,
+      "parent": "f868367336be0624b42bb4b8128541509376bec3d39d122d46fd2d60d9d861eb",
+      "wheel": "1b2484d11682cab3d45d79718f77beeca8fcb39b27fc2d607a35ebbe7e3aeaa9",
+      "start": "94ddcdce7093006539ee85380f8a6ba3ab5634c9f58d050d1dfa0e71d055da91",
+      "batches": "9cb4dc986d3117b3063adf59d561e2d99e1db0ffeec5a7441d3f77aa2a043231",
+      "prefix": "5a7793cccfaef446128e393a5a2ffce389835549d816ae915b44bd9fc2a46c40",
+      "suffix": "121411e32ee09ca3780421f051bf502e37bd2730a9867e4b53d7a5a3b39abd1f",
+      "first": "control"
+    },
+    {
+      "reader": 1701,
+      "seed": 690110,
+      "stream": 690310,
+      "parent": "b267219cc183e7c9d91f01e348af8012b00dc03fdf2d662a16c4d49cb477a677",
+      "wheel": "8f4f68adec5cafe8e62f176f6fd0dcbe2b59f121e693b68af924a34d74e018c8",
+      "start": "f7d364e1ad4d29971648be4a7c047aaf026383e7f2f5c8cac453438be5014eb5",
+      "batches": "5936f1b38d4ee14fa63087b3059be1f145ea7ab31d24b149ca99923c33a7eb4a",
+      "prefix": "c7d16fcbcf2189e6e0f4b6a66511e57cc5d26f20389ff89cf5731945b35bd027",
+      "suffix": "a6ef6753267ba80e9f36ab4e88097dc6100c4125fa47f6cff28648f18be94768",
+      "first": "fade"
+    },
+    {
+      "reader": 1702,
+      "seed": 690111,
+      "stream": 690311,
+      "parent": "3ce4c12bd7e16521624f2b2950b08c702b8725b2e702a057f4d4efe8ce1e31e8",
+      "wheel": "5510e34f57ef6a7fea798712d49ffc0e87fa6e76b85e645aba54f0ba483f6c52",
+      "start": "071d07d8612a778aae84f75ceb0ca990a1c1112d76823334214ca8ccbfe2f466",
+      "batches": "ed2749f57872c290034af83113933afd7284c4e1a0b9c2db5b7d3e2064586486",
+      "prefix": "60fb58c3020334e574a59dee9d336f6ec01a5da64b3e4e06fc93fcf2f0e87ba1",
+      "suffix": "37c77ae2fcb1d7d1ae3a1e699d70d28d1e0d3ebcb000dbebd0f998cd41d92de5",
+      "first": "control"
+    },
+    {
+      "reader": 1703,
+      "seed": 690112,
+      "stream": 690312,
+      "parent": "f868367336be0624b42bb4b8128541509376bec3d39d122d46fd2d60d9d861eb",
+      "wheel": "1b2484d11682cab3d45d79718f77beeca8fcb39b27fc2d607a35ebbe7e3aeaa9",
+      "start": "179c0cf158e70f4b1c74b854cc45292adfe877df18907641111b3c1b21765be9",
+      "batches": "1216f955ef75ee788e943c992dfedf39ccb7c62955c047bc257d4452efda8e18",
+      "prefix": "207f69a96155c34e28bb4bfa80a90073593005b172f85c10ddd297bc94673ed2",
+      "suffix": "bf45dcdd9c4658e292f5f7c45e11207cd623e5f424a91930f22b64c87d3232b6",
+      "first": "fade"
+    }
+  ]
+}
