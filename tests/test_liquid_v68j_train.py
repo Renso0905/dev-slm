@@ -1,10 +1,12 @@
 """Matched developmental replay controls and exact update boundaries."""
 
+from pathlib import Path
+
 import pytest
 import torch
 
 from dev_slm_liquid.v5_report import read
-from dev_slm_liquid.v68j_train import JOIN, LAST, PAIRS, PRIOR, clock, codes, plan, sources, trajectory, validate
+from dev_slm_liquid.v68j_train import JOIN, LAST, LOCK, PAIRS, PRIOR, clock, codes, plan, sources, trajectory, validate
 
 
 def test_locked_paths():
@@ -54,3 +56,17 @@ def test_no_optimizer_resets_at_new_forks():
     state["state"][1]["step"] = 1152
     with pytest.raises(ValueError):
         clock(state, 1920, 2)
+
+
+def test_archived_tree_and_parent_identity():
+    spec = plan()
+    info = read(Path("reports/bi_liquid_v68j_replay.json"))
+    prior = read(PRIOR)["records"]
+    assert info["plan_sha256"] == LOCK
+    assert all(info["origin"][k] == v for k, v in spec["fork"].items())
+    for name, pair in spec["pairs"].items():
+        nodes = info["trees"][name]
+        validate(pair, nodes, info["origin"], prior)
+        broken = {**nodes, "0101": {**nodes["0101"], "parent": info["origin"]}}
+        with pytest.raises(ValueError, match="Unmatched"):
+            validate(pair, broken, info["origin"], prior)

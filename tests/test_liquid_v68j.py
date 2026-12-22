@@ -1,13 +1,16 @@
 """Counterfactual signs, attribution, age weighting and frozen replay checks."""
 
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
+from dev_slm_liquid.v5_report import read
+from dev_slm_liquid.v68h import identity
 from dev_slm_liquid.v68i_rules import reciprocal
 from dev_slm_liquid.v68j_eval import check, grid
 from dev_slm_liquid.v68j_rules import contrast, decisions, metrics, passes, summarize
-from dev_slm_liquid.v68j_train import codes, plan
+from dev_slm_liquid.v68j_train import LOCK, PRIOR, codes, plan, sources
 
 
 def test_grid_and_two_age_followups():
@@ -94,3 +97,31 @@ def test_reduced_swap_grid():
     del rows["11101"]
     with pytest.raises(ValueError):
         reciprocal(rows)
+
+
+def test_archived_replay_results():
+    spec = plan()
+    card = read(Path("reports/bi_liquid_v68j.json"))
+    prior = read(PRIOR)["records"]
+    assert card["plan_sha256"] == LOCK and card["panel"] == spec["panel"]
+    assert set(card["control"]["fixed"].values()) == {card["control"]["D"]}
+    for name, pair in spec["pairs"].items():
+        result = card["pairs"][name]
+        rows = result["records"]
+        assert summarize(pair, rows) == result["stats"]
+        for key, ages in grid(pair):
+            assert tuple(map(int, rows[key])) == ages
+            base = rows[key[0]][str(pair["start"])]["fixed"]["11"]
+            for t, z in rows[key].items():
+                assert set(z["fixed"]) == {"00", "01", "10", "11"}
+                assert z["fixed"]["00"] == base
+                if len(set(key)) == 1:
+                    saved = prior[str(sources(pair)[int(key[0])])]["672"]["trace"][t]
+                    check(z, saved)
+                    if t == "2304":
+                        check(z["reassigned"], saved["reassigned"])
+        assert set(result["swaps"]) == set(codes(3))
+        for k, r in result["swaps"].items():
+            assert reciprocal(r["cells"]) == r["ratios"]
+            identity(r["cells"], [rows[k[0]][str(pair["start"])], rows[k][str(pair["end"])]])
+    assert decisions({k: r["stats"] for k, r in card["pairs"].items()}) == card["decisions"]
