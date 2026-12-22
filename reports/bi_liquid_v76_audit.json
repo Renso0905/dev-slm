@@ -1,0 +1,621 @@
+{
+  "schema": "v7.6-step-zero",
+  "parameters": 100000000,
+  "ledger": {
+    "language": 30151936,
+    "core": 43524608,
+    "matcher": 66560,
+    "workspace": 13586816,
+    "routing": 1575936,
+    "event": 157888,
+    "refiners": 5382400,
+    "local": 2228864,
+    "binding": 1312768,
+    "private": 98368,
+    "controller": 12288,
+    "spans": 525312,
+    "roles": 65536,
+    "verification": 131072,
+    "depth": 65536,
+    "cooperation": 131072,
+    "adapter": 98304,
+    "liquid_feedback": 65536,
+    "path_gate": 32768,
+    "executive": 786432
+  },
+  "exports": {
+    "v7.0": "fc1581b3c04bb99c67ec59ced9af7941ee005aea37ca3b2f614ac76fd66a44f0",
+    "v7.1": "b1e87913e0d100a84743b768ae0c7d3228df07a8cd6dab347b166c31347d3d20",
+    "v7.2": "7c47bd64559f320a64a5560ec066a3cba835c62d221c9537e826a95fac6b53a6",
+    "v7.3": "f8c3f5d52f85b942b473d7820def45ed6e10dfd48b7a0ba6200d99db463a2f6d",
+    "v7.4": "1a5f6e2f938339cb1012f7ae43bcc9f9c33955381b95fc7a62787a7f5a44e96d",
+    "v7.5": "2a4694bfdba8f73369a64c88188fbabac0f388c3e481dc2c7505cf9cee34c823",
+    "v7.6": "c69af24790a66fdf1b8665af1d883a58a084c93c6400cc04acbecdc5e06b739e"
+  },
+  "exact_scratch": true,
+  "optimizer_updates": 0,
+  "derived": {
+    "v75": {
+      "correct": 0,
+      "total": 25,
+      "wrong_verified": 0,
+      "misses": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "silenced_modules": 0
+    },
+    "normal": {
+      "correct": 4,
+      "total": 25,
+      "wrong_verified": 0,
+      "misses": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        15,
+        17,
+        18,
+        19,
+        21,
+        22,
+        23,
+        24
+      ],
+      "silenced_modules": 0
+    },
+    "controller_off": {
+      "correct": 0,
+      "total": 25,
+      "wrong_verified": 0,
+      "misses": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "silenced_modules": 0
+    },
+    "assisted": {
+      "correct": 25,
+      "total": 25,
+      "wrong_verified": 0,
+      "misses": [],
+      "silenced_modules": 0
+    },
+    "assisted_controller_off": {
+      "correct": 25,
+      "total": 25,
+      "wrong_verified": 0,
+      "misses": [],
+      "silenced_modules": 0
+    },
+    "assisted_silenced": {
+      "correct": 25,
+      "total": 25,
+      "wrong_verified": 0,
+      "misses": [],
+      "silenced_modules": 146
+    },
+    "assisted_no_copy": {
+      "correct": 25,
+      "total": 25,
+      "wrong_verified": 0,
+      "misses": [],
+      "silenced_modules": 0
+    },
+    "no_copy": {
+      "correct": 4,
+      "total": 25,
+      "wrong_verified": 0,
+      "misses": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        15,
+        17,
+        18,
+        19,
+        21,
+        22,
+        23,
+        24
+      ],
+      "silenced_modules": 0
+    },
+    "silenced": {
+      "correct": 0,
+      "total": 25,
+      "wrong_verified": 0,
+      "misses": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "silenced_modules": 146
+    }
+  },
+  "interventions": {
+    "operation": {
+      "field": "operator",
+      "first": "above",
+      "second": "below",
+      "verified": [
+        true,
+        false
+      ],
+      "actions": [
+        "answer",
+        "abstain"
+      ]
+    },
+    "hypothesis": {
+      "field": "hypothesis",
+      "first": "above",
+      "second": "below",
+      "verified": [
+        true,
+        false
+      ],
+      "actions": [
+        "answer",
+        "abstain"
+      ]
+    },
+    "synthesis": {
+      "field": "proposed",
+      "first": "yes",
+      "second": "no",
+      "verified": [
+        true,
+        false
+      ],
+      "actions": [
+        "answer",
+        "abstain"
+      ]
+    },
+    "decompose": {
+      "field": "computed",
+      "first": [
+        "21",
+        "19"
+      ],
+      "second": [
+        "12",
+        "10"
+      ],
+      "verified": [
+        true,
+        true
+      ],
+      "actions": [
+        "answer",
+        "answer"
+      ]
+    },
+    "missing": {
+      "field": "request",
+      "first": "What is the value of press limit?",
+      "second": "What is the value of press temperature?",
+      "verified": [
+        false,
+        false
+      ],
+      "actions": [
+        "clarify",
+        "clarify"
+      ]
+    },
+    "query": {
+      "field": "candidates",
+      "first": [
+        "1",
+        "10",
+        "11",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "32",
+        "42",
+        "31",
+        "22",
+        "46",
+        "26",
+        "36",
+        "41",
+        "49",
+        "48",
+        "28",
+        "33",
+        "29"
+      ],
+      "second": [
+        "1",
+        "10",
+        "11",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "22",
+        "31",
+        "17",
+        "18",
+        "32",
+        "24",
+        "19"
+      ],
+      "verified": [
+        true,
+        true
+      ],
+      "actions": [
+        "answer",
+        "answer"
+      ]
+    },
+    "relation": {
+      "field": "edge",
+      "first": "b81f37a043a6f767e7c94d105f4bd31282f3ecc20680bb9d09bd93461cf4c863.0/x@1",
+      "second": "b81f37a043a6f767e7c94d105f4bd31282f3ecc20680bb9d09bd93461cf4c863.1/x@1",
+      "verified": [
+        false,
+        false
+      ],
+      "actions": [
+        "clarify",
+        "clarify"
+      ]
+    }
+  },
+  "checks": [
+    {
+      "prompt": "is press temperature above press limit?",
+      "reason": "missing premise",
+      "action": "clarify",
+      "answer": "",
+      "request": "What is the value of press limit?",
+      "verified": false
+    },
+    {
+      "prompt": "is press temperature above press limit?",
+      "reason": "reasoning or retrieval budget exhausted",
+      "action": "abstain",
+      "answer": "",
+      "request": "",
+      "verified": false
+    },
+    {
+      "prompt": "is press temperature above press limit?",
+      "reason": "missing premise",
+      "action": "clarify",
+      "answer": "",
+      "request": "What is the value of press limit?",
+      "verified": false
+    },
+    {
+      "prompt": "is press temperature above press limit?",
+      "reason": "ambiguous evidence",
+      "action": "clarify",
+      "answer": "",
+      "request": "Which value is current for press limit?",
+      "verified": false
+    },
+    {
+      "prompt": "Where is Ada?",
+      "reason": "ambiguous evidence",
+      "action": "clarify",
+      "answer": "",
+      "request": "Which record should I use for 'Where is Ada?'?",
+      "verified": false
+    },
+    {
+      "prompt": "Where is Ada?",
+      "reason": "unconfirmed evidence",
+      "action": "clarify",
+      "answer": "",
+      "request": "Which record should I use for 'Where is Ada?'?",
+      "verified": false
+    },
+    {
+      "prompt": "What color is item 0?",
+      "reason": "supported",
+      "action": "answer",
+      "answer": "blue",
+      "request": "",
+      "verified": true
+    },
+    {
+      "prompt": "press cartridge control",
+      "reason": "supported",
+      "action": "answer",
+      "answer": "blue",
+      "request": "",
+      "verified": true
+    },
+    {
+      "prompt": "press cartridge control",
+      "reason": "supported",
+      "action": "answer",
+      "answer": "green",
+      "request": "",
+      "verified": true
+    }
+  ],
+  "lookup": {
+    "normal": [
+      {
+        "part": "amber",
+        "accepted": true,
+        "correct": true,
+        "admitted": [
+          false,
+          true
+        ]
+      },
+      {
+        "part": "silver",
+        "accepted": true,
+        "correct": true,
+        "admitted": [
+          false,
+          true
+        ]
+      }
+    ],
+    "reordered": [
+      {
+        "part": "amber",
+        "accepted": true,
+        "correct": true,
+        "admitted": [
+          false,
+          true
+        ]
+      },
+      {
+        "part": "silver",
+        "accepted": true,
+        "correct": true,
+        "admitted": [
+          false,
+          true
+        ]
+      }
+    ],
+    "missing": [
+      {
+        "part": "amber",
+        "accepted": false,
+        "correct": false,
+        "admitted": [
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "part": "silver",
+        "accepted": false,
+        "correct": false,
+        "admitted": [
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    ],
+    "fixed": [
+      {
+        "part": "amber",
+        "accepted": false,
+        "correct": false,
+        "admitted": [
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "part": "silver",
+        "accepted": false,
+        "correct": false,
+        "admitted": [
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    ],
+    "no_path_copy": [
+      {
+        "part": "amber",
+        "accepted": false,
+        "correct": false,
+        "admitted": [
+          false,
+          true
+        ]
+      },
+      {
+        "part": "silver",
+        "accepted": false,
+        "correct": false,
+        "admitted": [
+          false,
+          true
+        ]
+      }
+    ],
+    "silenced": [
+      {
+        "part": "amber",
+        "accepted": true,
+        "correct": true,
+        "admitted": [
+          false,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "part": "silver",
+        "accepted": true,
+        "correct": true,
+        "admitted": [
+          false,
+          true,
+          true,
+          true
+        ]
+      }
+    ]
+  },
+  "budgets": {
+    "192": {
+      "replay": 122,
+      "cap": 122,
+      "positions": 16384,
+      "targets": 16352,
+      "per_start": 159
+    },
+    "2304": {
+      "replay": 1474,
+      "cap": 1474,
+      "positions": 16384,
+      "targets": 16352,
+      "per_start": 1919
+    }
+  },
+  "gpu": {
+    "device": "NVIDIA GeForce RTX 3080",
+    "torch": "2.9.1+cu130",
+    "precision": "BF16",
+    "positions": 1024,
+    "rounds": 6,
+    "packed_tokens": 256,
+    "span_actions": 2288,
+    "finite_nonzero_tensors_two_examples": 202,
+    "sum_of_parameter_gradient_norms_on_comparison": {
+      "relation": 0.034592205192893744,
+      "query": 0.025983473286032677,
+      "operation": 0.7426364794373512,
+      "decompose": 0.0022653634077869356,
+      "missing": 0.08387950249016285,
+      "hypothesis": 0.5549858212471008,
+      "synthesis": 2.278410941362381
+    },
+    "peak_allocated_MiB": 1531.0
+  }
+}
