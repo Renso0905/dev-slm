@@ -1,0 +1,214 @@
+{
+  "sha256": [
+    "fc1581b3c04bb99c67ec59ced9af7941ee005aea37ca3b2f614ac76fd66a44f0",
+    "b1e87913e0d100a84743b768ae0c7d3228df07a8cd6dab347b166c31347d3d20",
+    "7c47bd64559f320a64a5560ec066a3cba835c62d221c9537e826a95fac6b53a6",
+    "f8c3f5d52f85b942b473d7820def45ed6e10dfd48b7a0ba6200d99db463a2f6d",
+    "1a5f6e2f938339cb1012f7ae43bcc9f9c33955381b95fc7a62787a7f5a44e96d",
+    "2a4694bfdba8f73369a64c88188fbabac0f388c3e481dc2c7505cf9cee34c823",
+    "c69af24790a66fdf1b8665af1d883a58a084c93c6400cc04acbecdc5e06b739e",
+    "1efe5069c66c3f7eaf777f5b2e0ab9fb56f11304d3f7667213bdc0ec6d9c7f63"
+  ],
+  "parameters": 100000000,
+  "matched_initialization": true,
+  "optimizer_updates": 0,
+  "controls": {
+    "arms": [
+      "full",
+      "no_core",
+      "no_executive",
+      "no_liquid",
+      "no_symbolic",
+      "assisted",
+      "symbolic_only_policy",
+      "no_memory",
+      "fixed_query",
+      "old_loss",
+      "no_premise_credit",
+      "no_proposal_credit",
+      "no_challenge",
+      "no_expansion",
+      "fixed_plan",
+      "no_synthesis_attention"
+    ],
+    "steps": 192,
+    "positions": 16384,
+    "targets": 16352,
+    "replay_limit": 122
+  },
+  "credit": {
+    "rejected": 22,
+    "premise": 25,
+    "proposal": 25,
+    "rejected_with_both": 22,
+    "reachable": 25
+  },
+  "challenge": {
+    "amber_normal": {
+      "verified": false,
+      "reply": "",
+      "request": "",
+      "reason": "operation disagreement",
+      "checks": 0
+    },
+    "amber_assisted": {
+      "verified": true,
+      "reply": "no",
+      "request": "",
+      "reason": "derived",
+      "checks": 0
+    },
+    "amber_reversed_assisted": {
+      "verified": true,
+      "reply": "no",
+      "request": "",
+      "reason": "derived",
+      "checks": 0
+    },
+    "amber_missing_part": {
+      "verified": false,
+      "reply": "",
+      "request": "Which part does machine a use?",
+      "reason": "missing premise",
+      "checks": 0
+    },
+    "amber_missing_rule": {
+      "verified": false,
+      "reply": "",
+      "request": "Above what temperature does amber require cooling?",
+      "reason": "missing premise",
+      "checks": 0
+    },
+    "amber_counterevidence": {
+      "verified": false,
+      "reply": "",
+      "request": "Which value is current for amber requires cooling above?",
+      "reason": "ambiguous evidence",
+      "checks": 2
+    },
+    "silver_normal": {
+      "verified": false,
+      "reply": "",
+      "request": "",
+      "reason": "operation disagreement",
+      "checks": 0
+    },
+    "silver_assisted": {
+      "verified": true,
+      "reply": "yes",
+      "request": "",
+      "reason": "derived",
+      "checks": 0
+    },
+    "silver_reversed_assisted": {
+      "verified": true,
+      "reply": "yes",
+      "request": "",
+      "reason": "derived",
+      "checks": 0
+    },
+    "silver_missing_part": {
+      "verified": false,
+      "reply": "",
+      "request": "Which part does machine a use?",
+      "reason": "missing premise",
+      "checks": 0
+    },
+    "silver_missing_rule": {
+      "verified": false,
+      "reply": "",
+      "request": "Above what temperature does silver require cooling?",
+      "reason": "missing premise",
+      "checks": 0
+    },
+    "silver_counterevidence": {
+      "verified": false,
+      "reply": "",
+      "request": "Which value is current for silver requires cooling above?",
+      "reason": "ambiguous evidence",
+      "checks": 2
+    }
+  },
+  "panels": {
+    "v76": {
+      "total": 25,
+      "correct": 4,
+      "wrong_verified": 0,
+      "raw_first": 4
+    },
+    "full": {
+      "total": 25,
+      "correct": 2,
+      "wrong_verified": 0,
+      "raw_first": 7
+    },
+    "no_core": {
+      "total": 25,
+      "correct": 3,
+      "wrong_verified": 0,
+      "raw_first": 4
+    },
+    "no_executive": {
+      "total": 25,
+      "correct": 0,
+      "wrong_verified": 0,
+      "raw_first": 7
+    },
+    "no_liquid": {
+      "total": 25,
+      "correct": 1,
+      "wrong_verified": 0,
+      "raw_first": 7
+    },
+    "no_symbolic": {
+      "total": 25,
+      "correct": 0,
+      "wrong_verified": 0,
+      "raw_first": 0
+    },
+    "assisted": {
+      "total": 25,
+      "correct": 25,
+      "wrong_verified": 0,
+      "raw_first": 25
+    },
+    "symbolic_only_policy": {
+      "total": 25,
+      "correct": 25,
+      "wrong_verified": 0,
+      "raw_first": 25
+    },
+    "no_memory": {
+      "total": 25,
+      "correct": 0,
+      "wrong_verified": 0,
+      "raw_first": 0
+    },
+    "fixed_query": {
+      "total": 25,
+      "correct": 2,
+      "wrong_verified": 0,
+      "raw_first": 8
+    }
+  },
+  "gpu": {
+    "device": "NVIDIA GeForce RTX 3080",
+    "torch": "2.9.1+cu130",
+    "precision": "BF16",
+    "positions": 1024,
+    "rounds": 6,
+    "packed_tokens": 256,
+    "span_actions": 2288,
+    "finite_nonzero_tensors_two_examples": 202,
+    "sum_of_parameter_gradient_norms_on_comparison": {
+      "relation": 0.11902236007153988,
+      "query": 0.38434481620788574,
+      "operation": 26.537829399108887,
+      "decompose": 0.014512657886371017,
+      "missing": 0.17935288697481155,
+      "hypothesis": 30.699482440948486,
+      "synthesis": 53.269187450408936
+    },
+    "peak_allocated_MiB": 1626.1
+  }
+}
