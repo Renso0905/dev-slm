@@ -19,6 +19,7 @@ from .liquid import EXTRA, Calibration
 from .mesu import Envelope
 from .model import scratch
 from .relational import V3
+from .scale6_arch import BALANCED_6M
 from .stream import development_loss
 
 
@@ -89,10 +90,10 @@ def checkpoint_design(meta):
     return Architecture(**meta["design"])
 
 
-def initialize(path, tokenizer, arm="BACA", *, seed=1701, gain=1.0, rotate=False, design=DEFAULT):
+def initialize(path, tokenizer, arm="BACA", *, seed=1701, gain=1.0, rotate=False, design=DEFAULT, size="2M"):
     if sha(tokenizer) != TOKENIZER:
         raise ValueError("Wrong tokenizer")
-    model = scratch(arm, seed, gain, rotate=rotate, design=design)
+    model = scratch(arm, seed, gain, rotate=rotate, design=design, size=size)
     meta = dict(manifest(model), steps=0, positions=0, state_sha256=_fingerprint(model))
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("xb") as f:
@@ -100,9 +101,9 @@ def initialize(path, tokenizer, arm="BACA", *, seed=1701, gain=1.0, rotate=False
     return meta
 
 
-def load_initial(path, arm, *, seed=1701, gain=1.0, device="cpu", rotate=False):
+def load_initial(path, arm, *, seed=1701, gain=1.0, device="cpu", rotate=False, size="2M"):
     payload = torch.load(path, map_location="cpu", weights_only=True)
-    model = scratch(arm, seed, gain, rotate=rotate, design=checkpoint_design(payload["meta"]))
+    model = scratch(arm, seed, gain, rotate=rotate, design=checkpoint_design(payload["meta"]), size=size)
     expected = dict(manifest(model), steps=0, positions=0, state_sha256=_fingerprint(model))
     if payload.keys() != {"meta", "weights"} or payload["meta"] != expected:
         raise ValueError("Wrong variant or initialization")
@@ -216,6 +217,7 @@ class Joint:
             meta["initial_gain"],
             rotate=meta["tier"].endswith("-ROT"),
             design=checkpoint_design(meta),
+            size="6M" if meta["tier"].startswith(BALANCED_6M.tier) else "2M",
         )
         if meta != manifest(model) or state["stream"] != stream or state["positions"] % 1024:
             raise ValueError("Wrong joint checkpoint or stream cursor")
@@ -241,6 +243,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Initialize a new research checkpoint without training")
     parser.add_argument("tokenizer", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--size", choices=("2M", "6M"), default="2M")
     parser.add_argument("--arm", choices=EXTRA, default="BACA")
     parser.add_argument("--seed", type=int, default=1701)
     parser.add_argument("--gain", type=float, choices=(1.0, 0.125), default=1.0)
@@ -282,7 +285,14 @@ if __name__ == "__main__":
     print(
         json.dumps(
             initialize(
-                args.output, args.tokenizer, args.arm, seed=args.seed, gain=args.gain, rotate=args.rotate, design=design
+                args.output,
+                args.tokenizer,
+                args.arm,
+                seed=args.seed,
+                gain=args.gain,
+                rotate=args.rotate,
+                design=design,
+                size=args.size,
             ),
             indent=2,
         )

@@ -25,6 +25,7 @@ from .copy_path import PathSources
 from .evidence_output import evidence_mixture
 from .liquid import EXTRA, Liquid
 from .relational import V3, RelationalLiquid, routed_bias
+from .scale6_arch import BALANCED_6M, balanced_counts, initialize_balanced
 from .scan import Cursor, EventCache, scan
 from .trajectory import dual_pass_loss
 
@@ -193,24 +194,31 @@ class Unified(RecursiveSLM):
     calibration = None
     training_rows = ()
 
-    def __init__(self, arm, seed, design=DEFAULT):
+    def __init__(self, arm, seed, design=DEFAULT, *, size="2M"):
         if design is not None and not isinstance(design, Architecture):
             raise ValueError("Unknown architecture")
         self.design = design
         if arm not in EXTRA:
             raise ValueError("Unknown Unified arm")
-        cfg = RECURSIVE_M3_TIERS[TIER]
-        super().__init__(replace(cfg, tier=TIER + "-" + arm))
+        if size not in ("2M", "6M") or (size == "6M" and (arm != "BACA" or design != DEFAULT)):
+            raise ValueError("6M supports only the original Unified BACA design")
+        cfg = BALANCED_6M if size == "6M" else RECURSIVE_M3_TIERS[TIER]
+        cfg = replace(cfg, tier=cfg.tier + "-" + arm)
+        if size == "6M":
+            initialize_balanced(self, cfg)
+        else:
+            super().__init__(cfg)
         self.arm = arm
+        self.size = size
         self.seed = seed
         self.base_hash = _fingerprint(self)
-        if self.base_hash != (BASE_HASH if seed == 1701 else pristine_reference(seed)):
+        if size == "2M" and self.base_hash != (BASE_HASH if seed == 1701 else pristine_reference(seed)):
             raise ValueError("Pristine Unified initialization drift")
         # Keep the exact initialized pointer weights, including the router bias.
         pointer = EventPointer(cfg.d_model)
         pointer.load_state_dict(self.pointer.state_dict())
         self.pointer = pointer
-        if design is not None:
+        if design is not None and size == "2M":
             if design.sensory_only:
                 self.cfg = replace(self.cfg, relational_kv_heads=0)
                 self.cfg.validate()
@@ -236,7 +244,9 @@ class Unified(RecursiveSLM):
                     if isinstance(design, V412) and design.fixed_gate:
                         self.pointer.path_gate = None
         else:
-            self.cell = None if arm == "U" else Liquid(arm, design=design)
+            self.cell = (
+                None if arm == "U" else Liquid(arm, design=design, d_model=cfg.d_model, channels=cfg.d_model // 8)
+            )
 
     def encode_episodic_memory(self, *args, **kwargs):
         memory = super().encode_episodic_memory(*args, **kwargs)
@@ -245,8 +255,12 @@ class Unified(RecursiveSLM):
         return memory
 
     def counts(self):
-        counts = estimate_recursive_params(self.cfg)
+        counts = balanced_counts(self) if self.size == "6M" else estimate_recursive_params(self.cfg)
         counts["liquid"] = self.design.parameters if isinstance(self.design, V3) else EXTRA[self.arm]
+        if self.size == "6M":
+            # Input/output projections, two product maps, H/L, norm, clock bias and Walsh gate.
+            h = self.cfg.d_model // 8
+            counts["liquid"] = 2 * self.cfg.d_model * h + 6 * h * h + 3 * h + 32 * h
         extra_gate = self.cfg.d_model if self.design and self.design.channel_gate else 0
         if extra_gate:
             counts["channel_gate"] = extra_gate
@@ -494,12 +508,12 @@ class Unified(RecursiveSLM):
         return loss, metrics
 
 
-def scratch(arm="BACA", seed=1701, gain=1.0, *, rotate=False, design=DEFAULT):
+def scratch(arm="BACA", seed=1701, gain=1.0, *, rotate=False, design=DEFAULT, size="2M"):
     if gain not in (1.0, 0.125):
         raise ValueError("Unknown initialization")
     with torch.random.fork_rng(devices=[]), torch.device("cpu"):
         torch.random.default_generator.manual_seed(seed)
-        model = Unified(arm, seed, design)
+        model = Unified(arm, seed, design, size=size)
         if rotate:
             cfg = model.cfg
             model.cfg = replace(cfg, tier=cfg.tier + "-ROT")
@@ -510,7 +524,7 @@ def scratch(arm="BACA", seed=1701, gain=1.0, *, rotate=False, design=DEFAULT):
         with torch.no_grad():
             model.embedder.logit_gain.fill_(gain)
     counts = model.counts()
-    limit = 2_500_000 if isinstance(design, V413) else 2_000_000
+    limit = 6_000_000 if size == "6M" else 2_500_000 if isinstance(design, V413) else 2_000_000
     if not (
         sum(p.numel() for p in model.inference_parameters()) == counts["inference_total"] < limit
         and sum(p.numel() for p in model.parameters()) == counts["train_total"]

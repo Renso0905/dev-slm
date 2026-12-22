@@ -27,7 +27,7 @@ class Calibration:
     @classmethod
     def fit(cls, products):
         observed = products.detach().float().abs()
-        if observed.ndim != 2 or observed.shape[1] != 32 or not observed.isfinite().all():
+        if observed.ndim != 2 or observed.shape[1] not in (32, 64) or not observed.isfinite().all():
             raise ValueError("Invalid training calibration")
         return cls(*(torch.quantile(observed, q, dim=0) for q in (0.60, 0.95, 1.0)))
 
@@ -68,36 +68,38 @@ class Liquid(nn.Module):
     matrix = False
 
     def initial_state(self):
-        return self.P.weight.new_zeros((32, 16) if self.matrix else (32,))
+        return self.P.weight.new_zeros((32, 16) if self.matrix else (self.P.out_features,))
 
-    def __init__(self, arm="BACA", *, design=DEFAULT):
+    def __init__(self, arm="BACA", *, design=DEFAULT, d_model=256, channels=32):
         super().__init__()
         if arm not in EXTRA or arm == "U":
             raise ValueError("Unknown cell")
         self.arm = arm
         self.design = design
-        self.P = nn.Linear(256, 32, bias=False)
-        self.O = nn.Linear(32, 256, bias=False)
+        if (d_model, channels) != (256, 32) and (arm, d_model, channels) != ("BACA", 512, 64):
+            raise ValueError("Unsupported liquid dimensions")
+        self.P = nn.Linear(d_model, channels, bias=False)
+        self.O = nn.Linear(channels, d_model, bias=False)
         nn.init.xavier_uniform_(self.P.weight)
         nn.init.zeros_(self.O.weight)
         if arm == "G":
             self.gru = nn.GRUCell(32, 32)
             return
-        self.norm = nn.RMSNorm(64, eps=1e-6)
-        self.A = nn.Linear(64, 32, bias=False)
-        self.B = nn.Linear(64, 32, bias=False)
-        self.H = nn.Linear(32, 32, bias=False)
+        self.norm = nn.RMSNorm(2 * channels, eps=1e-6)
+        self.A = nn.Linear(2 * channels, channels, bias=False)
+        self.B = nn.Linear(2 * channels, channels, bias=False)
+        self.H = nn.Linear(channels, channels, bias=False)
         for layer in (self.A, self.B, self.H):
             nn.init.xavier_uniform_(layer.weight)
-        nominal = log(2) / torch.tensor([1.0, 4.0, 16.0, 64.0]).repeat_interleave(8)
+        nominal = log(2) / torch.tensor([1.0, 4.0, 16.0, 64.0]).repeat_interleave(channels // 4)
         self.register_buffer("nominal", nominal, persistent=False)
         if arm != "F":
-            self.L = nn.Linear(32, 32)
+            self.L = nn.Linear(channels, channels)
             nn.init.xavier_uniform_(self.L.weight, gain=0.1)
             with torch.no_grad():
                 self.L.bias.copy_(nominal.expm1().log())
         if arm == "BACA":
-            self.G = nn.Linear(32, 32, bias=False)
+            self.G = nn.Linear(32, channels, bias=False)
             nn.init.zeros_(self.G.weight)
 
     def residual(self, h):

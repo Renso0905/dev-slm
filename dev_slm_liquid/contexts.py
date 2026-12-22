@@ -183,17 +183,17 @@ class Bank:
     def current(self):
         return self.slots.get(self.active)
 
-    def _open(self, x, carry=0.0, *, matrix=False):
+    def _open(self, x, carry=0.0, *, matrix=False, channels=32):
         parent = self.current
         if len(self.slots) == 8:
             victim = min((i for i in self.slots if i != self.active), key=lambda i: self.slots[i].last)
             del self.slots[victim]
             self.evictions += 1
         self.active = next(i for i in self.order if i not in self.slots)
-        h = x.new_zeros((32, 16) if matrix else (32,), dtype=torch.float32)
+        h = x.new_zeros((channels, 16) if matrix else (channels,), dtype=torch.float32)
         # Only the neural prior can cross a confirmed in-scope split.
         initial = parent.h * carry if carry and parent is not None else h
-        empty = h.new_zeros(32)
+        empty = h.new_zeros(channels)
         self.slots[self.active] = Slot(initial, Trace(empty, empty))
         self.last_key, self.evidence = None, 0.0
 
@@ -338,7 +338,12 @@ class Bank:
             elif fits:
                 decision = "uncertain"
             else:
-                self._open(pending[0].x, cell.design.split_carry if cell.design else 0.0, matrix=cell.matrix)
+                self._open(
+                    pending[0].x,
+                    cell.design.split_carry if cell.design else 0.0,
+                    matrix=cell.matrix,
+                    channels=cell.P.out_features,
+                )
         self.probe, self.last_key, self.evidence = None, None, 0.0
         if decision == "uncertain":
             self.unresolved.update(item.event.uid for item in pending)
@@ -356,7 +361,7 @@ class Bank:
         self.cursor += 1
         decision = "keep"
         if self.current is None:
-            self._open(item.x, matrix=cell.matrix)
+            self._open(item.x, matrix=cell.matrix, channels=cell.P.out_features)
             decision = "open"
         if e.correction and self.probe:
             self._resolve(cell, "uncertain")
