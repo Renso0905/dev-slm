@@ -5,8 +5,11 @@ from pathlib import Path
 import pytest
 
 from dev_slm_liquid.v5_report import read
+from dev_slm_liquid.v68g_eval import outcome
+from dev_slm_liquid.v68g_train import validate
+from dev_slm_liquid.v68h import decompose, identity
 from dev_slm_liquid.v68i_rules import ALL, LATE, contrast, decision, onset, signature
-from dev_slm_liquid.v68i_train import ROWS, STREAMS
+from dev_slm_liquid.v68i_train import LOCK, ROWS, STREAMS, design
 
 
 def cells(bit):
@@ -98,3 +101,39 @@ def test_prior_discovery_as_positive_control_only():
             r = onset(row["cells"])
             assert r["joint"]["passed"]
             assert r["recurrence"]["passed"] == row["recurrence"]["passed"]
+
+
+def test_prospective_archive_matches_frozen_plan():
+    plan = design()
+    card = read(Path("reports/bi_liquid_v68i.json"))
+    assert card["plan_sha256"] == LOCK and card["parts"] == plan["parts"]
+    assert card["pairs"].keys() == plan["candidates"].keys() == card["records"].keys()
+    assert all(card[k] == v for k, v in plan["frozen_panel_reference"].items())
+    for s, pair in card["pairs"].items():
+        records = card["records"][s]
+        assert set(records) == set(ROWS)
+        summary = {h: outcome(records[h]["trace"]) for h in ROWS}
+        assert pair["status"] == contrast(summary, pair["primary"])
+        for t in LATE:
+            primary = pair["primary"][t]
+            identity(primary["cells"], [records[h]["trace"][t] for h in ROWS])
+        for h, r in records.items():
+            validate(r, plan, h, int(s), plan["histories"][h]["fork"]["moments"])
+            assert (h in pair["fork_swaps"]) == summary[h]["presence"]
+            if h in pair["fork_swaps"]:
+                swap = pair["fork_swaps"][h]
+                fork = card["forks"][h]
+                identity(swap["cells"], [fork, r["trace"]["2304"]])
+                if fork["corrected"]["groups"] < 35:
+                    assert swap["signature"] == signature(swap["cells"], "1")
+            first = summary[h]["first_ge35"]
+            assert (h in pair["windows"]) == (first is not None and first > 1632)
+            if h in pair["windows"]:
+                window = pair["windows"][h]
+                assert window["end"] == first
+                identity(window["cells"], [r["trace"][str(t)] for t in (first - 96, first)])
+                assert window["ratios"] == onset(window["cells"])
+        for block in ("primary", "fork_swaps", "windows"):
+            for row in pair[block].values():
+                assert all(row[k] == v for k, v in decompose(row["cells"]).items())
+    assert card["stats"] == decision({s: row["status"] for s, row in card["pairs"].items()})

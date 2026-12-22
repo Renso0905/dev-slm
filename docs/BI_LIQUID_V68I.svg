@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1150" height="736" viewBox="0 0 1150 736" role="img" aria-labelledby="title desc">
+<title id="title">Three-component transfer on the informative v6.8I streams</title>
+<desc id="desc">Each column fixes a stream and late checkpoint. Ranges show the minimum and maximum group scores over all four prefix and projection combinations. See the report for exact scores and decision rules.</desc>
+<rect width="1150" height="736" rx="14" fill="#f6f8fa"/><g font-family="Segoe UI,Arial,sans-serif">
+<text x="32" y="45" font-size="27" text-anchor="start" fill="#15344a" font-weight="700">Which combinations reach 35 corrected groups?</text>
+<text x="32" y="76" font-size="17" text-anchor="start" fill="#15344a" font-weight="400">Each cell spans the four choices of prefix and output projection. The other three components come from 672 or 960.</text>
+<text x="32" y="145" font-size="17" text-anchor="start" fill="#15344a" font-weight="600">Components from 672</text>
+<text x="444" y="119" font-size="18" text-anchor="middle" fill="#15344a" font-weight="700">Stream 680901</text>
+<text x="380" y="147" font-size="15" text-anchor="middle" fill="#455c71" font-weight="600">2,208</text>
+<text x="508" y="147" font-size="15" text-anchor="middle" fill="#455c71" font-weight="600">2,304</text>
+<text x="714" y="119" font-size="18" text-anchor="middle" fill="#15344a" font-weight="700">Stream 680906</text>
+<text x="650" y="147" font-size="15" text-anchor="middle" fill="#455c71" font-weight="600">2,208</text>
+<text x="778" y="147" font-size="15" text-anchor="middle" fill="#455c71" font-weight="600">2,304</text>
+<text x="984" y="119" font-size="18" text-anchor="middle" fill="#15344a" font-weight="700">Stream 680907</text>
+<text x="920" y="147" font-size="15" text-anchor="middle" fill="#455c71" font-weight="600">2,208</text>
+<text x="1048" y="147" font-size="15" text-anchor="middle" fill="#455c71" font-weight="600">2,304</text>
+<text x="32" y="191" font-size="17" text-anchor="start" fill="#15344a" font-weight="700">Read + question + recurrence</text>
+<rect x="318" y="162" width="124" height="46" rx="5" fill="#00675e"/>
+<text x="380" y="192" font-size="18" text-anchor="middle" fill="white" font-weight="600">90–92</text>
+<rect x="446" y="162" width="124" height="46" rx="5" fill="#00675e"/>
+<text x="508" y="192" font-size="18" text-anchor="middle" fill="white" font-weight="600">83–86</text>
+<rect x="588" y="162" width="124" height="46" rx="5" fill="#00675e"/>
+<text x="650" y="192" font-size="18" text-anchor="middle" fill="white" font-weight="600">69–75</text>
+<rect x="716" y="162" width="124" height="46" rx="5" fill="#00675e"/>
+<text x="778" y="192" font-size="18" text-anchor="middle" fill="white" font-weight="600">67–71</text>
+<rect x="858" y="162" width="124" height="46" rx="5" fill="#00675e"/>
+<text x="920" y="192" font-size="18" text-anchor="middle" fill="white" font-weight="600">69–71</text>
+<rect x="986" y="162" width="124" height="46" rx="5" fill="#00675e"/>
+<text x="1048" y="192" font-size="18" text-anchor="middle" fill="white" font-weight="600">62–68</text>
+<text x="32" y="243" font-size="17" text-anchor="start" fill="#15344a" font-weight="400">Read + recurrence</text>
+<rect x="318" y="214" width="124" height="46" rx="5" fill="#00675e"/>
+<text x="380" y="244" font-size="18" text-anchor="middle" fill="white" font-weight="600">59–60</text>
+<rect x="446" y="214" width="124" height="46" rx="5" fill="#00675e"/>
+<text x="508" y="244" font-size="18" text-anchor="middle" fill="white" font-weight="600">35</text>
+<rect x="588" y="214" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="650" y="244" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">23–24</text>
+<rect x="716" y="214" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="778" y="244" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">15–16</text>
+<rect x="858" y="214" width="124" height="46" rx="5" fill="#00675e"/>
+<text x="920" y="244" font-size="18" text-anchor="middle" fill="white" font-weight="600">37–40</text>
+<rect x="986" y="214" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="1048" y="244" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">32–33</text>
+<text x="32" y="295" font-size="17" text-anchor="start" fill="#15344a" font-weight="400">Read + question</text>
+<rect x="318" y="266" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="380" y="296" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">17</text>
+<rect x="446" y="266" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="508" y="296" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">14–15</text>
+<rect x="588" y="266" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="650" y="296" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">0–1</text>
+<rect x="716" y="266" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="778" y="296" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">2–3</text>
+<rect x="858" y="266" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="920" y="296" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">2–5</text>
+<rect x="986" y="266" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="1048" y="296" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">7–9</text>
+<text x="32" y="347" font-size="17" text-anchor="start" fill="#15344a" font-weight="400">Question + recurrence</text>
+<rect x="318" y="318" width="124" height="46" rx="5" fill="#00675e"/>
+<text x="380" y="348" font-size="18" text-anchor="middle" fill="white" font-weight="600">38–40</text>
+<rect x="446" y="318" width="124" height="46" rx="5" fill="#00675e"/>
+<text x="508" y="348" font-size="18" text-anchor="middle" fill="white" font-weight="600">42–45</text>
+<rect x="588" y="318" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="650" y="348" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">0</text>
+<rect x="716" y="318" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="778" y="348" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">0</text>
+<rect x="858" y="318" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="920" y="348" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">17–19</text>
+<rect x="986" y="318" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="1048" y="348" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">20–22</text>
+<text x="32" y="399" font-size="17" text-anchor="start" fill="#15344a" font-weight="400">Read</text>
+<rect x="318" y="370" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="380" y="400" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">22–23</text>
+<rect x="446" y="370" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="508" y="400" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">21–24</text>
+<rect x="588" y="370" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="650" y="400" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">0–1</text>
+<rect x="716" y="370" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="778" y="400" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">0</text>
+<rect x="858" y="370" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="920" y="400" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">6–8</text>
+<rect x="986" y="370" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="1048" y="400" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">8–9</text>
+<text x="32" y="451" font-size="17" text-anchor="start" fill="#15344a" font-weight="400">Question</text>
+<rect x="318" y="422" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="380" y="452" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">6</text>
+<rect x="446" y="422" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="508" y="452" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">4</text>
+<rect x="588" y="422" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="650" y="452" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">0</text>
+<rect x="716" y="422" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="778" y="452" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">0</text>
+<rect x="858" y="422" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="920" y="452" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">0–1</text>
+<rect x="986" y="422" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="1048" y="452" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">2–3</text>
+<text x="32" y="503" font-size="17" text-anchor="start" fill="#15344a" font-weight="400">Recurrence</text>
+<rect x="318" y="474" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="380" y="504" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">25–27</text>
+<rect x="446" y="474" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="508" y="504" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">17</text>
+<rect x="588" y="474" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="650" y="504" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">0</text>
+<rect x="716" y="474" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="778" y="504" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">0</text>
+<rect x="858" y="474" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="920" y="504" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">7–9</text>
+<rect x="986" y="474" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="1048" y="504" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">9</text>
+<text x="32" y="555" font-size="17" text-anchor="start" fill="#15344a" font-weight="400">None (all three from 960)</text>
+<rect x="318" y="526" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="380" y="556" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">14</text>
+<rect x="446" y="526" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="508" y="556" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">9–11</text>
+<rect x="588" y="526" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="650" y="556" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">0</text>
+<rect x="716" y="526" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="778" y="556" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">0</text>
+<rect x="858" y="526" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="920" y="556" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">1–2</text>
+<rect x="986" y="526" width="124" height="46" rx="5" fill="#e2eaf1"/>
+<text x="1048" y="556" font-size="18" text-anchor="middle" fill="#15344a" font-weight="600">2–3</text>
+<rect x="32" y="606" width="30" height="18" rx="5" fill="#00675e"/>
+<text x="74" y="621" font-size="16" text-anchor="start" fill="#15344a" font-weight="400">All four reach 35</text>
+<rect x="300" y="606" width="30" height="18" rx="5" fill="#e2eaf1"/>
+<text x="342" y="621" font-size="16" text-anchor="start" fill="#15344a" font-weight="400">None reach 35</text>
+<text x="32" y="664" font-size="16" text-anchor="start" fill="#15344a" font-weight="400">The strict group pattern requires every top cell to be dark green and every other cell to be light gray at both ages.</text>
+<text x="32" y="695" font-size="15" text-anchor="start" fill="#455c71" font-weight="400">The top row also requires at least 80% agreement and positive D in all four combinations. Each group needs eight correct answers.</text>
+</g></svg>
