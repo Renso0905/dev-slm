@@ -1,0 +1,29 @@
+{
+  "device": "NVIDIA GeForce RTX 3080",
+  "torch": "2.9.1+cu130",
+  "parameters": 100000000,
+  "synthetic_seed": 75119,
+  "export_updates": 0,
+  "positions_per_microstep": 512,
+  "warmup": 10,
+  "timed_microsteps": 100,
+  "timed_seconds": 50.404028499964625,
+  "full_16384_position_updates": 3,
+  "sustained_updates": 100,
+  "sustained_positions_per_update": 512,
+  "sustained_positions_per_second": 226.99319857008183,
+  "max_gradient_norm": 64.16214752197266,
+  "loss_range": [
+    9.098140716552734,
+    10.570015907287598
+  ],
+  "finite": true,
+  "identical_ids_and_candidates": true,
+  "resumed_relative_error": 0.0,
+  "exact_next_parameters": true,
+  "exact_next_ema": true,
+  "minimum_sampled_free_MiB": 6087.0,
+  "allocated_MiB": 2756.91162109375,
+  "reserved_MiB": 2896.0,
+  "sampled_headroom_ok": true
+}
