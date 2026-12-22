@@ -1,0 +1,46 @@
+{
+  "schema": "baca-v7.1-step-zero",
+  "optimizer_updates": 0,
+  "exact_scratch_reload_with_and_without_book": true,
+  "sha256": {
+    "v7.0": "fc1581b3c04bb99c67ec59ced9af7941ee005aea37ca3b2f614ac76fd66a44f0",
+    "v7.1": "b1e87913e0d100a84743b768ae0c7d3228df07a8cd6dab347b166c31347d3d20"
+  },
+  "ledger": {
+    "language": 30151936,
+    "core": 43524608,
+    "matcher": 66560,
+    "workspace": 13586816,
+    "routing": 1575936,
+    "event": 157888,
+    "refiners": 6758656,
+    "local": 2228864,
+    "binding": 1312768,
+    "private": 98368,
+    "controller": 12288,
+    "spans": 525312
+  },
+  "controls": {
+    "v7.0": {
+      "parameters": 99944896,
+      "empty_pack_max_probability_change": 3.960507456213236e-06,
+      "second_same_time_write_changes_state": false
+    },
+    "v7.1": {
+      "parameters": 100000000,
+      "empty_pack_max_probability_change": 0.0,
+      "second_same_time_write_changes_state": true
+    }
+  },
+  "cuda": {
+    "device": "NVIDIA GeForce RTX 3080",
+    "torch": "2.9.1+cu130",
+    "precision": "BF16 autocast",
+    "positions": 1024,
+    "rounds": 6,
+    "packed_tokens": 256,
+    "span_actions": 720,
+    "finite_gradient_tensors": 172,
+    "peak_allocated_MiB": 942.8
+  }
+}
