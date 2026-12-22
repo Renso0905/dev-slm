@@ -77,7 +77,7 @@ def audit(data, base, perms, known):
     )
 
 
-def panels(a, s):
+def panels(a, s, *, exclude=()):
     old = old_plan()
     d, _, h = old_panels(a, old["seeds"])
     require(h == old["panel"], "Vocabulary drift")
@@ -85,6 +85,8 @@ def panels(a, s):
     rings, _, stop = symbols(load(a.tokenizer))
     args = (rings.tolist(), stop, held.tolist())
     known = skeleton(d["held"])
+    for x in exclude:
+        known.update(skeleton(x))
     for builder, prior in ((questions_e, plan_e()), (questions_f, plan_f()), (generate, plan_g())):
         extras = [prior["draw_seed"]] if builder is generate else []
         past = builder(*args, prior["seed"], *extras)[0]
