@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1022" role="img" aria-labelledby="title desc">
+<title id="title">Weighting distinct starting symbols equally</title>
+<desc id="desc">Mean solved groups by frequency family and method. Each trajectory’s lower gain across both ages and views appears below, with joint primary decisions.</desc>
+<rect width="1100" height="1022" fill="white"/><g font-family="Segoe UI, Arial, sans-serif">
+<text x="32" y="44" fill="#142e44" font-size="29" font-weight="700" text-anchor="start">Does equal weight per start help when examples repeat?</text>
+<text x="32" y="78" fill="#40546b" font-size="17" font-weight="400" text-anchor="start">Mean complete groups out of 300 with causal retrieval at every position, averaged over permutations and 24 checkpoints.</text>
+<text x="105" y="125" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">Frequencies</text>
+<text x="328" y="125" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">Per example</text>
+<text x="556" y="125" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">Per start</text>
+<text x="782" y="125" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">One per start</text>
+<text x="994" y="125" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">Gain</text>
+<text x="105" y="170" fill="#142e44" font-size="20" font-weight="700" text-anchor="middle">2 : 2 : 2</text>
+<rect x="232" y="141" width="192" height="42" fill="#f1f4f7" rx="3"/>
+<rect x="232" y="141" width="74.95" height="42" fill="#c9d5eb" rx="3"/>
+<text x="391" y="169" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">85.2</text>
+<rect x="460" y="141" width="192" height="42" fill="#f1f4f7" rx="3"/>
+<rect x="460" y="141" width="74.91" height="42" fill="#a3ddcd" rx="3"/>
+<text x="619" y="169" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">85.1</text>
+<rect x="686" y="141" width="192" height="42" fill="#f1f4f7" rx="3"/>
+<rect x="686" y="141" width="74.58" height="42" fill="#edd5be" rx="3"/>
+<text x="845" y="169" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">84.8</text>
+<text x="994" y="170" fill="#142e44" font-size="19" font-weight="700" text-anchor="middle">-0.04</text>
+<text x="105" y="224" fill="#142e44" font-size="20" font-weight="700" text-anchor="middle">3 : 2 : 1</text>
+<rect x="232" y="195" width="192" height="42" fill="#f1f4f7" rx="3"/>
+<rect x="232" y="195" width="72.3" height="42" fill="#c9d5eb" rx="3"/>
+<text x="391" y="223" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">82.2</text>
+<rect x="460" y="195" width="192" height="42" fill="#f1f4f7" rx="3"/>
+<rect x="460" y="195" width="74.76" height="42" fill="#a3ddcd" rx="3"/>
+<text x="619" y="223" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">85.0</text>
+<rect x="686" y="195" width="192" height="42" fill="#f1f4f7" rx="3"/>
+<rect x="686" y="195" width="74.46" height="42" fill="#edd5be" rx="3"/>
+<text x="845" y="223" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">84.6</text>
+<text x="994" y="224" fill="#046859" font-size="19" font-weight="700" text-anchor="middle">+2.79</text>
+<text x="105" y="278" fill="#142e44" font-size="20" font-weight="700" text-anchor="middle">3 : 1 : 1</text>
+<rect x="232" y="249" width="192" height="42" fill="#f1f4f7" rx="3"/>
+<rect x="232" y="249" width="69.67" height="42" fill="#c9d5eb" rx="3"/>
+<text x="391" y="277" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">79.2</text>
+<rect x="460" y="249" width="192" height="42" fill="#f1f4f7" rx="3"/>
+<rect x="460" y="249" width="74.41" height="42" fill="#a3ddcd" rx="3"/>
+<text x="619" y="277" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">84.6</text>
+<rect x="686" y="249" width="192" height="42" fill="#f1f4f7" rx="3"/>
+<rect x="686" y="249" width="74.36" height="42" fill="#edd5be" rx="3"/>
+<text x="845" y="277" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">84.5</text>
+<text x="994" y="278" fill="#046859" font-size="19" font-weight="700" text-anchor="middle">+5.39</text>
+<text x="105" y="332" fill="#142e44" font-size="20" font-weight="700" text-anchor="middle">4 : 1 : 1</text>
+<rect x="232" y="303" width="192" height="42" fill="#f1f4f7" rx="3"/>
+<rect x="232" y="303" width="67.06" height="42" fill="#c9d5eb" rx="3"/>
+<text x="391" y="331" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">76.2</text>
+<rect x="460" y="303" width="192" height="42" fill="#f1f4f7" rx="3"/>
+<rect x="460" y="303" width="74.6" height="42" fill="#a3ddcd" rx="3"/>
+<text x="619" y="331" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">84.8</text>
+<rect x="686" y="303" width="192" height="42" fill="#f1f4f7" rx="3"/>
+<rect x="686" y="303" width="74.42" height="42" fill="#edd5be" rx="3"/>
+<text x="845" y="331" fill="#142e44" font-size="18" font-weight="700" text-anchor="middle">84.6</text>
+<text x="994" y="332" fill="#046859" font-size="19" font-weight="700" text-anchor="middle">+8.57</text>
+<text x="32" y="388" fill="#40546b" font-size="16" font-weight="400" text-anchor="start">Gain compares per-start with per-example weighting. The bars use a 0–150 scale. Each complete group requires eight correct answers.</text>
+<text x="32" y="444" fill="#142e44" font-size="24" font-weight="700" text-anchor="start">Which trajectories passed both ages and both views?</text>
+<text x="32" y="477" fill="#40546b" font-size="17" font-weight="400" text-anchor="start">Each cell gives the lowest mean gain across the four comparisons. The primary test uses 2:2:2, 3:1:1 and 4:1:1.</text>
+<text x="99" y="524" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">Seed</text>
+<text x="275" y="524" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">2:2:2</text>
+<text x="463" y="524" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">3:2:1</text>
+<text x="651" y="524" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">3:1:1</text>
+<text x="839" y="524" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">4:1:1</text>
+<text x="1010" y="524" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">Primary</text>
+<text x="99" y="562" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">692101</text>
+<rect x="192" y="541" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="275" y="562" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+0.00</text>
+<rect x="380" y="541" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="463" y="562" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+0.50</text>
+<rect x="568" y="541" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="651" y="562" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+2.33</text>
+<rect x="756" y="541" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="839" y="562" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+3.33</text>
+<text x="1010" y="562" fill="#994610" font-size="17" font-weight="700" text-anchor="middle">No</text>
+<text x="99" y="596" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">692102</text>
+<rect x="192" y="575" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="275" y="596" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+0.00</text>
+<rect x="380" y="575" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="463" y="596" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+2.67</text>
+<rect x="568" y="575" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="651" y="596" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+4.67</text>
+<rect x="756" y="575" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="839" y="596" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+7.67</text>
+<text x="1010" y="596" fill="#994610" font-size="17" font-weight="700" text-anchor="middle">No</text>
+<text x="99" y="630" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">692103</text>
+<rect x="192" y="609" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="275" y="630" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+0.00</text>
+<rect x="380" y="609" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="463" y="630" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+1.67</text>
+<rect x="568" y="609" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="651" y="630" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+5.33</text>
+<rect x="756" y="609" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="839" y="630" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+8.67</text>
+<text x="1010" y="630" fill="#046859" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="99" y="664" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">692104</text>
+<rect x="192" y="643" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="275" y="664" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+0.00</text>
+<rect x="380" y="643" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="463" y="664" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+3.67</text>
+<rect x="568" y="643" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="651" y="664" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+6.00</text>
+<rect x="756" y="643" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="839" y="664" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+8.67</text>
+<text x="1010" y="664" fill="#046859" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="99" y="698" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">692105</text>
+<rect x="192" y="677" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="275" y="698" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">-1.00</text>
+<rect x="380" y="677" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="463" y="698" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+2.67</text>
+<rect x="568" y="677" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="651" y="698" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+4.00</text>
+<rect x="756" y="677" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="839" y="698" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+8.00</text>
+<text x="1010" y="698" fill="#994610" font-size="17" font-weight="700" text-anchor="middle">No</text>
+<text x="99" y="732" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">692106</text>
+<rect x="192" y="711" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="275" y="732" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+0.00</text>
+<rect x="380" y="711" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="463" y="732" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+3.17</text>
+<rect x="568" y="711" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="651" y="732" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+7.67</text>
+<rect x="756" y="711" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="839" y="732" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+12.33</text>
+<text x="1010" y="732" fill="#046859" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="99" y="766" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">692107</text>
+<rect x="192" y="745" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="275" y="766" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+0.00</text>
+<rect x="380" y="745" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="463" y="766" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+1.17</text>
+<rect x="568" y="745" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="651" y="766" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+2.67</text>
+<rect x="756" y="745" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="839" y="766" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+3.67</text>
+<text x="1010" y="766" fill="#994610" font-size="17" font-weight="700" text-anchor="middle">No</text>
+<text x="99" y="800" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">692108</text>
+<rect x="192" y="779" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="275" y="800" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+0.00</text>
+<rect x="380" y="779" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="463" y="800" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+2.83</text>
+<rect x="568" y="779" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="651" y="800" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+5.00</text>
+<rect x="756" y="779" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="839" y="800" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+6.33</text>
+<text x="1010" y="800" fill="#046859" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="99" y="834" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">692109</text>
+<rect x="192" y="813" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="275" y="834" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+0.00</text>
+<rect x="380" y="813" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="463" y="834" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+0.50</text>
+<rect x="568" y="813" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="651" y="834" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+3.00</text>
+<rect x="756" y="813" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="839" y="834" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+6.33</text>
+<text x="1010" y="834" fill="#994610" font-size="17" font-weight="700" text-anchor="middle">No</text>
+<text x="99" y="868" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">692110</text>
+<rect x="192" y="847" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="275" y="868" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+0.00</text>
+<rect x="380" y="847" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="463" y="868" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+0.67</text>
+<rect x="568" y="847" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="651" y="868" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+3.33</text>
+<rect x="756" y="847" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="839" y="868" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+4.00</text>
+<text x="1010" y="868" fill="#994610" font-size="17" font-weight="700" text-anchor="middle">No</text>
+<text x="99" y="902" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">692111</text>
+<rect x="192" y="881" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="275" y="902" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+0.00</text>
+<rect x="380" y="881" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="463" y="902" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+3.33</text>
+<rect x="568" y="881" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="651" y="902" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+4.00</text>
+<rect x="756" y="881" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="839" y="902" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+9.00</text>
+<text x="1010" y="902" fill="#994610" font-size="17" font-weight="700" text-anchor="middle">No</text>
+<text x="99" y="936" fill="#142e44" font-size="17" font-weight="700" text-anchor="middle">692112</text>
+<rect x="192" y="915" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="275" y="936" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+0.00</text>
+<rect x="380" y="915" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="463" y="936" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+1.33</text>
+<rect x="568" y="915" width="166" height="30" fill="#fae3d7" rx="3"/>
+<text x="651" y="936" fill="#994610" font-size="16" font-weight="700" text-anchor="middle">+4.67</text>
+<rect x="756" y="915" width="166" height="30" fill="#d7f0e6" rx="3"/>
+<text x="839" y="936" fill="#046859" font-size="16" font-weight="700" text-anchor="middle">+8.67</text>
+<text x="1010" y="936" fill="#994610" font-size="17" font-weight="700" text-anchor="middle">No</text>
+<text x="32" y="988" fill="#40546b" font-size="16" font-weight="400" text-anchor="start">Green marks at least +5 groups on uneven panels or a loss of at most 2 groups on balanced evidence. Nine trajectories are required.</text>
+</g></svg>
