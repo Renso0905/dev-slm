@@ -1,0 +1,141 @@
+{
+  "issue": 60,
+  "default": "Balanced 6M",
+  "training_targets": 0,
+  "reader": 1703,
+  "schedule": "early",
+  "ages": [
+    2208,
+    2304
+  ],
+  "models": {
+    "692101": {
+      "2208": "f04e5af766bfc34c4ee68daf42e4b885f49e79ace962df03c97138240d51deea",
+      "2304": "c883962fba766885fd198a4f266e3c572b81bdcdab4cf3fcb46bcf1f2d094cf2"
+    },
+    "692102": {
+      "2208": "14dc648912d23eb6d1d13a8749728ffae02db94ea574f8bca167b585b073991e",
+      "2304": "238794105d59d9fd082c9ba645dc14b3ac08b25e86b0bfe266266ad1ef7b2f94"
+    },
+    "692103": {
+      "2208": "5588c160ecd437ed8b7d171cd64524ae6a04df681a2811672aea612326b7d1f8",
+      "2304": "9f071e867240c43ab046364de5f9ace2947c5dd725e604dc27a26104f6fbde9c"
+    },
+    "692104": {
+      "2208": "d4aa3f8c74235fd5a886a40fca06f76da4d9833426175dfd836579bdae4279fe",
+      "2304": "8d13d63baaa03faa149db97a4b930fc3a1f248bd02935b58b7292d04b2972840"
+    },
+    "692105": {
+      "2208": "3b58e6b6c8bf9c761dd4f503f730485306fab2df37ca23da887e4a8d22e1a988",
+      "2304": "b294c2097e9a490ff64edd7663b377d76f5d48f107ab9d00b16966ee7eac7c8c"
+    },
+    "692106": {
+      "2208": "b61cd3cf2ff5959b091c54b069351f5c262c716e3741389b49400d3c7aea1855",
+      "2304": "5823772e0e45af22019e9808836f0c0610b22291f9996046297c27efdf6c0b66"
+    },
+    "692107": {
+      "2208": "6091b8e02f0c8255b12f197bbde3cc398ebcbdca9d4806e861ea7485ff2ff41a",
+      "2304": "34202d889d04930e8e05b63bfb98e86917159ddde268d5af05993ef9ed9f3d06"
+    },
+    "692108": {
+      "2208": "169c08231fafeabd4a2d31284b5397c204223f0c3b03d3b10e65ed813d1d8d61",
+      "2304": "208e0565fe7d2e0940ea4c6425dbb11fdac6f077f7fde476f90b7562a5a27195"
+    },
+    "692109": {
+      "2208": "30aa9c4cd14ddcd5f058c70c2622a6574313486b03346da5e250e9a5f9d40677",
+      "2304": "be06eb94be6d4e811feb981f4e6f18b86aa7d5e323b95080e9980d026cf61bb2"
+    },
+    "692110": {
+      "2208": "8a2927d7a3422f83960006a55017eb9e4ffd41d3166f5a53ab844aa9c28f6120",
+      "2304": "c402b32687904e7bcbb49ec15f78722898e063181bb50483445ce13c509bbab7"
+    },
+    "692111": {
+      "2208": "06f63722db02b658a87ae5af2eadccba81ac3958f9712b00b19a3e6a82e36660",
+      "2304": "2827fdb621fc7fae75bf83b02b3ee172d03e602e8c40ac92b8a19bf9bcf0b5c4"
+    },
+    "692112": {
+      "2208": "3b94464cc8f60254188120a0a30c6900fe048ba8f279200ea48474ffd65d32c4",
+      "2304": "a857d27168185e1a898e197299d8d531234fc8b6a8a30c908e5a2a86a4e6fa41"
+    }
+  },
+  "depth": 4,
+  "gain": 0.625,
+  "base": "fe9a5fe293514b9d3cd3727962f782f3031324eb",
+  "v69g_plan": "ad99617032d6bd3964c80b03b3816bb69b22f3e9bfffc60060b3109c947b4365",
+  "seed": 697101,
+  "draw_seed": 697102,
+  "orders": {
+    "order1": 697111,
+    "order2": 697112,
+    "order3": 697113,
+    "order4": 697114,
+    "order5": 697115
+  },
+  "cells": [
+    "222",
+    "411",
+    "141",
+    "114"
+  ],
+  "routes": [
+    "native",
+    "rows",
+    "starts",
+    "fixed_rows",
+    "fixed_starts"
+  ],
+  "gates": {
+    "gain": 5,
+    "tolerance": 2,
+    "trajectories": 9
+  },
+  "panel": {
+    "labels": "dfa3acf6e1d0d1f40d1be64cd957b8a5bf0d4277371b8a53639129ea1080d5ed",
+    "permutations": {
+      "order1": "28a9f6c29c6f54503eb209b0a2daa5fdd50a291ad6ce33e47ff0f38911b52b45",
+      "order2": "76023baf1d1c051faffaa0b59d54b30a090f398e0821e7c9671f1db9d57bb782",
+      "order3": "303c46f49586ff030aa587a166937466516377ef5d9a49187898fcdc163bab0c",
+      "order4": "d45d5ab5bca91c77275a1a420b2e1db6eb17e25a9a649133aa8398cc3486deda",
+      "order5": "f541f7276ec0f502547970b3557e1ddc3fb8f1544599233eee0821a639d31b8f"
+    },
+    "redraws": {
+      "order1": 0,
+      "order2": 0,
+      "order3": 0,
+      "order4": 0,
+      "order5": 0
+    },
+    "prompts": {
+      "order1": {
+        "222": "74fb2147f615c88322ce82aaaeb1454de071450d4fcfbe54ff9a335b30ca060e",
+        "411": "3ff216417ab23008d1ac2252e1a649b48057d96f44e5cf1715d6741160cf4862",
+        "141": "b56d4851ff27aa6be106c13ac39a8002b504a04246556db74fdde2357bbfb07b",
+        "114": "12d650ee5bfd4649d543e1fd3c507bc4f2a415f01e54f74b3fd7aea98d9fd5e3"
+      },
+      "order2": {
+        "222": "c2097d8d6f9763418ec3a5b74b6d20c618816580ca70986fcb3fb4329c079dfe",
+        "411": "12a49271ee6663ba072e775d69a135fa3c2749bc442689999de3555b412d3446",
+        "141": "da9157c3cc66f09dbb36cdcf2b5dd282dee364ef72317a14b1f11778c529b286",
+        "114": "9780061745190d4f23ed57bd327d5be9dfbcc5abec9d093986a3408af464fc8c"
+      },
+      "order3": {
+        "222": "e43996d6941c752df6ab5e5c9ba2a22e1cc6566043411519cafe3963403db59f",
+        "411": "afdc09bd479f2ee3810524bc92d996a4d857992efd68a06a37da28529941dd48",
+        "141": "3b9754f8a5bf18b30562a3f308b7028cb404fc88a9abcc2480e917f617ebb7da",
+        "114": "10b5d9f66dfc58f7b0d72b0806cc84bdc54baed1b9759c129cfea6ab15e97314"
+      },
+      "order4": {
+        "222": "bfce87f1342ef640716bb3cd6afb91530e4b8003bb89858bf42b0bcd3ec0f048",
+        "411": "960230bf76492557a5506d03aab8aac993a9227975bd1de7177a691ac3e678a9",
+        "141": "17103dfad6c371ada9f0a17ddbb1b1da93de8d35aed74823b4b4945884b6bf82",
+        "114": "7021aba50a62fc3d9408b699638bdeb26220eb8bbd101fddc753f88296106a0f"
+      },
+      "order5": {
+        "222": "371c0f8239e7e63e4aebf018029bc684a9e28b881feed32b461f4a824d06de02",
+        "411": "917ef38569a0a9ec48f361b195be26c3097e815a686999653f7707faf89b0c73",
+        "141": "eae15f21bc6737015b6f2b4237b9a2690da60f3ddb25095f43c53cc72d4238e4",
+        "114": "269f8206c930a05ec762c04cc2994e25ca6760ace34d46fa3ee7aa3fddc12d1f"
+      }
+    }
+  }
+}
