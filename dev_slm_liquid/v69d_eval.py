@@ -45,7 +45,7 @@ def replay(core, f, c):
     return core.output(h)
 
 
-def predict(model, ids):
+def predict(model, ids, *, matches=3):
     """Run all automatic routes before constructing the diagnostic evidence mask."""
     pre = model.prelude(model.embedder.embed(ids), model.rope, is_causal=True)[0]
     x = model.transform(model.input_block, pre, "pre")
@@ -66,8 +66,8 @@ def predict(model, ids):
     # Audit the final visible key against the separate C diagnostic. No oracle enters the automatic routes.
     same = routes(ids)[0]
     mask = torch.zeros_like(pair)
-    mask[:, 3:60:5] = same / 3
-    require((pair.sum(-1) == 3).all() and torch.equal(pair / 3, mask), "Final selection mismatch")
+    mask[:, 3:60:5] = same / matches
+    require((pair.sum(-1) == matches).all() and torch.equal(pair / matches, mask), "Final selection mismatch")
     values = writes.squeeze(-1)
     corrected = readout(values, mask)
     last = features[:, -1:]
@@ -85,22 +85,17 @@ def packed(hit):
 
 
 @torch.inference_mode()
-def score(model, ids, y):
+def score(model, ids, y, *, matches=3):
     hits = defaultdict(list)
     for start in range(0, len(ids), 96):
         sl = slice(start, start + 96)
-        for name, words in predict(model, ids[sl]).items():
+        for name, words in predict(model, ids[sl], matches=matches).items():
             hits[name].append(words == y[sl])
     return {k: packed(torch.cat(rows)) for k, rows in hits.items()}
 
 
-def run(a):
-    spec = design()
-    require(not a.report.exists() and spec["depth"] == DEPTH and spec["gain"] == 0.625, "Wrong depth, gain or output")
-    prior = archive(spec)
+def snapshots(a, spec):
     replay = locked(Path("reports/bi_liquid_v69c_replay.json"), spec["replay_sha256"])["records"]
-    inputs, y, hashes = panels(a, spec["seeds"])
-    require(hashes == spec["panel"], "Panel mismatch")
     source = next(row for row in controls(a.rescue) if row["parent"] == spec["reader"])
     small = restore(a.root, a.rescue, source)
     models = {}
@@ -112,6 +107,16 @@ def run(a):
             require(meta["hashes"][age] == fp, "Wrong checkpoint")
             model = deepcopy(checkpoint(small, folder, int(age))).cuda().requires_grad_(False)
             models[key, age] = model, _fingerprint(model)
+    return models
+
+
+def run(a):
+    spec = design()
+    require(not a.report.exists() and spec["depth"] == DEPTH and spec["gain"] == 0.625, "Wrong depth, gain or output")
+    prior = archive(spec)
+    inputs, y, hashes = panels(a, spec["seeds"])
+    require(hashes == spec["panel"], "Panel mismatch")
+    models = snapshots(a, spec)
     print("Verified frozen snapshots and prompts", len(models), len(inputs), flush=True)
     records = {key: defaultdict(dict) for key in spec["models"]}
     y = y.cuda()
