@@ -7,6 +7,7 @@ See the [unified 2M research roadmap](docs/ROADMAP.md) for curriculum preparatio
 From-scratch developmental Small Language Model family (**2M → 5M → 10M** parameters) built for pure next-word prediction, recursive latent depth (`Prelude → Looped Core × R → Coda`), and token-ID episodic memory on a single native Windows **RTX 3080 (10 GB)**, evaluated on the external unmodified `entailment-lab` benchmark suite.
 
 ## Key Docs
+- [Bi-Liquid BACA v7.0 · 100M architecture](docs/BI_LIQUID_V7.md) and [build plan](docs/BI_LIQUID_V7_BUILD.md) propose one recurrent path for language, search and evidence use on a local RTX 3080. The 6M default remains unchanged.
 - [Bi-Liquid BACA model names and studies](docs/BI_LIQUID_BACA.md) traces the 3M parent, the 6M variants and the six-seed matcher study. See the [Bi-Liquid BACA v6.0 — 6M (Balanced) field guide](docs/BI_LIQUID_V6_6M_FIELD_GUIDE.md) for the default model.
 - [Phase 5U production integration and owner review](docs/PHASE5U.md) covers the ten-source driver, provenance checks and recovery results. [Scorecard](reports/unified_2m_phase5u.json). Phase 6 remains on hold.
 - [Phase 5T integration and readiness review](docs/PHASE5T.md) verifies the frozen ten-source rehearsal and lists the outstanding release decisions. [Scorecard](reports/unified_2m_phase5t.json). Phase 6 remains on hold.
