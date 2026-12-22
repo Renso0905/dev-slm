@@ -1,0 +1,196 @@
+{
+  "issue": 136,
+  "schema": "baca-v7.0.1",
+  "seed": 7101,
+  "ledger": {
+    "language": 30151936,
+    "core": 54405760,
+    "matcher": 66560,
+    "workspace": 13586816,
+    "routing": 1575936,
+    "event": 157888
+  },
+  "parameters": 99944896,
+  "tokenizer": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c",
+  "driver": "610.88",
+  "purpose": "Engineering only, disposable random token IDs, no developmental pilot",
+  "matrix": {
+    "gpu": "NVIDIA GeForce RTX 3080",
+    "torch": "2.9.1+cu130",
+    "runs": [
+      {
+        "length": 256,
+        "rounds": 2,
+        "evidence": 0,
+        "accumulation": 1,
+        "warmup": 0,
+        "microsteps": 1,
+        "updates": 1,
+        "last_loss": 9.251184463500977,
+        "last_gradient_norm": 13.933117866516113,
+        "positions_s": 347.2126151108597,
+        "seconds": 0.7373003999819048,
+        "p50_step_ms": 737.2981000225991,
+        "p95_step_ms": 737.2981000225991,
+        "peak_allocated_mib": 1522.43896484375,
+        "peak_reserved_mib": 1812.0,
+        "min_sampled_free_mib": 7221.0,
+        "updates_at_save": 1,
+        "recovery": {
+          "bytes": 1228111992,
+          "next_loss": 9.151224136352539,
+          "reload_loss": 9.151224136352539,
+          "same_batch_trace_and_probabilities": true
+        },
+        "peak_including_recovery_mib": 2771.2314453125,
+        "free_after_recovery_mib": 5983.0
+      },
+      {
+        "length": 256,
+        "rounds": 2,
+        "evidence": 64,
+        "accumulation": 1,
+        "warmup": 0,
+        "microsteps": 1,
+        "updates": 1,
+        "last_loss": 9.93343734741211,
+        "last_gradient_norm": 54.15427017211914,
+        "positions_s": 715.4807107905076,
+        "seconds": 0.3578014000086114,
+        "p50_step_ms": 357.79909999109805,
+        "p95_step_ms": 357.79909999109805,
+        "peak_allocated_mib": 1530.04541015625,
+        "peak_reserved_mib": 1784.0,
+        "min_sampled_free_mib": 7249.0,
+        "updates_at_save": 1,
+        "recovery": {
+          "bytes": 1239881675,
+          "next_loss": 9.681041717529297,
+          "reload_loss": 9.681041717529297,
+          "same_batch_trace_and_probabilities": true
+        },
+        "peak_including_recovery_mib": 2800.5146484375,
+        "free_after_recovery_mib": 5961.0,
+        "searches": 2,
+        "fetch_p50_ms": 0.2867500006686896,
+        "fetch_p95_ms": 0.32900000223889947
+      },
+      {
+        "length": 512,
+        "rounds": 4,
+        "evidence": 128,
+        "accumulation": 32,
+        "warmup": 10,
+        "microsteps": 100,
+        "updates": 3,
+        "last_loss": 9.387396812438965,
+        "last_gradient_norm": 15.882933616638184,
+        "positions_s": 1421.3850027660706,
+        "seconds": 36.021204599994235,
+        "p50_step_ms": 346.6514500032645,
+        "p95_step_ms": 420.6228000111878,
+        "peak_allocated_mib": 1888.443359375,
+        "peak_reserved_mib": 2100.0,
+        "min_sampled_free_mib": 6933.0,
+        "searches": 400,
+        "fetch_p50_ms": 0.27165000210516155,
+        "fetch_p95_ms": 0.41280000004917383
+      },
+      {
+        "length": 1024,
+        "rounds": 6,
+        "evidence": 256,
+        "accumulation": 16,
+        "warmup": 10,
+        "microsteps": 100,
+        "updates": 6,
+        "last_loss": 9.297477722167969,
+        "last_gradient_norm": 23.863821029663086,
+        "positions_s": 1864.310334248657,
+        "seconds": 54.92647770000622,
+        "p50_step_ms": 533.9906000299379,
+        "p95_step_ms": 648.6781000276096,
+        "peak_allocated_mib": 2050.26416015625,
+        "peak_reserved_mib": 2210.0,
+        "min_sampled_free_mib": 6821.0,
+        "updates_at_save": 7,
+        "recovery": {
+          "bytes": 1239881675,
+          "next_loss": 9.27042293548584,
+          "reload_loss": 9.27042293548584,
+          "same_batch_trace_and_probabilities": true
+        },
+        "peak_including_recovery_mib": 2876.6591796875,
+        "free_after_recovery_mib": 5817.0,
+        "searches": 400,
+        "fetch_p50_ms": 0.32890000147745013,
+        "fetch_p95_ms": 0.4737999988719821
+      }
+    ]
+  },
+  "update_stress": {
+    "gpu": "NVIDIA GeForce RTX 3080",
+    "torch": "2.9.1+cu130",
+    "runs": [
+      {
+        "length": 512,
+        "rounds": 4,
+        "evidence": 128,
+        "accumulation": 1,
+        "warmup": 10,
+        "microsteps": 100,
+        "updates": 100,
+        "last_loss": 9.191258430480957,
+        "last_gradient_norm": 4.660974979400635,
+        "positions_s": 1099.3479662007464,
+        "seconds": 46.57306109997444,
+        "p50_step_ms": 452.39044999470934,
+        "p95_step_ms": 523.5595000558533,
+        "peak_allocated_mib": 1625.6591796875,
+        "peak_reserved_mib": 1894.0,
+        "min_sampled_free_mib": 7139.0,
+        "updates_at_save": 110,
+        "recovery": {
+          "bytes": 1239881611,
+          "next_loss": 9.212337493896484,
+          "reload_loss": 9.212337493896484,
+          "same_batch_trace_and_probabilities": true
+        },
+        "peak_including_recovery_mib": 2817.73388671875,
+        "free_after_recovery_mib": 5923.0,
+        "searches": 400,
+        "fetch_p50_ms": 0.27565000345930457,
+        "fetch_p95_ms": 0.4097999772056937
+      }
+    ]
+  },
+  "archive": [
+    {
+      "study": "h",
+      "passed": 9,
+      "total": 12,
+      "minima": [
+        69.29166666666667,
+        83.75
+      ]
+    },
+    {
+      "study": "i",
+      "passed": 9,
+      "total": 12,
+      "minima": [
+        78.875,
+        89.95833333333333
+      ]
+    }
+  ],
+  "prior_failures": [
+    "Partial gradient save correctly rejected. Completed accumulation before recovery.",
+    "Repeated copy IDs gave a maximum probability difference of 1.1641532182693481e-10. Grouped before scattering and reran strict recovery."
+  ],
+  "limits": [
+    "One sequence at a time, four synthetic records maximum in these GPU runs.",
+    "100 timed stress updates use 512 positions per update, distinct from the accumulation probes.",
+    "No sealed evaluation."
+  ]
+}
