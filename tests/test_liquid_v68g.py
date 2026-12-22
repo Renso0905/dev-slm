@@ -1,5 +1,6 @@
 """Prospective v6.8G rules, stream identity and matched optimizer restoration."""
 
+import json
 from copy import deepcopy
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from dev_slm_liquid.v68e_eval import AGES
 from dev_slm_liquid.v68e_train import SEED
 from dev_slm_liquid.v68f_train import HISTORIES, JOIN, moments
 from dev_slm_liquid.v68g_eval import compare, outcome
-from dev_slm_liquid.v68g_train import TAILS, combine, frozen, validate
+from dev_slm_liquid.v68g_train import LOCK, TAILS, combine, frozen, validate
 
 
 def trace(first=2112):
@@ -133,3 +134,31 @@ def test_stream_level_rules_and_shared_pass():
     matrix["672"].pop(TAILS[2])
     with pytest.raises(ValueError):
         compare(matrix)
+
+
+def test_archived_prospective_results_and_paired_decisions():
+    plan = frozen()
+    report = read(Path("reports/bi_liquid_v68g.json"))
+    assert report["plan_sha256"] == LOCK
+    assert all(report[k] == v for k, v in plan["frozen_panel_reference"].items())
+    assert set(report["records"]) == set(HISTORIES)
+    assert len({fork["moments"] for fork in report["forks"].values()}) == 3
+    prior = read(Path("reports/bi_liquid_v68f.json"))
+    assert {v["moments"] for v in prior["records"].values()} == {report["forks"]["672"]["moments"]}
+    for device in ("cpu", "cuda"):
+        assert len({fork[device] for fork in report["forks"].values()}) == 1
+    matrix = {}
+    for h, row in report["records"].items():
+        assert set(row) == set(map(str, TAILS))
+        matrix[h] = {}
+        for s, info in row.items():
+            validate(info, plan, h, int(s), report["forks"][h]["moments"])
+            result = outcome(info["trace"])
+            assert result == report["matrix"][h][s]
+            matrix[h][int(s)] = result
+            for obs in info["trace"].values():
+                assert 0 <= obs["flips"] <= 1 and 0 <= obs["ordered"] <= 1
+                for readout in ("native", "corrected", "reversed"):
+                    hit = obs[readout]
+                    assert 0 <= 8 * hit["groups"] <= 2 * hit["pairs"] <= hit["words"] <= 2400
+    assert json.loads(json.dumps(compare(matrix))) == report["stats"]
