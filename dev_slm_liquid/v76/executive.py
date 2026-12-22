@@ -43,6 +43,21 @@ class Decisions:
     def address(self, model, ids):
         return model.tokens(torch.as_tensor(ids, device=self.state.device, dtype=torch.long)).float().mean(0)
 
+    def next_lookup(self, model, path, prompt):
+        """Revisit the anchor or pursue a pending predicate or an admitted bridge."""
+        if "decompose" not in self.views:
+            return (), torch.zeros_like(self.state)
+        pending = path.remaining or (() if path.hops else prompt)
+        candidates = [(i,) for i in dict.fromkeys(pending) if i >= 16]
+        if path.bridge:
+            candidates.append(path.bridge)
+        if not candidates:
+            return (), torch.zeros_like(self.state)
+        keys = torch.stack([self.address(model, ids) for ids in candidates])
+        scores = self.scores("decompose", keys)
+        chosen = candidates[int(scores.detach().argmax())]
+        return chosen, unit(scores.softmax(0) @ keys)
+
     def steer(self, model, terms):
         ids = tuple(dict.fromkeys(i for i in terms if i >= 16))
         if not ids or "query" not in self.views:

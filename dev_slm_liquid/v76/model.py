@@ -141,12 +141,18 @@ class V76(V74):
                         view = self.executive(search_q, plan_state, options)
                         plan_state = view.state
                     focus = program.schedule(self, q, view) if program else torch.zeros_like(q)
+                    subgoal = ()
                     if not options.fixed_query or r == 0:
+                        if view and not program and options.traversal:
+                            subgoal, focus = view.next_lookup(self, path, search.terms)
                         search.focus = program.focus if program else ()
                         if view:
-                            search.keywords, vector = view.steer(self, search.focus or (search.terms + search.extra))
+                            search.keywords, vector = view.steer(
+                                self, search.focus or subgoal or (search.terms + search.extra)
+                            )
                             search_q = unit(search_q + 0.25 * vector + 0.25 * focus)
                     packed, scores, info = search.read(self, search_q, options, fetch or program is not None)
+                    info["lookup_subgoal"] = subgoal
                     delta = delta + 0.1 * focus
                     info.update(
                         pending=catalog.pending,

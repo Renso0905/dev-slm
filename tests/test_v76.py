@@ -211,3 +211,17 @@ def test_cuda_controls(net, tok):
     loss.backward()
     assert torch.isfinite(loss)
     assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in net.executive.parameters())
+
+
+def test_ordinary_lookup_decomposition():
+    from dev_slm_liquid.v7.search import Book, Passage
+
+    m = V76.scratch(Spec.tiny()).train()
+    rows = ((20, 99, 31, 99, 21), (21, 99, 32, 99, 22), (26, 99, 31, 99, 23))
+    data = Book(tuple(Passage(str(i), row, "test", i) for i, row in enumerate(rows)))
+    r = m(torch.tensor([20, 31, 32]), 2, data, Options(separator=99))
+    assert r.trace[0]["lookup_subgoal"] in ((20,), (31,), (32,))
+    assert r.trace[1]["lookup_subgoal"] in ((21,), (32,))
+    loss = m.loss(r, torch.tensor([-100, -100, 22]))
+    grads = torch.autograd.grad(loss, tuple(m.executive.heads["decompose"].parameters()))
+    assert all(torch.isfinite(g).all() and g.abs().sum() > 0 for g in grads)

@@ -19,7 +19,7 @@ The [neural heads](../dev_slm_liquid/v76/executive.py) both score discrete actio
 | Relationship | Changed the selected edge on a fork. Both cases requested clarification. | Bounded paths, direction and evidence uniqueness still apply. |
 | Search query | Changed the candidate set on the same 50 records. | Selects up to three visible token IDs and modifies the dense query. Lexical coverage and retrieval limits remain. |
 | Operation | Switching above to below changed execution and blocked the reply. | The parser enumerates typed operations. The verifier checks the requested operation. |
-| Decomposition | Compared 21 with 19 or 12 with 10 for the same sum comparison. Both trees verified. | The head schedules premises and chooses from two equivalent arithmetic trees. Each pass can consume one edge. |
+| Decomposition | Compared 21 with 19 or 12 with 10 for the same sum comparison. Both trees verified. | The head schedules premises and chooses from two equivalent arithmetic trees. Each pass can consume one edge. For ordinary lookups the same head focuses search on a pending token or an admitted intermediate entity. |
 | Missing information | Switched the request between the limit and the temperature. | Chooses among unresolved premises. A fact present but still outside the budget leads to abstention. |
 | Hypothesis | Changing the competing operation from above to below blocked the reply even with the operation choice fixed. | Ranks records and executable alternatives. An independent disagreement veto applies. |
 | Synthesis | Changed the proposed answer from yes to no. The unsupported no was withheld. | The decoder mixes candidate conclusions with token, span and vocabulary distributions. An exact proof is required for derived answers. |
@@ -46,7 +46,7 @@ In a separate 67-record two-hop lookup the correct second record first entered t
 
 The matched text-only panel produced **0/384** correct first tokens and **0/12** strict groups at step zero. It shares the prompt hash and four passes with the v7.2 reference. The derived examples use a hand-written grammar and have no bearing on 7B parity. External memory can change the answers without changing weights. The architecture cannot guarantee that future training will never encode facts in parameters.
 
-The RTX 3080 BF16 audit combined two backward-only examples. One used 1,024 live positions, 256 evidence tokens, 2,288 span actions and six rounds. The other used a two-record comparison with a next-token loss. Across the two examples all 202 parameter tensors received finite nonzero gradients. Each of the seven heads received a nonzero gradient from the comparison alone. Peak allocation was 1,530 MiB. This excludes optimizer state and does not establish sustained training performance.
+The RTX 3080 BF16 audit combined two backward-only examples. One used 1,024 live positions, 256 evidence tokens, 2,288 span actions and six rounds. The other used a two-record comparison with a next-token loss. Across the two examples all 202 parameter tensors received finite nonzero gradients. Each of the seven heads received a nonzero gradient from the comparison alone. Peak allocation was 1,531 MiB. This excludes optimizer state and does not establish sustained training performance. A separate check of the default optimizer groups found each of the 202 tensors exactly once with zero updates. The optional legacy protected-reader freeze policy also freezes the new executive. Leave it off to train the executive.
 
 ## Remaining limits before a pilot
 
