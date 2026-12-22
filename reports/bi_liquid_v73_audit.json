@@ -1,0 +1,308 @@
+{
+  "schema": "v7.3-step-zero",
+  "parameters": 100000000,
+  "ledger": {
+    "language": 30151936,
+    "core": 43524608,
+    "matcher": 66560,
+    "workspace": 13586816,
+    "routing": 1575936,
+    "event": 157888,
+    "refiners": 6562048,
+    "local": 2228864,
+    "binding": 1312768,
+    "private": 98368,
+    "controller": 12288,
+    "spans": 525312,
+    "roles": 65536,
+    "verification": 131072
+  },
+  "optimizer_updates": 0,
+  "sha256": {
+    "v7.0": "fc1581b3c04bb99c67ec59ced9af7941ee005aea37ca3b2f614ac76fd66a44f0",
+    "v7.1": "b1e87913e0d100a84743b768ae0c7d3228df07a8cd6dab347b166c31347d3d20",
+    "v7.2": "7c47bd64559f320a64a5560ec066a3cba835c62d221c9537e826a95fac6b53a6",
+    "v7.3": "f8c3f5d52f85b942b473d7820def45ed6e10dfd48b7a0ba6200d99db463a2f6d"
+  },
+  "integrity": {
+    "exact_v72_parameter_match": true,
+    "exact_scratch_reload": true,
+    "threshold_buffers": 192
+  },
+  "liquid": {
+    "max_matrix_change_when_disabled": {
+      "liquid_write": 0.14649465680122375,
+      "habituation": 0.0023454874753952026,
+      "desensitization": 0.00034037232398986816,
+      "retention": 0.06030930578708649
+    },
+    "habituation_max": 0.4095099866390228,
+    "desensitization_max": 0.14126597344875336,
+    "min_gain": 0.8720868825912476,
+    "context_weights": [
+      0.012455562129616737,
+      0.016268357634544373,
+      0.971276044845581
+    ],
+    "hard_context_weights": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "hidden_delta_without_prototypes": 0.1836332380771637,
+    "pending_hidden_unchanged": true,
+    "controls": {
+      "probe": {
+        "active": 0,
+        "decisions": [
+          "probe",
+          "probe"
+        ],
+        "pending": 2
+      },
+      "rollback": {
+        "active": 0,
+        "decisions": [
+          "probe",
+          "rollback"
+        ],
+        "pending": 0
+      },
+      "split": {
+        "active": 1,
+        "decisions": [
+          "probe",
+          "probe",
+          "probe",
+          "split"
+        ],
+        "pending": 0
+      },
+      "restore": {
+        "active": 0,
+        "decisions": [
+          "probe",
+          "probe",
+          "probe",
+          "split",
+          "probe",
+          "probe",
+          "probe",
+          "restore"
+        ],
+        "pending": 0
+      },
+      "no_restoration": {
+        "active": 2,
+        "decisions": [
+          "probe",
+          "probe",
+          "probe",
+          "split",
+          "probe",
+          "probe",
+          "probe",
+          "split"
+        ],
+        "pending": 0
+      },
+      "no_discovery": {
+        "active": 0,
+        "decisions": [
+          "probe",
+          "probe",
+          "probe",
+          "confirm"
+        ],
+        "pending": 0
+      },
+      "no_surprise": {
+        "active": 0,
+        "decisions": [
+          "pending",
+          "pending",
+          "confirm"
+        ],
+        "pending": 0
+      },
+      "no_speculation": {
+        "active": 1,
+        "decisions": [
+          "pending",
+          "pending",
+          "split"
+        ],
+        "pending": 0
+      }
+    }
+  },
+  "comparison": {
+    "v7.2": {
+      "direction": {
+        "Who likes Ada?": "Ben",
+        "Who likes Ben?": "Ada",
+        "Who does Ada like?": "abstain",
+        "Who does Ben like?": "abstain",
+        "Ada likes": "Ben",
+        "Ben likes": "Ada"
+      },
+      "chain_by_distractors": {
+        "0": {
+          "first_candidates": 2,
+          "first_packed": 2,
+          "hops": 2,
+          "supported_open": true,
+          "first_greedy_action_matches": false
+        },
+        "6": {
+          "first_candidates": 2,
+          "first_packed": 2,
+          "hops": 2,
+          "supported_open": true,
+          "first_greedy_action_matches": false
+        },
+        "16": {
+          "first_candidates": 2,
+          "first_packed": 0,
+          "hops": 0,
+          "supported_open": false,
+          "first_greedy_action_matches": false
+        },
+        "48": {
+          "first_candidates": 2,
+          "first_packed": 0,
+          "hops": 0,
+          "supported_open": false,
+          "first_greedy_action_matches": false
+        },
+        "96": {
+          "first_candidates": 2,
+          "first_packed": 0,
+          "hops": 0,
+          "supported_open": false,
+          "first_greedy_action_matches": false
+        }
+      },
+      "semantic_conflict_tight_full": [
+        "answer",
+        "clarify"
+      ],
+      "first_key_cosine_by_property_count": {
+        "1": 1.0,
+        "2": 0.8101193904876709,
+        "4": 0.8069135546684265,
+        "8": 0.5720276832580566
+      }
+    },
+    "v7.3": {
+      "direction": {
+        "Who likes Ada?": "abstain",
+        "Who likes Ben?": "Ada",
+        "Who does Ada like?": "Ben",
+        "Who does Ben like?": "abstain",
+        "Ada likes": "Ben",
+        "Ben likes": "abstain"
+      },
+      "chain_by_distractors": {
+        "0": {
+          "first_candidates": 2,
+          "first_packed": 2,
+          "hops": 2,
+          "supported_open": true,
+          "first_greedy_action_matches": false
+        },
+        "6": {
+          "first_candidates": 2,
+          "first_packed": 2,
+          "hops": 2,
+          "supported_open": true,
+          "first_greedy_action_matches": false
+        },
+        "16": {
+          "first_candidates": 2,
+          "first_packed": 2,
+          "hops": 2,
+          "supported_open": true,
+          "first_greedy_action_matches": false
+        },
+        "48": {
+          "first_candidates": 2,
+          "first_packed": 2,
+          "hops": 2,
+          "supported_open": true,
+          "first_greedy_action_matches": false
+        },
+        "96": {
+          "first_candidates": 2,
+          "first_packed": 2,
+          "hops": 2,
+          "supported_open": true,
+          "first_greedy_action_matches": false
+        }
+      },
+      "semantic_conflict_tight_full": [
+        "clarify",
+        "clarify"
+      ],
+      "first_key_cosine_by_property_count": {
+        "1": 1.000000238418579,
+        "2": 0.9288857579231262,
+        "4": 0.9178541898727417,
+        "8": 0.7363930940628052
+      }
+    }
+  },
+  "retrieval_without_lexical_priority": [
+    {
+      "packed": [
+        false,
+        false
+      ],
+      "score_gradients": [
+        -0.009468240663409233,
+        -0.014480740763247013
+      ]
+    },
+    {
+      "packed": [
+        false,
+        false
+      ],
+      "score_gradients": [
+        -0.010540489107370377,
+        -0.0136262197047472
+      ]
+    },
+    {
+      "packed": [
+        false,
+        false
+      ],
+      "score_gradients": [
+        -0.010392611846327782,
+        -0.013801290653645992
+      ]
+    },
+    {
+      "packed": [
+        false,
+        false
+      ],
+      "score_gradients": [
+        -0.010106292553246021,
+        -0.01406859140843153
+      ]
+    }
+  ],
+  "cuda": {
+    "device": "NVIDIA GeForce RTX 3080",
+    "torch": "2.9.1+cu130",
+    "precision": "BF16 autocast",
+    "positions": 1024,
+    "rounds": 6,
+    "packed_tokens": 256,
+    "span_actions": 2288,
+    "finite_gradient_tensors": 175,
+    "peak_allocated_MiB": 1025.2
+  }
+}
