@@ -35,8 +35,8 @@ def design():
     return locked(PLAN, LOCK)
 
 
-def strength(update):
-    if update <= START or update >= 1920:
+def strength(update, start_after=START):
+    if update <= start_after or update >= 1920:
         return 0.0
     return 0.75 * min(1.0, (1920 - update) / 384)
 
@@ -54,16 +54,17 @@ def blend(ids, writes, native, alpha):
 
 
 class Fade(Alternative):
-    """No new parameters. Only used for the training branch after the common prefix."""
+    """Training only. Default to continuing the common v6.9 prefix."""
 
-    def __init__(self, model):
+    def __init__(self, model, *, offset=START, start_after=START):
         super().__init__(model, model.core)
-        self.update = START
+        self.update = offset
+        self.start_after = start_after
 
     def forward_hidden(self, ids, *, num_loops, disable=False):
         require(self.training and not disable and self.update < LAST, "Invalid training call")
         self.update += 1
-        alpha = strength(self.update)
+        alpha = strength(self.update, self.start_after)
         if alpha == 0:
             return super().forward_hidden(ids, num_loops=num_loops)
         x = self.prelude(self.embedder.embed(ids), self.rope, is_causal=True)[0]
