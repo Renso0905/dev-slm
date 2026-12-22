@@ -1,0 +1,129 @@
+{
+  "issue": 60,
+  "default": "Balanced 6M",
+  "training_targets": 0,
+  "reader": 1703,
+  "schedule": "early",
+  "ages": [
+    2208,
+    2304
+  ],
+  "models": {
+    "692101": {
+      "2208": "f04e5af766bfc34c4ee68daf42e4b885f49e79ace962df03c97138240d51deea",
+      "2304": "c883962fba766885fd198a4f266e3c572b81bdcdab4cf3fcb46bcf1f2d094cf2"
+    },
+    "692102": {
+      "2208": "14dc648912d23eb6d1d13a8749728ffae02db94ea574f8bca167b585b073991e",
+      "2304": "238794105d59d9fd082c9ba645dc14b3ac08b25e86b0bfe266266ad1ef7b2f94"
+    },
+    "692103": {
+      "2208": "5588c160ecd437ed8b7d171cd64524ae6a04df681a2811672aea612326b7d1f8",
+      "2304": "9f071e867240c43ab046364de5f9ace2947c5dd725e604dc27a26104f6fbde9c"
+    },
+    "692104": {
+      "2208": "d4aa3f8c74235fd5a886a40fca06f76da4d9833426175dfd836579bdae4279fe",
+      "2304": "8d13d63baaa03faa149db97a4b930fc3a1f248bd02935b58b7292d04b2972840"
+    },
+    "692105": {
+      "2208": "3b58e6b6c8bf9c761dd4f503f730485306fab2df37ca23da887e4a8d22e1a988",
+      "2304": "b294c2097e9a490ff64edd7663b377d76f5d48f107ab9d00b16966ee7eac7c8c"
+    },
+    "692106": {
+      "2208": "b61cd3cf2ff5959b091c54b069351f5c262c716e3741389b49400d3c7aea1855",
+      "2304": "5823772e0e45af22019e9808836f0c0610b22291f9996046297c27efdf6c0b66"
+    },
+    "692107": {
+      "2208": "6091b8e02f0c8255b12f197bbde3cc398ebcbdca9d4806e861ea7485ff2ff41a",
+      "2304": "34202d889d04930e8e05b63bfb98e86917159ddde268d5af05993ef9ed9f3d06"
+    },
+    "692108": {
+      "2208": "169c08231fafeabd4a2d31284b5397c204223f0c3b03d3b10e65ed813d1d8d61",
+      "2304": "208e0565fe7d2e0940ea4c6425dbb11fdac6f077f7fde476f90b7562a5a27195"
+    },
+    "692109": {
+      "2208": "30aa9c4cd14ddcd5f058c70c2622a6574313486b03346da5e250e9a5f9d40677",
+      "2304": "be06eb94be6d4e811feb981f4e6f18b86aa7d5e323b95080e9980d026cf61bb2"
+    },
+    "692110": {
+      "2208": "8a2927d7a3422f83960006a55017eb9e4ffd41d3166f5a53ab844aa9c28f6120",
+      "2304": "c402b32687904e7bcbb49ec15f78722898e063181bb50483445ce13c509bbab7"
+    },
+    "692111": {
+      "2208": "06f63722db02b658a87ae5af2eadccba81ac3958f9712b00b19a3e6a82e36660",
+      "2304": "2827fdb621fc7fae75bf83b02b3ee172d03e602e8c40ac92b8a19bf9bcf0b5c4"
+    },
+    "692112": {
+      "2208": "3b94464cc8f60254188120a0a30c6900fe048ba8f279200ea48474ffd65d32c4",
+      "2304": "a857d27168185e1a898e197299d8d531234fc8b6a8a30c908e5a2a86a4e6fa41"
+    }
+  },
+  "depth": 4,
+  "gain": 0.625,
+  "base": "ce4c34e7dd04879a7b16c066ffa4b1811b02b9c5",
+  "v69f_plan": "554d774cb358bb50bde34c2d07c82f870890e2c766eb2f391af2d57ba31c10a2",
+  "seed": 696103,
+  "draw_seed": 696102,
+  "families": {
+    "222": [
+      "222"
+    ],
+    "311": [
+      "113",
+      "131",
+      "311"
+    ],
+    "321": [
+      "123",
+      "132",
+      "213",
+      "231",
+      "312",
+      "321"
+    ],
+    "411": [
+      "114",
+      "141",
+      "411"
+    ]
+  },
+  "routes": [
+    "native",
+    "rows",
+    "starts",
+    "sample",
+    "fixed_rows",
+    "fixed_starts",
+    "fixed_sample"
+  ],
+  "gates": {
+    "gain": 5,
+    "tolerance": 2,
+    "trajectories": 9,
+    "primary": [
+      "311",
+      "411"
+    ],
+    "secondary": "321",
+    "balanced": "222"
+  },
+  "panel": {
+    "labels": "dfa3acf6e1d0d1f40d1be64cd957b8a5bf0d4277371b8a53639129ea1080d5ed",
+    "priorities": "6b12ab7d08debaf668a9f87f10768c7d09b33118b568bdab3807c8e497430dd3",
+    "prompts": {
+      "222": "ea776350aed3ecb91a4c0fb8a97565f7f09ab8f4e7c715aa5f0e015a888a136f",
+      "113": "c24b607ca1f78e63690d74beec0ecbdb600afc9a4f3253f292f4898849ffd226",
+      "131": "859bc0a7e249abd160c2f31eb791c4e08c791efcf63dc036a83c950241e4a982",
+      "311": "6676cd3179c95296f0ccbcd44883e1dfc622a0a13a8823de6d22b0b76393afb0",
+      "123": "fe67a952e34d8c7ef6dc2a221eee039b1165c1731e01c11a14d47096b33e71c4",
+      "132": "fe5ca602f204ab47bbf4b4dae290b0901bd00e5bddb52be6c37c50c5f1d00463",
+      "213": "d585ed8e441f4e226fc4bac4cfe1f84ff204e852f416bb3e67b3c47aa45bf51f",
+      "231": "7f50b389b9eb58852095c08b672908d4b579a2c033544851682a623390822eb6",
+      "312": "f878232cf77bf813e633bde09ff720d360e7c07eef167eb98ead087bbd8a4045",
+      "321": "00af3cac07ce8bc46816acd76af49e0d2ce6c3b9608b673e1c327a770cd591f3",
+      "114": "161ba39b90e4136adbd12299718f0d092b6f4278ae64530eeb1ae9d90706053c",
+      "141": "75230bab4048c89e636d842d4ce9f31c9be495c26f1ea7e308a94d828bd619fa",
+      "411": "d0f1b4f84e795e0be5f3e1784019fe5d42a462f8cc35eed7586ca710777809db"
+    }
+  }
+}
