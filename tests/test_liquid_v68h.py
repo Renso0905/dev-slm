@@ -2,10 +2,12 @@
 
 from collections import Counter
 from itertools import product
+from pathlib import Path
 
 import pytest
 
-from dev_slm_liquid.v68h import FOCAL, PARTS, comparisons, decompose, identity, recurrence
+from dev_slm_liquid.v5_report import read
+from dev_slm_liquid.v68h import FOCAL, PARTS, REFERENCE, comparisons, decompose, identity, recurrence
 
 
 def test_grid_is_complete_and_matched():
@@ -66,3 +68,39 @@ def test_identity_checks_both_endpoints():
         for field in cell:
             with pytest.raises(ValueError, match="drift"):
                 identity({**rows, k: {**cell, field: 0}}, refs)
+
+
+def test_archived_swaps_reproduce_full_grid():
+    ref = read(REFERENCE)
+    report = read(Path("reports/bi_liquid_v68h.json"))
+    assert report["source_plan"] == ref["plan_sha256"]
+    assert report["prompts"] == ref["prompts"] and report["labels"] == ref["labels"]
+    assert tuple(report["parts"]) == PARTS
+    assert set(report["records"]) == {k for k, _, _ in comparisons()}
+    endpoints = {}
+    for name, a, b in comparisons():
+        row = report["records"][name]
+        assert tuple(row["a"]) == a and tuple(row["b"]) == b
+        cells = row["cells"]
+        refs = [ref["records"][h][s]["trace"][str(t)] for h, s, t in (a, b)]
+        identity(cells, refs)
+        for k, v in decompose(cells).items():
+            assert row[k] == v
+        for bit, source in zip("01", (a, b), strict=True):
+            own = cells[bit * 5]
+            assert endpoints.setdefault(source, own) == own
+        for v in cells.values():
+            assert 0 <= v["groups"] <= 300 and 0 <= v["aligned"] <= 1
+        if name in FOCAL:
+            assert row["recurrence"] == recurrence(cells)
+        else:
+            assert "recurrence" not in row
+    assert len(endpoints) == 30
+
+
+def test_680704_late_group_threshold_in_the_archived_factorial():
+    report = read(Path("reports/bi_liquid_v68h.json"))
+    for t in (2208, 2304):
+        row = report["records"][f"history.960-672.680704.{t}"]
+        for bits, score in row["cells"].items():
+            assert (score["groups"] >= 35) == (bits[0] + bits[2] + bits[3] == "111")
