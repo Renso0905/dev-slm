@@ -31,18 +31,24 @@ POSITIONS = UPDATES * BATCH * (WIDTH - 1)
 PRIOR = Path("reports/bi_liquid_balance.json")
 
 
-def stories(tok, cache):
+def stories(tok, cache, *, reserve=False, confirmation=False):
     require(cache.is_file(), "Expected verified filtered cache")
     start = 2 * ROWS + STEPS * BATCH
-    rows, tests = windows(*filtered(None, cache), tok, start + STEPS * BATCH, 4 * HOLDOUT, STORY_WIDTH)
-    _, confirm, audit, fresh = tests.split(HOLDOUT)
+    size = (6 if confirmation else 5 if reserve else 4) * HOLDOUT
+    rows, tests = windows(*filtered(None, cache), tok, start + STEPS * BATCH, size, STORY_WIDTH)
+    _, confirm, audit, fresh, *extra = tests.split(HOLDOUT)
     old = read(PRIOR)
     require(digest(rows[2 * ROWS : start, :WIDTH].contiguous()) == old["story_pool"], "Previous training slice changed")
     held = dict(confirm=confirm, audit=audit)
     require({k: digest(x) for k, x in held.items()} == old["held"], "Story evaluation changed")
     prefixes = torch.cat((rows[:, :WIDTH], tests[:, :WIDTH]))
     require(len(set(map(tuple, prefixes.tolist()))) == len(prefixes), "Duplicate story prefix")
-    return rows[start:, :WIDTH].contiguous().view(STEPS, BATCH, WIDTH), dict(**held, fresh=fresh)
+    held["fresh"] = fresh
+    if reserve:
+        held["reserve"] = extra[0]
+    if confirmation:
+        held["confirmation"] = extra[1]
+    return rows[start:, :WIDTH].contiguous().view(STEPS, BATCH, WIDTH), held
 
 
 def mix(game, text):
@@ -116,17 +122,21 @@ def run(a, tok, seed, tier, arm, rows):
     print(name, after, stats["seconds"], flush=True)
 
 
-def args(*, evaluation=False, report=False):
+def parser(*, evaluation=False, report=False, arms=ARMS, default_arms=None):
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("tokenizer", "root", "balanced", "cache", "out"):
         p.add_argument(name, type=Path)
     p.add_argument("--seeds", nargs="+", type=int, choices=SEEDS, default=SEEDS)
-    p.add_argument("--arms", nargs="+", choices=ARMS, default=ARMS)
+    p.add_argument("--arms", nargs="+", choices=arms, default=default_arms or arms)
     if report:
         p.add_argument("--dest", required=True, type=Path)
     if evaluation:
         p.add_argument("--prior", action="store_true", help="Replay only the common starting points")
-    a = p.parse_args()
+    return p
+
+
+def args(**options):
+    a = parser(**options).parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     return a
 

@@ -25,15 +25,15 @@ from .wheels import LOOPS
 
 
 @torch.inference_mode()
-def language(model, rows):
+def language(model, rows, *, loops=LOOPS):
     require(not model.training and rows.shape == (HOLDOUT, WIDTH + 1), "Wrong story panel")
     values = []
     hits = 0
     rotated = []
     rotated_hits = 0
     for batch in rows.split(BATCH):
-        hidden, _, depth = model.forward_hidden(batch[:, :-1], num_loops=LOOPS)
-        require(depth == LOOPS, "Depth drift")
+        hidden, _, depth = model.forward_hidden(batch[:, :-1], num_loops=loops)
+        require(depth == loops, "Depth drift")
         logits = model.embedder.project_logits(hidden).float()
         y = batch[:, 1:]
         values.append(F.cross_entropy(logits.flatten(0, 1), y.flatten(), reduction="none").mean())

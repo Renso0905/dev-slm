@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 804" role="img" aria-labelledby="title desc">
+<title id="title">Bi-Liquid BACA v6.3 · Seed 1701 separated from the other two seeds by rehearsal</title>
+<desc id="desc">Five checkpoints on the direct path to the balanced parent. The chart compares matching and nonmatching attention, game and story entropy, and match and write weight norms.</desc>
+<rect width="1080" height="804" fill="#fafbfc"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#172e40">
+<text x="35" y="40" font-size="26" fill="#172e40" font-weight="700" text-anchor="start">The attention split was visible by rehearsal</text>
+<circle cx="740" cy="33" r="6" fill="#b94019"/>
+<text x="752" y="39" font-size="17" fill="#172e40" font-weight="600" text-anchor="start">1701</text>
+<circle cx="844" cy="33" r="6" fill="#006e73"/>
+<text x="856" y="39" font-size="17" fill="#172e40" font-weight="600" text-anchor="start">1702</text>
+<circle cx="948" cy="33" r="6" fill="#4953b1"/>
+<text x="960" y="39" font-size="17" fill="#172e40" font-weight="600" text-anchor="start">1703</text>
+<text x="35" y="69" font-size="16" fill="#466070" font-weight="400" text-anchor="start">Bi-Liquid BACA v5.9 — 3M (Balanced) · Ancestors of #93 · Final query over 63 positions · Spacing by stage, independent of duration</text>
+<text x="38" y="108" font-size="18" fill="#172e40" font-weight="650" text-anchor="start">Matching outcomes  ·  % of attention</text>
+<path d="M74 130h420" stroke="#cfdce3"/>
+<text x="62" y="135" font-size="14" fill="#526575" font-weight="400" text-anchor="end">60</text>
+<path d="M74 175h420" stroke="#cfdce3"/>
+<text x="62" y="180" font-size="14" fill="#526575" font-weight="400" text-anchor="end">40</text>
+<path d="M74 220h420" stroke="#cfdce3"/>
+<text x="62" y="225" font-size="14" fill="#526575" font-weight="400" text-anchor="end">20</text>
+<path d="M74 265h420" stroke="#cfdce3"/>
+<text x="62" y="270" font-size="14" fill="#526575" font-weight="400" text-anchor="end">0</text>
+<text x="74" y="290" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Init</text>
+<text x="179" y="290" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Rehearsal</text>
+<text x="284" y="290" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Agreement</text>
+<text x="389" y="290" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Formats</text>
+<text x="494" y="290" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">#93</text>
+<polyline points="74,231.95 179,259.58 284,258.26 389,249.54 494,249.79" fill="none" stroke="#b94019" stroke-width="3"/>
+<circle cx="74" cy="231.95" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="179" cy="259.58" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="284" cy="258.26" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="389" cy="249.54" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="494" cy="249.79" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<polyline points="74,226.42 179,220.4 284,209.55 389,138.37 494,144.32" fill="none" stroke="#006e73" stroke-width="3"/>
+<circle cx="74" cy="226.42" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="179" cy="220.4" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="284" cy="209.55" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="389" cy="138.37" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="494" cy="144.32" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<polyline points="74,230.78 179,220.73 284,208.59 389,151.25 494,144.91" fill="none" stroke="#4953b1" stroke-width="3"/>
+<circle cx="74" cy="230.78" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="179" cy="220.73" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="284" cy="208.59" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="389" cy="151.25" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="494" cy="144.91" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<text x="566" y="108" font-size="18" fill="#172e40" font-weight="650" text-anchor="start">Other outcomes  ·  % of attention</text>
+<path d="M602 130h420" stroke="#cfdce3"/>
+<text x="590" y="135" font-size="14" fill="#526575" font-weight="400" text-anchor="end">40</text>
+<path d="M602 175h420" stroke="#cfdce3"/>
+<text x="590" y="180" font-size="14" fill="#526575" font-weight="400" text-anchor="end">26.6667</text>
+<path d="M602 220h420" stroke="#cfdce3"/>
+<text x="590" y="225" font-size="14" fill="#526575" font-weight="400" text-anchor="end">13.3333</text>
+<path d="M602 265h420" stroke="#cfdce3"/>
+<text x="590" y="270" font-size="14" fill="#526575" font-weight="400" text-anchor="end">0</text>
+<text x="602" y="290" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Init</text>
+<text x="707" y="290" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Rehearsal</text>
+<text x="812" y="290" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Agreement</text>
+<text x="917" y="290" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Formats</text>
+<text x="1022" y="290" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">#93</text>
+<polyline points="602,147.49 707,243.78 812,238.4 917,195.62 1022,197.96" fill="none" stroke="#b94019" stroke-width="3"/>
+<circle cx="602" cy="147.49" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="707" cy="243.78" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="812" cy="238.4" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="917" cy="195.62" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="1022" cy="197.96" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<polyline points="602,178.84 707,166.08 812,185.3 917,257.09 1022,256.23" fill="none" stroke="#006e73" stroke-width="3"/>
+<circle cx="602" cy="178.84" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="707" cy="166.08" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="812" cy="185.3" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="917" cy="257.09" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="1022" cy="256.23" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<polyline points="602,192.92 707,138.87 812,181.29 917,250.42 1022,252.09" fill="none" stroke="#4953b1" stroke-width="3"/>
+<circle cx="602" cy="192.92" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="707" cy="138.87" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="812" cy="181.29" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="917" cy="250.42" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="1022" cy="252.09" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<text x="38" y="339" font-size="18" fill="#172e40" font-weight="650" text-anchor="start">Game entropy  ·  nats</text>
+<path d="M74 361h420" stroke="#cfdce3"/>
+<text x="62" y="366" font-size="14" fill="#526575" font-weight="400" text-anchor="end">4.2</text>
+<path d="M74 406h420" stroke="#cfdce3"/>
+<text x="62" y="411" font-size="14" fill="#526575" font-weight="400" text-anchor="end">3.4</text>
+<path d="M74 451h420" stroke="#cfdce3"/>
+<text x="62" y="456" font-size="14" fill="#526575" font-weight="400" text-anchor="end">2.6</text>
+<path d="M74 496h420" stroke="#cfdce3"/>
+<text x="62" y="501" font-size="14" fill="#526575" font-weight="400" text-anchor="end">1.8</text>
+<text x="74" y="521" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Init</text>
+<text x="179" y="521" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Rehearsal</text>
+<text x="284" y="521" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Agreement</text>
+<text x="389" y="521" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Formats</text>
+<text x="494" y="521" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">#93</text>
+<polyline points="74,404.43 179,392.33 284,389.56 389,386.76 494,369.44" fill="none" stroke="#b94019" stroke-width="3"/>
+<circle cx="74" cy="404.43" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="179" cy="392.33" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="284" cy="389.56" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="389" cy="386.76" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="494" cy="369.44" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<polyline points="74,419.53 179,438.5 284,439.41 389,485.63 494,483.94" fill="none" stroke="#006e73" stroke-width="3"/>
+<circle cx="74" cy="419.53" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="179" cy="438.5" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="284" cy="439.41" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="389" cy="485.63" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="494" cy="483.94" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<polyline points="74,405.56 179,442.03 284,441.85 389,467.3 494,470.6" fill="none" stroke="#4953b1" stroke-width="3"/>
+<circle cx="74" cy="405.56" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="179" cy="442.03" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="284" cy="441.85" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="389" cy="467.3" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="494" cy="470.6" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<text x="566" y="339" font-size="18" fill="#172e40" font-weight="650" text-anchor="start">Story entropy  ·  nats</text>
+<path d="M602 361h420" stroke="#cfdce3"/>
+<text x="590" y="366" font-size="14" fill="#526575" font-weight="400" text-anchor="end">4.2</text>
+<path d="M602 406h420" stroke="#cfdce3"/>
+<text x="590" y="411" font-size="14" fill="#526575" font-weight="400" text-anchor="end">3.8</text>
+<path d="M602 451h420" stroke="#cfdce3"/>
+<text x="590" y="456" font-size="14" fill="#526575" font-weight="400" text-anchor="end">3.4</text>
+<path d="M602 496h420" stroke="#cfdce3"/>
+<text x="590" y="501" font-size="14" fill="#526575" font-weight="400" text-anchor="end">3</text>
+<text x="602" y="521" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Init</text>
+<text x="707" y="521" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Rehearsal</text>
+<text x="812" y="521" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Agreement</text>
+<text x="917" y="521" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Formats</text>
+<text x="1022" y="521" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">#93</text>
+<polyline points="602,426.03 707,387.99 812,382.09 917,383.17 1022,384.13" fill="none" stroke="#b94019" stroke-width="3"/>
+<circle cx="602" cy="426.03" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="707" cy="387.99" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="812" cy="382.09" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="917" cy="383.17" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="1022" cy="384.13" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<polyline points="602,436.63 707,458.23 812,458.4 917,470.95 1022,419.76" fill="none" stroke="#006e73" stroke-width="3"/>
+<circle cx="602" cy="436.63" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="707" cy="458.23" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="812" cy="458.4" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="917" cy="470.95" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="1022" cy="419.76" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<polyline points="602,447.84 707,439.61 812,472.53 917,477.71 1022,442.32" fill="none" stroke="#4953b1" stroke-width="3"/>
+<circle cx="602" cy="447.84" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="707" cy="439.61" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="812" cy="472.53" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="917" cy="477.71" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="1022" cy="442.32" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<text x="38" y="570" font-size="18" fill="#172e40" font-weight="650" text-anchor="start">Matcher weight norm</text>
+<path d="M74 592h420" stroke="#cfdce3"/>
+<text x="62" y="597" font-size="14" fill="#526575" font-weight="400" text-anchor="end">6</text>
+<path d="M74 637h420" stroke="#cfdce3"/>
+<text x="62" y="642" font-size="14" fill="#526575" font-weight="400" text-anchor="end">5</text>
+<path d="M74 682h420" stroke="#cfdce3"/>
+<text x="62" y="687" font-size="14" fill="#526575" font-weight="400" text-anchor="end">4</text>
+<path d="M74 727h420" stroke="#cfdce3"/>
+<text x="62" y="732" font-size="14" fill="#526575" font-weight="400" text-anchor="end">3</text>
+<text x="74" y="752" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Init</text>
+<text x="179" y="752" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Rehearsal</text>
+<text x="284" y="752" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Agreement</text>
+<text x="389" y="752" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Formats</text>
+<text x="494" y="752" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">#93</text>
+<polyline points="74,715.18 179,666.74 284,652.01 389,641.18 494,625.33" fill="none" stroke="#b94019" stroke-width="3"/>
+<circle cx="74" cy="715.18" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="179" cy="666.74" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="284" cy="652.01" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="389" cy="641.18" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="494" cy="625.33" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<polyline points="74,715.8 179,673.79 284,658.16 389,642.42 494,626.64" fill="none" stroke="#006e73" stroke-width="3"/>
+<circle cx="74" cy="715.8" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="179" cy="673.79" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="284" cy="658.16" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="389" cy="642.42" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="494" cy="626.64" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<polyline points="74,714.54 179,659.53 284,644.04 389,627.33 494,611.87" fill="none" stroke="#4953b1" stroke-width="3"/>
+<circle cx="74" cy="714.54" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="179" cy="659.53" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="284" cy="644.04" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="389" cy="627.33" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="494" cy="611.87" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<text x="566" y="570" font-size="18" fill="#172e40" font-weight="650" text-anchor="start">Write weight norm</text>
+<path d="M602 592h420" stroke="#cfdce3"/>
+<text x="590" y="597" font-size="14" fill="#526575" font-weight="400" text-anchor="end">0.8</text>
+<path d="M602 637h420" stroke="#cfdce3"/>
+<text x="590" y="642" font-size="14" fill="#526575" font-weight="400" text-anchor="end">0.6</text>
+<path d="M602 682h420" stroke="#cfdce3"/>
+<text x="590" y="687" font-size="14" fill="#526575" font-weight="400" text-anchor="end">0.4</text>
+<path d="M602 727h420" stroke="#cfdce3"/>
+<text x="590" y="732" font-size="14" fill="#526575" font-weight="400" text-anchor="end">0.2</text>
+<text x="602" y="752" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Init</text>
+<text x="707" y="752" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Rehearsal</text>
+<text x="812" y="752" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Agreement</text>
+<text x="917" y="752" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">Formats</text>
+<text x="1022" y="752" font-size="14" fill="#172e40" font-weight="400" text-anchor="middle">#93</text>
+<polyline points="602,628.1 707,635.79 812,641.0 917,634.33 1022,628.76" fill="none" stroke="#b94019" stroke-width="3"/>
+<circle cx="602" cy="628.1" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="707" cy="635.79" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="812" cy="641.0" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="917" cy="634.33" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<circle cx="1022" cy="628.76" r="4.6" stroke="#fff" stroke-width="1.2" fill="#b94019"/>
+<polyline points="602,656.76 707,687.81 812,689.18 917,696.84 1022,690.58" fill="none" stroke="#006e73" stroke-width="3"/>
+<circle cx="602" cy="656.76" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="707" cy="687.81" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="812" cy="689.18" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="917" cy="696.84" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<circle cx="1022" cy="690.58" r="4.6" stroke="#fff" stroke-width="1.2" fill="#006e73"/>
+<polyline points="602,661.7 707,695.49 812,700.97 917,701.06 1022,695.27" fill="none" stroke="#4953b1" stroke-width="3"/>
+<circle cx="602" cy="661.7" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="707" cy="695.49" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="812" cy="700.97" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="917" cy="701.06" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<circle cx="1022" cy="695.27" r="4.6" stroke="#fff" stroke-width="1.2" fill="#4953b1"/>
+<text x="38" y="785" font-size="15" fill="#466070" font-weight="400" text-anchor="start">Init adds a fresh matcher to the trained wheel Core. The separate short context branch is excluded.</text>
+</g></svg>

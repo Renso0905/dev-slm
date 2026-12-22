@@ -1,0 +1,31 @@
+{
+  "issue": 60,
+  "reference": "1eb493d50bfd44fc0c0b41d3b451132805838c88",
+  "default": "Balanced 6M",
+  "v68j": {
+    "plan": "a93f2e2cbee13c97220c78a9e75910b22c0de5600dac4d22c7890aac1a0ee163",
+    "replay": "39b4c9c2c927bfb0682832b38f8dfc5dc006e4372f9678850ede3f4a15dfc440",
+    "scores": "62bf3f7880f1687b510f5ed4702ab05a01f68089682bf8cb4a5ded124a3c4007"
+  },
+  "design": "Both J pairs at J entry. Full binary factorial W M N R F. M exchanges exp_avg and exp_avg_sq together. N R F use all J paths.",
+  "paths": 64,
+  "targets_per_path": 4349952,
+  "primary": "S = fixed.11, mean over both late checkpoints",
+  "late": [
+    2208,
+    2304
+  ],
+  "secondary": "S at window end, once per NR",
+  "gap_min": 0.5,
+  "reciprocal_min_pct": 70,
+  "settings_min_pct": 75,
+  "denominator": "all planned settings per pair including below-floor gaps",
+  "behavior": {
+    "groups_min": 35,
+    "aligned_min": 0.8,
+    "D_strict_min": 0,
+    "late": "pass both ages",
+    "match": "00 fails and 11 passes and both hybrids match the proposed source",
+    "settings_min_pct": 75
+  }
+}

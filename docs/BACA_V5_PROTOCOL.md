@@ -1,4 +1,4 @@
-# BACA v5.0–5.5 research protocol
+# Bi-Liquid BACA v5.0–5.5 research protocol
 
 Issue #60, stacked on the v4.9 efficiency study. Preserve all frozen exports, the production path and benchmark isolation. Count neural weights plus lexical tables and the largest set of concurrent auxiliary weights against 3,000,000. Do not add external weights, task-specific supervision or benchmark examples to training.
 

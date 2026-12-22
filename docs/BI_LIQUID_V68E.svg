@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1110" height="545" viewBox="0 0 1110 545" role="img" aria-labelledby="title">
+<title id="title">Four paired tests of the update 960 switch, with late corrected groups and final agreement for all 16 continuations</title>
+<rect width="1110" height="545" rx="15" fill="#f6f8fb"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="32" y="43" font-size="26" font-weight="700" fill="#162f47" text-anchor="start">Seed 6301 on four new rehearsal streams</text>
+<text x="32" y="74" font-size="16" font-weight="400" fill="#475e73" text-anchor="start">Each row uses the same final 1,152 batches across the four arms. The discovery run is excluded.</text>
+<text x="32" y="174" font-size="15" font-weight="700" fill="#475e73" text-anchor="start">Stream</text>
+<text x="142" y="115" font-size="21" font-weight="700" fill="#006860" text-anchor="start">Mean corrected groups</text>
+<text x="142" y="139" font-size="15" font-weight="400" fill="#475e73" text-anchor="start">Seven fixed checkpoints, out of 300</text>
+<text x="194" y="172" font-size="16" font-weight="700" fill="#162f47" text-anchor="middle">672</text>
+<rect x="253" y="152" width="105" height="28" rx="5" fill="#162f47" fill-opacity="1"/>
+<text x="305" y="172" font-size="16" font-weight="700" fill="white" text-anchor="middle">960</text>
+<text x="416" y="172" font-size="16" font-weight="700" fill="#162f47" text-anchor="middle">1,152</text>
+<text x="527" y="172" font-size="16" font-weight="700" fill="#162f47" text-anchor="middle">Block</text>
+<text x="32" y="220" font-size="18" font-weight="700" fill="#162f47" text-anchor="start">680501</text>
+<rect x="142" y="187" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.06"/>
+<text x="194" y="221" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">0.00</text>
+<rect x="253" y="187" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.06"/>
+<text x="305" y="221" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">0.00</text>
+<rect x="364" y="187" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.06"/>
+<text x="416" y="221" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">0.00</text>
+<rect x="475" y="187" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.085"/>
+<text x="527" y="221" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">1.86</text>
+<text x="32" y="281" font-size="18" font-weight="700" fill="#162f47" text-anchor="start">680502</text>
+<rect x="142" y="248" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.085"/>
+<text x="194" y="282" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">1.86</text>
+<rect x="253" y="248" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.114"/>
+<text x="305" y="282" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">4.00</text>
+<rect x="364" y="248" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.79"/>
+<text x="416" y="282" font-size="19" font-weight="700" fill="white" text-anchor="middle">53.57</text>
+<rect x="475" y="248" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.083"/>
+<text x="527" y="282" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">1.71</text>
+<text x="32" y="342" font-size="18" font-weight="700" fill="#162f47" text-anchor="start">680503</text>
+<rect x="142" y="309" width="105" height="55" rx="5" fill="#006860" fill-opacity="1.0"/>
+<text x="194" y="343" font-size="19" font-weight="700" fill="white" text-anchor="middle">96.57</text>
+<rect x="253" y="309" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.07"/>
+<text x="305" y="343" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">0.71</text>
+<rect x="364" y="309" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.062"/>
+<text x="416" y="343" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">0.14</text>
+<rect x="475" y="309" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.064"/>
+<text x="527" y="343" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">0.29</text>
+<text x="32" y="403" font-size="18" font-weight="700" fill="#162f47" text-anchor="start">680504</text>
+<rect x="142" y="370" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.06"/>
+<text x="194" y="404" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">0.00</text>
+<rect x="253" y="370" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.064"/>
+<text x="305" y="404" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">0.29</text>
+<rect x="364" y="370" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.06"/>
+<text x="416" y="404" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">0.00</text>
+<rect x="475" y="370" width="105" height="55" rx="5" fill="#006860" fill-opacity="0.087"/>
+<text x="527" y="404" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">2.00</text>
+<text x="624" y="115" font-size="21" font-weight="700" fill="#3f4ba6" text-anchor="start">Final agreement</text>
+<text x="624" y="139" font-size="15" font-weight="400" fill="#475e73" text-anchor="start">Write sign and preferred read sign</text>
+<text x="676" y="172" font-size="16" font-weight="700" fill="#162f47" text-anchor="middle">672</text>
+<rect x="735" y="152" width="105" height="28" rx="5" fill="#162f47" fill-opacity="1"/>
+<text x="787" y="172" font-size="16" font-weight="700" fill="white" text-anchor="middle">960</text>
+<text x="898" y="172" font-size="16" font-weight="700" fill="#162f47" text-anchor="middle">1,152</text>
+<text x="1009" y="172" font-size="16" font-weight="700" fill="#162f47" text-anchor="middle">Block</text>
+<rect x="624" y="187" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.08"/>
+<text x="676" y="221" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">46.1%</text>
+<rect x="735" y="187" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.172"/>
+<text x="787" y="221" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">51.0%</text>
+<rect x="846" y="187" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.126"/>
+<text x="898" y="221" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">48.5%</text>
+<rect x="957" y="187" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.245"/>
+<text x="1009" y="221" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">54.8%</text>
+<rect x="624" y="248" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.426"/>
+<text x="676" y="282" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">64.5%</text>
+<rect x="735" y="248" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.347"/>
+<text x="787" y="282" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">60.3%</text>
+<rect x="846" y="248" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.922"/>
+<text x="898" y="282" font-size="19" font-weight="700" fill="white" text-anchor="middle">90.9%</text>
+<rect x="957" y="248" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.311"/>
+<text x="1009" y="282" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">58.3%</text>
+<rect x="624" y="309" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.951"/>
+<text x="676" y="343" font-size="19" font-weight="700" fill="white" text-anchor="middle">92.4%</text>
+<rect x="735" y="309" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.348"/>
+<text x="787" y="343" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">60.3%</text>
+<rect x="846" y="309" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.218"/>
+<text x="898" y="343" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">53.4%</text>
+<rect x="957" y="309" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.164"/>
+<text x="1009" y="343" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">50.5%</text>
+<rect x="624" y="370" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.147"/>
+<text x="676" y="404" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">49.6%</text>
+<rect x="735" y="370" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.188"/>
+<text x="787" y="404" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">51.8%</text>
+<rect x="846" y="370" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.089"/>
+<text x="898" y="404" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">46.5%</text>
+<rect x="957" y="370" width="105" height="55" rx="5" fill="#3f4ba6" fill-opacity="0.246"/>
+<text x="1009" y="404" font-size="19" font-weight="700" fill="#162f47" text-anchor="middle">54.9%</text>
+<rect x="32" y="447" width="1046" height="1" rx="0" fill="#c8d3dc" fill-opacity="1"/>
+<text x="32" y="477" font-size="16" font-weight="700" fill="#162f47" text-anchor="start">Discovery reference</text>
+<text x="211" y="477" font-size="16" font-weight="400" fill="#475e73" text-anchor="start">69.00 mean corrected groups and 92.4% agreement on the original 960 switch.</text>
+<text x="32" y="507" font-size="16" font-weight="700" fill="#162f47" text-anchor="start">Block</text>
+<text x="97" y="507" font-size="16" font-weight="400" fill="#475e73" text-anchor="start">The original 192 batches after update 960, followed by the new stream from update 1,153.</text>
+</g></svg>

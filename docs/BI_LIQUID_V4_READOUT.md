@@ -1,4 +1,4 @@
-# Why ownership swaps rarely reached v4's answer
+# Bi-Liquid BACA v4 · Why ownership swaps rarely reached the answer
 
 [Issue 60](https://github.com/Renso0905/dev-slm/issues/60) · [Original v4](BI_LIQUID_V4.md) · [Trace](../reports/v4_readout_trace.json) · [Comparison](../reports/v4_readout_compare.json) · [Wording check](../reports/v4_readout_stress.json) · [Fresh examples](../reports/v4_readout_confirm.json)
 

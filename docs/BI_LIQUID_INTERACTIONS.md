@@ -1,4 +1,4 @@
-# Can practice with two cues transfer to a different rule?
+# Bi-Liquid BACA · Transfer between two-cue rules
 
 **Yes, within a familiar format on two of three seeds.** Practicing either interaction let those two models handle the other one perfectly, including changes to individual pieces of evidence. Training for the same number of steps on one-cue rules gave at most 2/36 complete groups on either unfamiliar family. One seed continued to fail, and reversing the cue words broke the skill on all three. Stay at 3M.
 

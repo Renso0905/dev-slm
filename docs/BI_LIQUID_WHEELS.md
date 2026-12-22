@@ -1,4 +1,4 @@
-# Learning a hidden direction without the BACA reader
+# Bi-Liquid BACA · Learning a hidden direction without the reader
 
 **The original BACA Core learned to infer a hidden rule without the engineered reader.** All three seeds transferred to unseen wheel combinations at the longer training budget. They solved 400/432 paired audit cases, including termination, compared with 2/432 from matched shuffled training and zero with the Core residuals disabled. At one third of the training budget there was little separation from shuffled observations. Keep the default model and memory path unchanged. Direct bank recall failed after adaptation.
 

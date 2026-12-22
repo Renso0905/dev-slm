@@ -1,4 +1,4 @@
-# Format transfer at fixed capacity
+# Bi-Liquid BACA · Format transfer at fixed capacity
 
 Issue #60 continues #91. Fix the comparison before training. This is a synthetic development test. Keep the external harness sealed. Use no rule labels, entailment supervision, query examples or answer choices in training.
 

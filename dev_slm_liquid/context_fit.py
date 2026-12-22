@@ -50,12 +50,14 @@ def restore(root, wheels, out, seed, arm):
     return model, info
 
 
-def fit(model, rows, *, steps=STEPS, midpoint=None):
+def fit(model, rows, *, steps=STEPS, midpoint=None, trainable=None, step_depth=None, schedule_steps=None):
     if not rows.is_cuda or rows.shape != (steps, BATCH, WIDTH):
         raise ValueError("Expected the matched CUDA stream")
     model.train()
-    opt = torch.optim.AdamW(model.core.parameters(), lr=LR, weight_decay=0.01, fused=True)
-    wsd = WSDSchedule(steps, 24, 96)
+    params = list(model.core.parameters() if trainable is None else trainable)
+    opt = torch.optim.AdamW(params, lr=LR, weight_decay=0.01, fused=True)
+    # A prefix replay keeps the original decay boundary even when stopping early.
+    wsd = training_schedule(steps, schedule_steps)
     losses = []
     torch.cuda.synchronize()
     torch.cuda.reset_peak_memory_stats()
@@ -63,13 +65,14 @@ def fit(model, rows, *, steps=STEPS, midpoint=None):
     for step, batch in enumerate(rows):
         opt.param_groups[0]["lr"] = LR * wsd.lr_multiplier(step)
         opt.zero_grad(set_to_none=True)
+        depth = LOOPS if step_depth is None else step_depth(step)
         with torch.autocast("cuda", dtype=torch.bfloat16):
-            h, _, ran = model.forward_hidden(batch[:, :-1], num_loops=LOOPS)
+            h, _, ran = model.forward_hidden(batch[:, :-1], num_loops=depth)
             loss = vocabulary_loss(model, h, batch[:, 1:], 0)
-        if ran != LOOPS:
+        if ran != depth:
             raise ValueError("Depth drift")
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.core.parameters(), 1.0, error_if_nonfinite=True)
+        torch.nn.utils.clip_grad_norm_(params, 1.0, error_if_nonfinite=True)
         opt.step()
         losses.append(loss.detach())
         if midpoint is not None and step + 1 == steps // 2:
@@ -86,6 +89,13 @@ def fit(model, rows, *, steps=STEPS, midpoint=None):
         peak_bytes=peak,
         loss_by_64=[round(v, 5) for v in torch.stack(losses).view(-1, 64).mean(1).tolist()],
     )
+
+
+def training_schedule(steps, schedule_steps=None):
+    horizon = steps if schedule_steps is None else schedule_steps
+    if horizon < steps:
+        raise ValueError("Schedule ends before the training stream")
+    return WSDSchedule(horizon, 24, 96)
 
 
 def run(tok, root, wheels, out, seed, arm):

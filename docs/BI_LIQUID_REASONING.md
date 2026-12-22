@@ -1,4 +1,4 @@
-# BACA v5.6–5.9 development screen
+# Bi-Liquid BACA v5.6–5.9 development screen
 
 **The ordered reader can select the answer without the Core's residual updates on these problems.** On confirmation the variable-depth model solved 96 of 96 pairs at eight passes. Suppressing those updates while reading the prompt preserved all 96. Suppressing them only while decoding the next token left one successful pair. The difference is mostly in termination. It would be premature to use the full reader's score as evidence for scaling neural reasoning.
 

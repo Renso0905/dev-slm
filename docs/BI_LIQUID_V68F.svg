@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="795" viewBox="0 0 1050 795" role="img" aria-labelledby="title">
+<title id="title">Mean corrected groups across all 15 histories and continuations, and delayed emergence for the 672 history</title>
+<rect width="1050" height="795" rx="14" fill="#f5f8fb"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="34" y="45" font-size="26" font-weight="700" fill="#16324b" text-anchor="start">Seed 6301 develops a late evidence response after the 672 switch</text>
+<text x="34" y="76" font-size="16" font-weight="400" fill="#435b70" text-anchor="start">Each history is held fixed through update 1,152. Columns in the first table change the subsequent training batches.</text>
+<text x="34" y="121" font-size="20" font-weight="700" fill="#16324b" text-anchor="start">Mean corrected groups over seven checkpoints</text>
+<rect x="695" y="106" width="15" height="15" rx="5" fill="#3d48a1" fill-opacity="1.000"/>
+<text x="718" y="120" font-size="15" font-weight="600" fill="#3d48a1" text-anchor="start">Discovery</text>
+<rect x="845" y="106" width="15" height="15" rx="5" fill="#026459" fill-opacity="1.000"/>
+<text x="868" y="120" font-size="15" font-weight="600" fill="#026459" text-anchor="start">Other runs</text>
+<text x="34" y="161" font-size="16" font-weight="600" fill="#435b70" text-anchor="start">History</text>
+<text x="283" y="161" font-size="16" font-weight="600" fill="#435b70" text-anchor="middle">680201</text>
+<text x="445" y="161" font-size="16" font-weight="600" fill="#435b70" text-anchor="middle">680501</text>
+<text x="607" y="161" font-size="16" font-weight="600" fill="#435b70" text-anchor="middle">680502</text>
+<text x="769" y="161" font-size="16" font-weight="600" fill="#435b70" text-anchor="middle">680503</text>
+<text x="931" y="161" font-size="16" font-weight="600" fill="#435b70" text-anchor="middle">680504</text>
+<text x="34" y="203" font-size="17" font-weight="600" fill="#16324b" text-anchor="start">Historical</text>
+<rect x="205" y="173" width="156" height="47" rx="5" fill="#026459" fill-opacity="0.055"/>
+<text x="283.0" y="202.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0.00</text>
+<rect x="367" y="173" width="156" height="47" rx="5" fill="#026459" fill-opacity="0.055"/>
+<text x="445.0" y="202.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0.00</text>
+<rect x="529" y="173" width="156" height="47" rx="5" fill="#3d48a1" fill-opacity="0.618"/>
+<text x="607.0" y="202.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">53.57</text>
+<rect x="691" y="173" width="156" height="47" rx="5" fill="#026459" fill-opacity="0.056"/>
+<text x="769.0" y="202.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0.14</text>
+<rect x="853" y="173" width="156" height="47" rx="5" fill="#026459" fill-opacity="0.055"/>
+<text x="931.0" y="202.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0.00</text>
+<text x="34" y="256" font-size="17" font-weight="600" fill="#16324b" text-anchor="start">960 / 680201</text>
+<rect x="205" y="226" width="156" height="47" rx="5" fill="#3d48a1" fill-opacity="0.780"/>
+<text x="283.0" y="255.5" font-size="18" font-weight="650" fill="white" text-anchor="middle">69.00</text>
+<rect x="367" y="226" width="156" height="47" rx="5" fill="#026459" fill-opacity="0.075"/>
+<text x="445.0" y="255.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">1.86</text>
+<rect x="529" y="226" width="156" height="47" rx="5" fill="#026459" fill-opacity="0.073"/>
+<text x="607.0" y="255.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">1.71</text>
+<rect x="691" y="226" width="156" height="47" rx="5" fill="#026459" fill-opacity="0.058"/>
+<text x="769.0" y="255.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0.29</text>
+<rect x="853" y="226" width="156" height="47" rx="5" fill="#026459" fill-opacity="0.076"/>
+<text x="931.0" y="255.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">2.00</text>
+<text x="34" y="309" font-size="17" font-weight="600" fill="#16324b" text-anchor="start">672 / 680503</text>
+<rect x="205" y="279" width="156" height="47" rx="5" fill="#026459" fill-opacity="0.258"/>
+<text x="283.0" y="308.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">19.29</text>
+<rect x="367" y="279" width="156" height="47" rx="5" fill="#026459" fill-opacity="0.359"/>
+<text x="445.0" y="308.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">29.00</text>
+<rect x="529" y="279" width="156" height="47" rx="5" fill="#026459" fill-opacity="0.232"/>
+<text x="607.0" y="308.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">16.86</text>
+<rect x="691" y="279" width="156" height="47" rx="5" fill="#3d48a1" fill-opacity="1.000"/>
+<text x="769.0" y="308.5" font-size="18" font-weight="650" fill="white" text-anchor="middle">96.57</text>
+<rect x="853" y="279" width="156" height="47" rx="5" fill="#026459" fill-opacity="0.321"/>
+<text x="931.0" y="308.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">25.29</text>
+<rect x="34" y="353" width="975" height="1" rx="5" fill="#b9cbd6" fill-opacity="1.000"/>
+<text x="34" y="395" font-size="20" font-weight="700" fill="#16324b" text-anchor="start">672 history at each rehearsal update</text>
+<text x="34" y="422" font-size="16" font-weight="400" fill="#435b70" text-anchor="start">The four additional continuations first reached 35 corrected groups at update 2,112 or 2,208.</text>
+<text x="34" y="463" font-size="16" font-weight="600" fill="#435b70" text-anchor="start">Continuation</text>
+<text x="260" y="463" font-size="16" font-weight="600" fill="#435b70" text-anchor="middle">1,728</text>
+<text x="375" y="463" font-size="16" font-weight="600" fill="#435b70" text-anchor="middle">1,824</text>
+<text x="490" y="463" font-size="16" font-weight="600" fill="#435b70" text-anchor="middle">1,920</text>
+<text x="605" y="463" font-size="16" font-weight="600" fill="#435b70" text-anchor="middle">2,016</text>
+<text x="720" y="463" font-size="16" font-weight="600" fill="#435b70" text-anchor="middle">2,112</text>
+<text x="835" y="463" font-size="16" font-weight="600" fill="#435b70" text-anchor="middle">2,208</text>
+<text x="950" y="463" font-size="16" font-weight="600" fill="#435b70" text-anchor="middle">2,304</text>
+<text x="34" y="502" font-size="17" font-weight="600" fill="#3d48a1" text-anchor="start">680503</text>
+<rect x="205" y="474" width="110" height="43" rx="5" fill="#3d48a1" fill-opacity="1.000"/>
+<text x="260.0" y="501.5" font-size="18" font-weight="650" fill="white" text-anchor="middle">117</text>
+<rect x="320" y="474" width="110" height="43" rx="5" fill="#3d48a1" fill-opacity="1.000"/>
+<text x="375.0" y="501.5" font-size="18" font-weight="650" fill="white" text-anchor="middle">134</text>
+<rect x="435" y="474" width="110" height="43" rx="5" fill="#3d48a1" fill-opacity="0.769"/>
+<text x="490.0" y="501.5" font-size="18" font-weight="650" fill="white" text-anchor="middle">68</text>
+<rect x="550" y="474" width="110" height="43" rx="5" fill="#3d48a1" fill-opacity="0.927"/>
+<text x="605.0" y="501.5" font-size="18" font-weight="650" fill="white" text-anchor="middle">83</text>
+<rect x="665" y="474" width="110" height="43" rx="5" fill="#3d48a1" fill-opacity="1.000"/>
+<text x="720.0" y="501.5" font-size="18" font-weight="650" fill="white" text-anchor="middle">141</text>
+<rect x="780" y="474" width="110" height="43" rx="5" fill="#3d48a1" fill-opacity="0.706"/>
+<text x="835.0" y="501.5" font-size="18" font-weight="650" fill="white" text-anchor="middle">62</text>
+<rect x="895" y="474" width="110" height="43" rx="5" fill="#3d48a1" fill-opacity="0.800"/>
+<text x="950.0" y="501.5" font-size="18" font-weight="650" fill="white" text-anchor="middle">71</text>
+<text x="34" y="551" font-size="17" font-weight="600" fill="#16324b" text-anchor="start">680201</text>
+<rect x="205" y="523" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.055"/>
+<text x="260.0" y="550.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0</text>
+<rect x="320" y="523" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.055"/>
+<text x="375.0" y="550.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0</text>
+<rect x="435" y="523" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.107"/>
+<text x="490.0" y="550.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">5</text>
+<rect x="550" y="523" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.338"/>
+<text x="605.0" y="550.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">27</text>
+<rect x="665" y="523" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.485"/>
+<text x="720.0" y="550.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">41</text>
+<rect x="780" y="523" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.454"/>
+<text x="835.0" y="550.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">38</text>
+<rect x="895" y="523" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.307"/>
+<text x="950.0" y="550.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">24</text>
+<text x="34" y="600" font-size="17" font-weight="600" fill="#16324b" text-anchor="start">680501</text>
+<rect x="205" y="572" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.055"/>
+<text x="260.0" y="599.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0</text>
+<rect x="320" y="572" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.055"/>
+<text x="375.0" y="599.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0</text>
+<rect x="435" y="572" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.076"/>
+<text x="490.0" y="599.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">2</text>
+<rect x="550" y="572" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.076"/>
+<text x="605.0" y="599.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">2</text>
+<rect x="665" y="572" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.937"/>
+<text x="720.0" y="599.5" font-size="18" font-weight="650" fill="white" text-anchor="middle">84</text>
+<rect x="780" y="572" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.717"/>
+<text x="835.0" y="599.5" font-size="18" font-weight="650" fill="white" text-anchor="middle">63</text>
+<rect x="895" y="572" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.601"/>
+<text x="950.0" y="599.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">52</text>
+<text x="34" y="649" font-size="17" font-weight="600" fill="#16324b" text-anchor="start">680502</text>
+<rect x="205" y="621" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.055"/>
+<text x="260.0" y="648.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0</text>
+<rect x="320" y="621" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.055"/>
+<text x="375.0" y="648.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0</text>
+<rect x="435" y="621" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.055"/>
+<text x="490.0" y="648.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0</text>
+<rect x="550" y="621" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.055"/>
+<text x="605.0" y="648.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0</text>
+<rect x="665" y="621" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.170"/>
+<text x="720.0" y="648.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">11</text>
+<rect x="780" y="621" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.653"/>
+<text x="835.0" y="648.5" font-size="18" font-weight="650" fill="white" text-anchor="middle">57</text>
+<rect x="895" y="621" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.580"/>
+<text x="950.0" y="648.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">50</text>
+<text x="34" y="698" font-size="17" font-weight="600" fill="#16324b" text-anchor="start">680504</text>
+<rect x="205" y="670" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.055"/>
+<text x="260.0" y="697.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0</text>
+<rect x="320" y="670" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.055"/>
+<text x="375.0" y="697.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0</text>
+<rect x="435" y="670" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.055"/>
+<text x="490.0" y="697.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">0</text>
+<rect x="550" y="670" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.191"/>
+<text x="605.0" y="697.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">13</text>
+<rect x="665" y="670" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.591"/>
+<text x="720.0" y="697.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">51</text>
+<rect x="780" y="670" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.706"/>
+<text x="835.0" y="697.5" font-size="18" font-weight="650" fill="white" text-anchor="middle">62</text>
+<rect x="895" y="670" width="110" height="43" rx="5" fill="#026459" fill-opacity="0.591"/>
+<text x="950.0" y="697.5" font-size="18" font-weight="650" fill="#16324b" text-anchor="middle">51</text>
+<text x="34" y="755" font-size="16" font-weight="400" fill="#435b70" text-anchor="start">Each group requires all eight answers correct with matching evidence locations supplied. Maximum 300 groups.</text>
+</g></svg>

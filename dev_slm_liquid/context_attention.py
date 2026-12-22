@@ -23,13 +23,13 @@ LONG = ("review", "long", "review_null", "long_null")
 MODES = (*SHORT, *LONG)
 
 
-def summarize(features, writes, projection):
+def summarize(features, writes, projection, *, scale=6):
     """Read a scalar written at j by comparing the current state with the state at j-1."""
     n = features.size(1)
     with torch.autocast(features.device.type, enabled=False):
         q = F.normalize(projection(features.float()), dim=-1)
         k = F.pad(q[:, :-1], (0, 0, 1, 0))
-        logits = 6 * (q @ k.transpose(1, 2))
+        logits = scale * (q @ k.transpose(1, 2))
         future = torch.ones((n, n), dtype=torch.bool, device=q.device).triu(1)
         weights = logits.masked_fill(future, -torch.inf).softmax(-1)
         length = torch.arange(1, n + 1, device=q.device).view(1, n, 1)
@@ -39,10 +39,18 @@ def summarize(features, writes, projection):
 class Attentive(nn.Module):
     """Use the same local features, scalar writes and recurrent refinement for both controls."""
 
-    def __init__(self, core):
+    def __init__(self, core, *, learn_temperature=False):
         super().__init__()
         self.base = core
         self.match = nn.Linear(192, 32, bias=False)
+        if learn_temperature:
+            self.temperature = nn.Parameter(torch.tensor(6.0))
+
+    def match_scale(self):
+        if not hasattr(self, "temperature"):
+            return 6
+        # Select the live branch at the floor, including on builds with a zero clamp derivative there.
+        return torch.where(self.temperature >= 6, self.temperature, 6.0)
 
     def forward(self, x, loops, disable=False, *, observe=None):
         core = self.base
@@ -51,7 +59,7 @@ class Attentive(nn.Module):
         window = F.pad(core.input(x), (0, 0, 3, 0)).unfold(1, 4, 1).flatten(2)
         a, b = core.local(window).chunk(2, -1)
         features = core.norm(F.silu(a) * b)
-        context = summarize(features, core.write(features), self.match)
+        context = summarize(features, core.write(features), self.match, scale=self.match_scale())
         h = features
         for depth in range(1, loops + 1):
             h = core.update(h + core.step(torch.cat((h, features, features * context), -1)))

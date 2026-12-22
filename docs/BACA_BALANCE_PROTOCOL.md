@@ -1,4 +1,6 @@
-# Balanced practice under 3M
+# Bi-Liquid BACA v5.9 — 3M (Balanced) · Practice protocol
+
+[Bi-Liquid BACA model index](BI_LIQUID_BACA.md)
 
 Issue #60 continues #92. Freeze the design before fitting. This is a development comparison. Keep defaults unchanged and the external benchmark sealed. Use the existing verified filtered story cache, project weights and forward-only synthetic practice. Never train on probes, task-specific entailment labels or benchmark examples.
 

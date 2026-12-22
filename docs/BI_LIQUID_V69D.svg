@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1110 1030" role="img" aria-labelledby="title desc">
+<title id="title">Recovery with visible two-token lookup</title>
+<desc id="desc">Mean complete groups per checkpoint on four panels, followed by the lower exact recovery percentage across the two checkpoints for each trajectory. A shaded cell indicates passing all criteria twice.</desc>
+<rect x="0" y="0" width="1110" height="1030" fill="white"/><g font-family="Segoe UI, Arial, sans-serif">
+<text x="34" y="44" fill="#172f46" font-size="29" font-weight="700" text-anchor="start">Can visible tokens recover the missing evidence?</text>
+<text x="34" y="77" fill="#405a70" font-size="16" font-weight="400" text-anchor="start">Mean complete groups out of 300 across 12 trajectories and both late checkpoints. Every group requires eight correct answers.</text>
+<rect x="36" y="101" width="22" height="16" fill="#a24d22" rx="3"/>
+<text x="68" y="116" fill="#a24d22" font-size="17" font-weight="700" text-anchor="start">Native attention</text>
+<rect x="346" y="101" width="22" height="16" fill="#006e62" rx="3"/>
+<text x="378" y="116" fill="#006e62" font-size="17" font-weight="700" text-anchor="start">Two-token lookup</text>
+<rect x="656" y="101" width="22" height="16" fill="#364d94" rx="3"/>
+<text x="688" y="116" fill="#364d94" font-size="17" font-weight="700" text-anchor="start">Supplied locations</text>
+<text x="35" y="174" fill="#172f46" font-size="18" font-weight="700" text-anchor="start">Original</text>
+<rect x="188" y="140" width="49.41" height="14" fill="#a24d22" rx="3"/>
+<text x="245.41" y="153" fill="#a24d22" font-size="15" font-weight="700" text-anchor="start">6.4</text>
+<rect x="188" y="159" width="682.73" height="14" fill="#006e62" rx="3"/>
+<text x="878.73" y="172" fill="#006e62" font-size="15" font-weight="700" text-anchor="start">88.7</text>
+<rect x="188" y="178" width="683.05" height="14" fill="#364d94" rx="3"/>
+<text x="879.05" y="191" fill="#364d94" font-size="15" font-weight="700" text-anchor="start">88.7</text>
+<text x="35" y="240" fill="#172f46" font-size="18" font-weight="700" text-anchor="start">Reshuffled</text>
+<rect x="188" y="206" width="43.63" height="14" fill="#a24d22" rx="3"/>
+<text x="239.63" y="219" fill="#a24d22" font-size="15" font-weight="700" text-anchor="start">5.7</text>
+<rect x="188" y="225" width="638.78" height="14" fill="#006e62" rx="3"/>
+<text x="834.78" y="238" fill="#006e62" font-size="15" font-weight="700" text-anchor="start">83.0</text>
+<rect x="188" y="244" width="638.46" height="14" fill="#364d94" rx="3"/>
+<text x="834.46" y="257" fill="#364d94" font-size="15" font-weight="700" text-anchor="start">82.9</text>
+<text x="35" y="306" fill="#172f46" font-size="18" font-weight="700" text-anchor="start">Pool B</text>
+<rect x="188" y="272" width="35.61" height="14" fill="#a24d22" rx="3"/>
+<text x="231.61" y="285" fill="#a24d22" font-size="15" font-weight="700" text-anchor="start">4.6</text>
+<rect x="188" y="291" width="711.93" height="14" fill="#006e62" rx="3"/>
+<text x="907.93" y="304" fill="#006e62" font-size="15" font-weight="700" text-anchor="start">92.5</text>
+<rect x="188" y="310" width="710.97" height="14" fill="#364d94" rx="3"/>
+<text x="906.97" y="323" fill="#364d94" font-size="15" font-weight="700" text-anchor="start">92.3</text>
+<text x="35" y="372" fill="#172f46" font-size="18" font-weight="700" text-anchor="start">Pool C</text>
+<rect x="188" y="338" width="31.76" height="14" fill="#a24d22" rx="3"/>
+<text x="227.76" y="351" fill="#a24d22" font-size="15" font-weight="700" text-anchor="start">4.1</text>
+<rect x="188" y="357" width="656.75" height="14" fill="#006e62" rx="3"/>
+<text x="852.75" y="370" fill="#006e62" font-size="15" font-weight="700" text-anchor="start">85.3</text>
+<rect x="188" y="376" width="655.46" height="14" fill="#364d94" rx="3"/>
+<text x="851.46" y="389" fill="#364d94" font-size="15" font-weight="700" text-anchor="start">85.1</text>
+<text x="34" y="435" fill="#172f46" font-size="24" font-weight="700" text-anchor="start">Which corrected groups did lookup recover?</text>
+<text x="34" y="464" fill="#405a70" font-size="17" font-weight="400" text-anchor="start">Each percentage uses the weaker of two checkpoints and counts only groups that native attention missed.</text>
+<text x="34" y="493" fill="#405a70" font-size="17" font-weight="400" text-anchor="start">Green means the model cleared all thresholds twice. The last column requires success on all four panels.</text>
+<text x="104" y="535" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">Seed</text>
+<text x="284" y="535" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">Original</text>
+<text x="464" y="535" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">Reshuffled</text>
+<text x="644" y="535" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">Pool B</text>
+<text x="824" y="535" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">Pool C</text>
+<text x="1004" y="535" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">All four</text>
+<text x="104" y="571" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">692101</text>
+<rect x="204" y="550" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="284" y="571" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">98.5%</text>
+<rect x="384" y="550" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="464" y="571" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">97.8%</text>
+<rect x="564" y="550" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="644" y="571" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="744" y="550" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="824" y="571" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<text x="1004" y="571" fill="#006e62" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="104" y="606" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">692102</text>
+<rect x="204" y="585" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="284" y="606" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="384" y="585" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="464" y="606" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="564" y="585" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="644" y="606" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="744" y="585" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="824" y="606" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<text x="1004" y="606" fill="#006e62" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="104" y="641" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">692103</text>
+<rect x="204" y="620" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="284" y="641" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="384" y="620" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="464" y="641" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="564" y="620" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="644" y="641" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="744" y="620" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="824" y="641" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<text x="1004" y="641" fill="#006e62" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="104" y="676" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">692104</text>
+<rect x="204" y="655" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="284" y="676" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">99.1%</text>
+<rect x="384" y="655" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="464" y="676" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="564" y="655" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="644" y="676" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="744" y="655" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="824" y="676" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<text x="1004" y="676" fill="#006e62" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="104" y="711" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">692105</text>
+<rect x="204" y="690" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="284" y="711" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="384" y="690" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="464" y="711" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">98.8%</text>
+<rect x="564" y="690" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="644" y="711" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">98.9%</text>
+<rect x="744" y="690" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="824" y="711" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">98.7%</text>
+<text x="1004" y="711" fill="#006e62" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="104" y="746" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">692106</text>
+<rect x="204" y="725" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="284" y="746" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="384" y="725" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="464" y="746" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="564" y="725" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="644" y="746" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="744" y="725" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="824" y="746" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<text x="1004" y="746" fill="#006e62" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="104" y="781" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">692107</text>
+<rect x="204" y="760" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="284" y="781" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="384" y="760" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="464" y="781" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="564" y="760" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="644" y="781" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="744" y="760" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="824" y="781" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<text x="1004" y="781" fill="#006e62" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="104" y="816" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">692108</text>
+<rect x="204" y="795" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="284" y="816" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="384" y="795" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="464" y="816" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="564" y="795" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="644" y="816" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="744" y="795" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="824" y="816" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<text x="1004" y="816" fill="#006e62" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="104" y="851" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">692109</text>
+<rect x="204" y="830" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="284" y="851" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="384" y="830" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="464" y="851" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">97.8%</text>
+<rect x="564" y="830" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="644" y="851" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="744" y="830" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="824" y="851" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<text x="1004" y="851" fill="#006e62" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="104" y="886" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">692110</text>
+<rect x="204" y="865" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="284" y="886" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="384" y="865" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="464" y="886" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="564" y="865" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="644" y="886" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="744" y="865" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="824" y="886" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<text x="1004" y="886" fill="#006e62" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="104" y="921" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">692111</text>
+<rect x="204" y="900" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="284" y="921" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">98.6%</text>
+<rect x="384" y="900" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="464" y="921" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="564" y="900" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="644" y="921" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="744" y="900" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="824" y="921" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<text x="1004" y="921" fill="#006e62" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="104" y="956" fill="#172f46" font-size="17" font-weight="700" text-anchor="middle">692112</text>
+<rect x="204" y="935" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="284" y="956" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">99.1%</text>
+<rect x="384" y="935" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="464" y="956" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">100.0%</text>
+<rect x="564" y="935" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="644" y="956" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">99.3%</text>
+<rect x="744" y="935" width="160" height="30" fill="#d5eee5" rx="3"/>
+<text x="824" y="956" fill="#006e62" font-size="16" font-weight="700" text-anchor="middle">99.1%</text>
+<text x="1004" y="956" fill="#006e62" font-size="17" font-weight="700" text-anchor="middle">Yes</text>
+<text x="34" y="1004" fill="#405a70" font-size="16" font-weight="400" text-anchor="start">Pass requires a gap of ≥10, ≥35 lookup groups, ≥70% net recovery and ≥70% recovery of the specific missed groups.</text>
+</g></svg>

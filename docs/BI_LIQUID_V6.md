@@ -1,4 +1,6 @@
-# BACA v6.0 paired width pilot
+# Bi-Liquid BACA v6.0 · Comparing 3M (Continued) and 5M (Core Only)
+
+[Bi-Liquid BACA model index](BI_LIQUID_BACA.md)
 
 **The larger Core improved story prediction in all three seeds. We saw no consistent advantage on independent reasoning.** On the primary test, 5M solved 20 of 36 groups and the continued 3M baseline solved 21. The model sizes shared 19 successes. Each matched or beat the common starting score of 18. The identity of the starting checkpoint mattered more than the width increase. Keep 3M as a reasoning reference and 5M as a language candidate. This experiment provides little reason to scale the same update to 10M for reasoning.
 
@@ -6,9 +8,9 @@
 
 | Condition | New groups /36 | Earlier orders /36 | #93 fresh orders /36 | Earlier wheel pairs /432 | Fresh story loss | Next token | Next two /768 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Common start | 18 | 20 | 21 | 426 | 6.793 | 27.14% | 17 |
-| 3M | 21 | 21 | 21 | 424 | 6.354 | 33.32% | 41 |
-| 5M | 20 | 22 | 21 | 428 | 5.996 | 38.08% | 47 |
+| v5.9 — 3M (Balanced) · #93 | 18 | 20 | 21 | 426 | 6.793 | 27.14% | 17 |
+| v6.0 — 3M (Continued) | 21 | 21 | 21 | 424 | 6.354 | 33.32% | 41 |
+| v6.0 — 5M (Core Only) | 20 | 22 | 21 | 428 | 5.996 | 38.08% | 47 |
 | 3M shuffled | 0 | 0 | 0 | 425 | 6.347 | 33.49% | 40 |
 | 5M shuffled | 0 | 0 | 0 | 418 | 5.988 | 38.13% | 46 |
 
