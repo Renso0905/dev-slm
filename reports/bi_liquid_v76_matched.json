@@ -1,0 +1,26 @@
+{
+  "panels": [
+    "v6_original",
+    "v6_combined",
+    "v6_combined_records",
+    "v6_combined_query"
+  ],
+  "prompt_sha256": "02899892e9aee00dc7e8a03ea0a9db40ed0c528529bdf2d6ea523ecd4127e257",
+  "prompts": 384,
+  "groups": 12,
+  "pairs": 192,
+  "passes": 4,
+  "device": "cuda",
+  "optimizer_updates": 0,
+  "setting": "FP32 text only, greedy word then newline. Step zero.",
+  "results": {
+    "v7.6": {
+      "7101": {
+        "first": 0,
+        "paired": 0,
+        "solved": [],
+        "strict": []
+      }
+    }
+  }
+}
