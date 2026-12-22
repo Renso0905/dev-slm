@@ -140,16 +140,8 @@ def score_pair(folder, pair, nodes, small, probe, panels, prior):
     return dict(records=records, swaps=swaps, stats=summarize(pair, records))
 
 
-def run(a):
-    spec = plan()
-    meta = read(a.out / "verified.json")
-    require(
-        not a.report.exists() and meta["plan_sha256"] == LOCK and read(a.out / "plan.json") == spec,
-        "Wrong plan or existing output",
-    )
-    prior = read(PRIOR)["records"]
-    for name, pair in spec["pairs"].items():
-        validate(pair, meta["trees"][name], meta["origin"], prior)
+def reference_panels(a, spec):
+    """Verify the shared v6.8J/K panel and fixed evidence reference."""
     inputs, y, direction = development_panels(a, read(ARCHIVE))
     x = inputs["held"]
     other, labels, _, _ = panel(a)
@@ -173,6 +165,20 @@ def run(a):
     require(set(control["fixed"].values()) == {control["D"]}, "Probe D mismatch")
     panels = x, y, direction, anchor, cache(probe, other.cuda())
     print("Verified probe and panels", control["D"], flush=True)
+    return small, probe, panels, before, hashes, control
+
+
+def run(a):
+    spec = plan()
+    meta = read(a.out / "verified.json")
+    require(
+        not a.report.exists() and meta["plan_sha256"] == LOCK and read(a.out / "plan.json") == spec,
+        "Wrong plan or existing output",
+    )
+    prior = read(PRIOR)["records"]
+    for name, pair in spec["pairs"].items():
+        validate(pair, meta["trees"][name], meta["origin"], prior)
+    small, probe, panels, before, hashes, control = reference_panels(a, spec)
     results = {}
     for name, pair in spec["pairs"].items():
         results[name] = score_pair(a.out / name, pair, meta["trees"][name], small, probe, panels, prior)
