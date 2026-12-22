@@ -73,7 +73,8 @@ def archived(streams):
     return rows
 
 
-def reconstruct(a, pin, data, source):
+def reconstruct(a, pin, data, source, *, switch=672):
+    require(str(switch) in HISTORIES, "Unknown replay boundary")
     wheel, _, parent = make(a.root, a.wheels, 1701, "uniform")
     require(_fingerprint(parent) == pin["parent"] and _fingerprint(wheel) == pin["wheel"], "Parent drift")
     model = build(parent, wheel.core, SEED, "control")
@@ -86,7 +87,7 @@ def reconstruct(a, pin, data, source):
 
     def check(step, loss):
         key = str(step)
-        if step <= 672:
+        if step <= switch:
             block = losses[step // EVERY - 1]
             require((step, loss) == (block["step"], block["loss"]), "Historical loss drift")
             expected = old[key]
@@ -117,6 +118,8 @@ def fit(dest, start, state, rng, data, tail):
     require(initial == moments(state), "AdamW restore drift")
     torch.set_rng_state(rng[0])
     torch.cuda.set_rng_state(rng[1])
+    require(all(int(slot["step"]) == JOIN for slot in opt.state.values()), "AdamW clock drift")
+    require(torch.equal(torch.get_rng_state(), rng[0]) and torch.equal(torch.cuda.get_rng_state(), rng[1]), "RNG drift")
     hashes = {JOIN: snapshot(model, dest / f"{JOIN}.pt")}
     losses = {}
 
