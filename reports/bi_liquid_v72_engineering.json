@@ -1,0 +1,64 @@
+{
+  "schema": "v7.2-step-zero",
+  "parameters": 100000000,
+  "ledger": {
+    "language": 30151936,
+    "core": 43524608,
+    "matcher": 66560,
+    "workspace": 13586816,
+    "routing": 1575936,
+    "event": 157888,
+    "refiners": 6562048,
+    "local": 2228864,
+    "binding": 1312768,
+    "private": 98368,
+    "controller": 12288,
+    "spans": 525312,
+    "roles": 65536,
+    "verification": 131072
+  },
+  "optimizer_updates": 0,
+  "exact_scratch_reload": true,
+  "sha256": {
+    "v7.0": "fc1581b3c04bb99c67ec59ced9af7941ee005aea37ca3b2f614ac76fd66a44f0",
+    "v7.1": "b1e87913e0d100a84743b768ae0c7d3228df07a8cd6dab347b166c31347d3d20",
+    "v7.2": "7c47bd64559f320a64a5560ec066a3cba835c62d221c9537e826a95fac6b53a6"
+  },
+  "comparison": {
+    "v7.1": {
+      "tight_pack_slot_delta": 0.0809592604637146,
+      "loss": 2.455069065093994,
+      "swapped_answer_clarify_loss": 2.455069065093994,
+      "max_probability_delta": 0.0,
+      "hops_compact_spaced_prose": [
+        2,
+        0,
+        0
+      ],
+      "distinct_prose_subjects": 1
+    },
+    "v7.2": {
+      "tight_pack_slot_delta": 0.0,
+      "loss": 2.5292580127716064,
+      "swapped_answer_clarify_loss": 2.581418037414551,
+      "max_probability_delta": 0.02103346958756447,
+      "hops_compact_spaced_prose": [
+        2,
+        2,
+        2
+      ],
+      "distinct_prose_subjects": 2
+    }
+  },
+  "cuda": {
+    "device": "NVIDIA GeForce RTX 3080",
+    "torch": "2.9.1+cu130",
+    "precision": "BF16 autocast",
+    "positions": 1024,
+    "rounds": 6,
+    "packed_tokens": 256,
+    "span_actions": 2288,
+    "finite_gradient_tensors": 175,
+    "peak_allocated_MiB": 1024.9
+  }
+}
