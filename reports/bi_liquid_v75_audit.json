@@ -1,0 +1,682 @@
+{
+  "schema": "v7.5-step-zero",
+  "parameters": 100000000,
+  "sha256": {
+    "v7.0": "fc1581b3c04bb99c67ec59ced9af7941ee005aea37ca3b2f614ac76fd66a44f0",
+    "v7.1": "b1e87913e0d100a84743b768ae0c7d3228df07a8cd6dab347b166c31347d3d20",
+    "v7.2": "7c47bd64559f320a64a5560ec066a3cba835c62d221c9537e826a95fac6b53a6",
+    "v7.3": "f8c3f5d52f85b942b473d7820def45ed6e10dfd48b7a0ba6200d99db463a2f6d",
+    "v7.4": "1a5f6e2f938339cb1012f7ae43bcc9f9c33955381b95fc7a62787a7f5a44e96d",
+    "v7.5": "2a4694bfdba8f73369a64c88188fbabac0f388c3e481dc2c7505cf9cee34c823"
+  },
+  "optimizer_updates": 0,
+  "equal_v74_initialization": true,
+  "budgets": {
+    "balanced": {
+      "steps": 2304,
+      "positions": 16384,
+      "scored": 16352,
+      "depth": {
+        "4": 768,
+        "2": 768,
+        "6": 768
+      },
+      "policies": {
+        "rows": 1919,
+        "learned": 385
+      },
+      "mix_25_steps": {
+        "relations": 400,
+        "text": 400
+      }
+    },
+    "learned": {
+      "steps": 2304,
+      "positions": 16384,
+      "scored": 16352,
+      "depth": {
+        "4": 768,
+        "2": 768,
+        "6": 768
+      },
+      "policies": {
+        "learned": 2304
+      },
+      "mix_25_steps": {
+        "relations": 160,
+        "books": 160,
+        "text": 200,
+        "revision": 64,
+        "manuals": 80,
+        "analogy": 40,
+        "replay": 16,
+        "naming": 80
+      }
+    },
+    "rows": {
+      "steps": 2304,
+      "positions": 16384,
+      "scored": 16352,
+      "depth": {
+        "4": 768,
+        "2": 768,
+        "6": 768
+      },
+      "policies": {
+        "rows": 1919,
+        "learned": 385
+      },
+      "mix_25_steps": {
+        "relations": 160,
+        "books": 160,
+        "text": 200,
+        "revision": 64,
+        "manuals": 80,
+        "analogy": 40,
+        "replay": 16,
+        "naming": 80
+      }
+    },
+    "starts": {
+      "steps": 2304,
+      "positions": 16384,
+      "scored": 16352,
+      "depth": {
+        "4": 768,
+        "2": 768,
+        "6": 768
+      },
+      "policies": {
+        "starts": 1919,
+        "learned": 385
+      },
+      "mix_25_steps": {
+        "relations": 160,
+        "books": 160,
+        "text": 200,
+        "revision": 64,
+        "manuals": 80,
+        "analogy": 40,
+        "replay": 16,
+        "naming": 80
+      }
+    }
+  },
+  "sessions": {
+    "branches": {
+      "12": {
+        "action": "clarify",
+        "answer": "",
+        "proposed": "",
+        "verified": false,
+        "sufficient": false,
+        "reason": "ambiguous evidence"
+      },
+      "16": {
+        "action": "clarify",
+        "answer": "",
+        "proposed": "",
+        "verified": false,
+        "sufficient": false,
+        "reason": "ambiguous evidence"
+      },
+      "20": {
+        "action": "clarify",
+        "answer": "",
+        "proposed": "",
+        "verified": false,
+        "sufficient": false,
+        "reason": "ambiguous evidence"
+      },
+      "256": {
+        "action": "clarify",
+        "answer": "",
+        "proposed": "",
+        "verified": false,
+        "sufficient": false,
+        "reason": "ambiguous evidence"
+      },
+      "long": {
+        "action": "clarify",
+        "answer": "",
+        "proposed": "",
+        "verified": false,
+        "sufficient": false,
+        "reason": "ambiguous evidence"
+      }
+    },
+    "location": {
+      "action": "answer",
+      "answer": "Rome",
+      "proposed": "Rome",
+      "verified": true,
+      "sufficient": true,
+      "reason": "supported"
+    },
+    "unsupported": {
+      "action": "abstain",
+      "answer": "",
+      "proposed": "",
+      "verified": false,
+      "sufficient": false,
+      "reason": "no anchored path"
+    },
+    "supported": {
+      "action": "answer",
+      "answer": "Rome",
+      "proposed": "Rome",
+      "verified": true,
+      "sufficient": true,
+      "reason": "supported"
+    },
+    "passive": {
+      "action": "answer",
+      "answer": "Ben",
+      "proposed": "Ben",
+      "verified": true,
+      "sufficient": true,
+      "reason": "supported"
+    },
+    "ordinary": {
+      "action": "abstain",
+      "answer": "",
+      "proposed": "",
+      "verified": false,
+      "sufficient": false,
+      "reason": "no anchored path"
+    }
+  },
+  "retrieval": {
+    "button|color|blue": -0.005116770509630442,
+    "blue|means|open": -0.15988914668560028,
+    "car|color|red": 0.15227730572223663,
+    "garage|state|open": 0.012728625908493996
+  },
+  "controls": {
+    "normal": {
+      "amber": {
+        "first_action": "blue",
+        "correct": true,
+        "controller": "answer",
+        "support": "supported",
+        "strict_accept": true,
+        "fetched": [
+          false,
+          true
+        ],
+        "admitted": [
+          false,
+          true
+        ]
+      },
+      "silver": {
+        "first_action": "green",
+        "correct": true,
+        "controller": "answer",
+        "support": "supported",
+        "strict_accept": true,
+        "fetched": [
+          false,
+          true
+        ],
+        "admitted": [
+          false,
+          true
+        ]
+      }
+    },
+    "fixed": {
+      "amber": {
+        "first_action": "|",
+        "correct": false,
+        "controller": "abstain",
+        "support": "incomplete path",
+        "strict_accept": false,
+        "fetched": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "admitted": [
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "silver": {
+        "first_action": "|",
+        "correct": false,
+        "controller": "abstain",
+        "support": "incomplete path",
+        "strict_accept": false,
+        "fetched": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "admitted": [
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    },
+    "no_bonus": {
+      "amber": {
+        "first_action": "|",
+        "correct": false,
+        "controller": "abstain",
+        "support": "incomplete path",
+        "strict_accept": false,
+        "fetched": [
+          false,
+          true,
+          true,
+          true
+        ],
+        "admitted": [
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "silver": {
+        "first_action": "|",
+        "correct": false,
+        "controller": "abstain",
+        "support": "incomplete path",
+        "strict_accept": false,
+        "fetched": [
+          false,
+          true,
+          true,
+          true
+        ],
+        "admitted": [
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    },
+    "no_neural_binding": {
+      "amber": {
+        "first_action": "blue",
+        "correct": true,
+        "controller": "answer",
+        "support": "supported",
+        "strict_accept": true,
+        "fetched": [
+          false,
+          true
+        ],
+        "admitted": [
+          false,
+          true
+        ]
+      },
+      "silver": {
+        "first_action": "green",
+        "correct": true,
+        "controller": "answer",
+        "support": "supported",
+        "strict_accept": true,
+        "fetched": [
+          false,
+          true
+        ],
+        "admitted": [
+          false,
+          true
+        ]
+      }
+    },
+    "no_path_copy": {
+      "amber": {
+        "first_action": "|",
+        "correct": false,
+        "controller": "answer",
+        "support": "supported",
+        "strict_accept": false,
+        "fetched": [
+          false,
+          true
+        ],
+        "admitted": [
+          false,
+          true
+        ]
+      },
+      "silver": {
+        "first_action": "|",
+        "correct": false,
+        "controller": "answer",
+        "support": "supported",
+        "strict_accept": false,
+        "fetched": [
+          false,
+          true
+        ],
+        "admitted": [
+          false,
+          true
+        ]
+      }
+    },
+    "soft_only": {
+      "amber": {
+        "first_action": "|",
+        "correct": false,
+        "controller": "answer",
+        "support": "no anchored path",
+        "strict_accept": false,
+        "fetched": [
+          false,
+          false
+        ],
+        "admitted": [
+          false,
+          false
+        ]
+      },
+      "silver": {
+        "first_action": "|",
+        "correct": false,
+        "controller": "answer",
+        "support": "no anchored path",
+        "strict_accept": false,
+        "fetched": [
+          false,
+          false
+        ],
+        "admitted": [
+          false,
+          false
+        ]
+      }
+    },
+    "empty": {
+      "amber": {
+        "first_action": "No",
+        "correct": false,
+        "controller": "abstain",
+        "support": "no anchored path",
+        "strict_accept": false,
+        "fetched": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "admitted": [
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "silver": {
+        "first_action": "No",
+        "correct": false,
+        "controller": "abstain",
+        "support": "no anchored path",
+        "strict_accept": false,
+        "fetched": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "admitted": [
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    },
+    "no_linear_outputs": {
+      "amber": {
+        "first_action": "blue",
+        "correct": true,
+        "controller": "answer",
+        "support": "supported",
+        "strict_accept": true,
+        "fetched": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "admitted": [
+          false,
+          true,
+          true,
+          true
+        ]
+      },
+      "silver": {
+        "first_action": "green",
+        "correct": true,
+        "controller": "answer",
+        "support": "supported",
+        "strict_accept": true,
+        "fetched": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "admitted": [
+          false,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    "reordered": {
+      "amber": {
+        "first_action": "blue",
+        "correct": true,
+        "controller": "answer",
+        "support": "supported",
+        "strict_accept": true,
+        "fetched": [
+          false,
+          true
+        ],
+        "admitted": [
+          false,
+          true
+        ]
+      },
+      "silver": {
+        "first_action": "green",
+        "correct": true,
+        "controller": "answer",
+        "support": "supported",
+        "strict_accept": true,
+        "fetched": [
+          false,
+          true
+        ],
+        "admitted": [
+          false,
+          true
+        ]
+      }
+    },
+    "missing": {
+      "amber": {
+        "first_action": "|",
+        "correct": false,
+        "controller": "abstain",
+        "support": "incomplete path",
+        "strict_accept": false,
+        "fetched": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "admitted": [
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      "silver": {
+        "first_action": "|",
+        "correct": false,
+        "controller": "abstain",
+        "support": "incomplete path",
+        "strict_accept": false,
+        "fetched": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "admitted": [
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    }
+  },
+  "timed": {
+    "protected": {
+      "0": {
+        "norm_ratio": 1.0000190734863281,
+        "relative_drift": 3.195058161509223e-05,
+        "cosine": 1.0,
+        "decoded": "blue"
+      },
+      "1": {
+        "norm_ratio": 0.19085368514060974,
+        "relative_drift": 0.8108737468719482,
+        "cosine": 0.9926687479019165,
+        "decoded": "blue"
+      },
+      "4": {
+        "norm_ratio": 0.0013986945850774646,
+        "relative_drift": 0.9986706376075745,
+        "cosine": 0.9505426287651062,
+        "decoded": "blue"
+      },
+      "16": {
+        "norm_ratio": 6.998292064963607e-06,
+        "relative_drift": 1.0000015497207642,
+        "cosine": -0.21719573438167572,
+        "decoded": "blue"
+      }
+    },
+    "unprotected": {
+      "0": {
+        "norm_ratio": 2.56061053276062,
+        "relative_drift": 1.964743733406067,
+        "cosine": 0.7218020558357239,
+        "decoded": "blue"
+      },
+      "1": {
+        "norm_ratio": 1.4407531023025513,
+        "relative_drift": 1.2328556776046753,
+        "cosine": 0.5399386882781982,
+        "decoded": "blue"
+      },
+      "4": {
+        "norm_ratio": 0.7549425959587097,
+        "relative_drift": 1.0506248474121094,
+        "cosine": 0.3087160885334015,
+        "decoded": "blue"
+      },
+      "16": {
+        "norm_ratio": 0.5585646629333496,
+        "relative_drift": 1.042628288269043,
+        "cosine": 0.2013382464647293,
+        "decoded": "blue"
+      }
+    }
+  },
+  "retention": {
+    "initial": "on",
+    "warm": "on",
+    "after_24_distractors": "on",
+    "one_contradiction": "clarify",
+    "complementary_revision": "off",
+    "unrelated_lock": "on",
+    "restart": "off",
+    "other_session": "abstain"
+  },
+  "scaling": {
+    "8": {
+      "cpu_total_ms": [
+        267.31,
+        244.83,
+        219.67
+      ],
+      "history": 8,
+      "warm_hit": true,
+      "writes": 8,
+      "answer": "blue",
+      "support": "supported"
+    },
+    "128": {
+      "cpu_total_ms": [
+        631.64,
+        311.01,
+        288.71
+      ],
+      "history": 64,
+      "warm_hit": true,
+      "writes": 64,
+      "answer": "blue",
+      "support": "supported"
+    },
+    "1024": {
+      "cpu_total_ms": [
+        2474.75,
+        522.86,
+        481.65
+      ],
+      "history": 64,
+      "warm_hit": true,
+      "writes": 64,
+      "answer": "blue",
+      "support": "supported"
+    },
+    "4096": {
+      "cpu_total_ms": [
+        8412.68,
+        795.73,
+        890.62
+      ],
+      "history": 64,
+      "warm_hit": true,
+      "writes": 64,
+      "answer": "blue",
+      "support": "supported"
+    }
+  },
+  "gpu": {
+    "device": "NVIDIA GeForce RTX 3080",
+    "torch": "2.9.1+cu130",
+    "precision": "BF16 autocast",
+    "positions": 1024,
+    "rounds": 6,
+    "packed_tokens": 256,
+    "span_actions": 2288,
+    "finite_nonzero_gradient_tensors": 186,
+    "peak_allocated_MiB": 1134.7
+  }
+}
