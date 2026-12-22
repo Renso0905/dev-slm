@@ -16,14 +16,16 @@ from .v69_rules import decisions
 from .v69_train import ARMS, LAST, LOCK, START, design, validate
 
 
-def evaluate(folder, small, nodes, spec, panels):
+def evaluate(folder, small, nodes, spec, panels, *, grid=None):
     _, y, direction, held, other = panels
+    if grid is None:
+        grid = {"prefix": [START], **dict.fromkeys(ARMS, spec["evaluation"][1:])}
     result = {}
-    for arm in ("prefix", *ARMS):
+    for arm, ages in grid.items():
         dest = folder / arm
         require(read(dest / "verified.json") == nodes[arm], "Snapshot provenance drift")
         rows = {}
-        for age in [START] if arm == "prefix" else spec["evaluation"][1:]:
+        for age in ages:
             model = checkpoint(small, dest, age).cuda()
             before = _fingerprint(model)
             # Use only the held tokens and masks. No fixed donor read crosses lineages.
@@ -48,6 +50,14 @@ def run(a):
     )
     for pair in spec["pairs"]:
         validate(pair, meta["records"][str(pair["seed"])])
+    records, hashes, control = collect(a, spec, meta)
+    summary = decisions(records, spec)
+    save(a.report, dict(plan_sha256=LOCK, panel=hashes, reference=control, records=records, decisions=summary))
+    print(summary["comparison"], summary["reliable_induction"], flush=True)
+
+
+def collect(a, spec, meta, *, grid=None):
+    """Score a verified set of trajectory pairs on the same panels and readers."""
     _, probe, panels, before, hashes, control = reference_panels(a, reference_plan())
     require(hashes == spec["panel"], "Panel mismatch")
     sources = {r["parent"]: r for r in controls(a.rescue)}
@@ -55,12 +65,10 @@ def run(a):
     records = {}
     for pair in spec["pairs"]:
         key = str(pair["seed"])
-        records[key] = evaluate(a.out / key, small[pair["reader"]], meta["records"][key], spec, panels)
+        records[key] = evaluate(a.out / key, small[pair["reader"]], meta["records"][key], spec, panels, grid=grid)
         print(key, "scored", flush=True)
     require(_fingerprint(probe) == before, "Reference changed")
-    summary = decisions(records, spec)
-    save(a.report, dict(plan_sha256=LOCK, panel=hashes, reference=control, records=records, decisions=summary))
-    print(summary["comparison"], summary["reliable_induction"], flush=True)
+    return records, hashes, control
 
 
 if __name__ == "__main__":

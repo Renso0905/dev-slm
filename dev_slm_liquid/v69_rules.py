@@ -54,13 +54,15 @@ def describe(rows, rule):
     )
 
 
-def validate(records, spec):
+def validate(records, spec, *, grid=None):
+    if grid is None:
+        grid = {"prefix": [START], **dict.fromkeys(ARMS, spec["evaluation"][1:])}
     require(set(records) == {str(p["seed"]) for p in spec["pairs"]}, "Incomplete pairs")
     json.dumps(records, allow_nan=False)
     for pair in records.values():
-        require(set(pair) == {"prefix", *ARMS}, "Missing arm")
+        require(set(pair) == set(grid), "Missing arm")
         for arm, trace in pair.items():
-            ages = [START] if arm == "prefix" else spec["evaluation"][1:]
+            ages = grid[arm]
             require(set(trace) == set(map(str, ages)), "Incomplete trace")
             for age, row in trace.items():
                 require(("reassigned" in row) == (age == str(LAST)), "Reassignment drift")
