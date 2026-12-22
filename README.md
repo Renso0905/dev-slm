@@ -1,5 +1,7 @@
 # dev-slm
 
+The opt-in [Bi-Liquid BACA v7.0 100M engineering build](docs/BI_LIQUID_V7_ENGINEERING.md) includes a step-zero export, a scoped book demo and RTX 3080 measurements.
+
 For the local Unified 2M run, see [continuing training by time or update count](docs/READOUT_TRAINING.md). Use `.\readout.ps1` for status and `.\readout.ps1 --verify` to verify recovery.
 
 See the [unified 2M research roadmap](docs/ROADMAP.md) for curriculum preparation, the proposed pilot and the tests for generalization with external memory.
