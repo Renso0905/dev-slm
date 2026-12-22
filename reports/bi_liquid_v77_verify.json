@@ -1,0 +1,172 @@
+{
+  "sha256": "1efe5069c66c3f7eaf777f5b2e0ab9fb56f11304d3f7667213bdc0ec6d9c7f63",
+  "optimizer_updates": 0,
+  "forced": {
+    "operation": {
+      "field": "operator",
+      "first": "above",
+      "second": "below",
+      "verified": [
+        true,
+        false
+      ]
+    },
+    "hypothesis": {
+      "field": "hypothesis",
+      "first": [
+        "",
+        "above"
+      ],
+      "second": [
+        "",
+        "below"
+      ],
+      "verified": [
+        true,
+        false
+      ]
+    },
+    "synthesis": {
+      "field": "proposed",
+      "first": "yes",
+      "second": "no no no no no no no no",
+      "verified": [
+        true,
+        false
+      ]
+    },
+    "decompose": {
+      "field": "tree",
+      "first": [
+        "(0+2)",
+        "(1+(0+2))"
+      ],
+      "second": [
+        "(0+1)",
+        "(2+(0+1))"
+      ],
+      "verified": [
+        true,
+        true
+      ]
+    },
+    "missing": {
+      "field": "request",
+      "first": "What is the value of press limit?",
+      "second": "What is the value of press temperature?",
+      "verified": [
+        false,
+        false
+      ]
+    },
+    "query": {
+      "field": "candidates",
+      "first": [
+        "1",
+        "10",
+        "11",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "32",
+        "42",
+        "22",
+        "31",
+        "46",
+        "36",
+        "26",
+        "49",
+        "41",
+        "48",
+        "28",
+        "39",
+        "29"
+      ],
+      "second": [
+        "1",
+        "10",
+        "11",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "22",
+        "17",
+        "18",
+        "31",
+        "24",
+        "32",
+        "19"
+      ],
+      "verified": [
+        true,
+        true
+      ]
+    },
+    "relation": {
+      "field": "edge",
+      "first": "b81f37a043a6f767e7c94d105f4bd31282f3ecc20680bb9d09bd93461cf4c863.0/x@1",
+      "second": "b81f37a043a6f767e7c94d105f4bd31282f3ecc20680bb9d09bd93461cf4c863.1/x@1",
+      "verified": [
+        false,
+        false
+      ]
+    }
+  },
+  "gradients": {
+    "support": "operation disagreement",
+    "premise_loss": 0.6401686668395996,
+    "proposal_loss": 0.8622794151306152,
+    "first_pass_score_gradients": {
+      "1": -0.0408303327858448,
+      "2": 0.08286876976490021,
+      "0": -0.04502259939908981
+    },
+    "operation": [
+      -0.2078188955783844,
+      0.1091897115111351,
+      0.0986291766166687
+    ],
+    "hypothesis": [
+      -0.2257777899503708,
+      0.1086370199918747,
+      0.11714078485965729
+    ],
+    "core_norm_sum": 110.7967802817002,
+    "query_norm_sum": 1.5495746731758118
+  },
+  "synthesis": {
+    "nonzero_vocabulary": 8192,
+    "verifier_inputs": {
+      "9 + 12 = 21": true,
+      "the sum is 21": true,
+      "8 + 13 = 21": false,
+      "12 + 9 = 22": false
+    },
+    "generated_query_ids": [
+      4508,
+      5881,
+      8148
+    ],
+    "absent_from_prompt": true
+  }
+}
