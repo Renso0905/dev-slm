@@ -39,12 +39,7 @@ def measure(models, ids, y, balanced):
     return {k: {m: packed(torch.cat(v)) for m, v in methods.items()} for k, methods in hits.items()}
 
 
-def run(a):
-    require(not a.report.exists(), "Use a fresh output")
-    spec = design()
-    inputs, y, hashes = panels(a, spec)
-    require(hashes == spec["panel"], "Question drift")
-    models = snapshots(a, prior())
+def evaluate(spec, models, inputs, y):
     print("Verified", len(models), "snapshots and", len(inputs), "orders", flush=True)
     records = {k: {str(t): {o: {} for o in inputs} for t in spec["ages"]} for k in spec["models"]}
     y = y.cuda()
@@ -55,7 +50,16 @@ def run(a):
                 require(_fingerprint(model) == fp, "Model changed")
                 records[seed][age][order][name] = scores[seed, age]
             print(order, name, len(scores), "verified", flush=True)
-    result = decisions(records, spec)
+    return records, decisions(records, spec)
+
+
+def run(a):
+    require(not a.report.exists(), "Use a fresh output")
+    spec = design()
+    inputs, y, hashes = panels(a, spec)
+    require(hashes == spec["panel"], "Question drift")
+    models = snapshots(a, prior())
+    records, result = evaluate(spec, models, inputs, y)
     save(a.report, dict(plan_sha256=LOCK, panel=hashes, records=records, decisions=result))
     print("Reliability", result["passed"]["reliable"], flush=True)
 
