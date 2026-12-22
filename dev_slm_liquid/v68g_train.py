@@ -93,9 +93,14 @@ def run(a):
     pin = read(PIN)["parents"]["1701"]
     prefixes, streams, archive = prepare(a.tokenizer, pin, plan)
     print("Matched all planned batches and 11 archived reference cells", flush=True)
+    train(a, plan, pin, prefixes, streams, archive, HISTORIES, TAILS)
+
+
+def train(a, plan, pin, prefixes, streams, archive, histories, tails):
+    """Run only after the study-specific manifest and trajectory checks."""
     a.out.mkdir(parents=True, exist_ok=False)
     save(a.out / "plan.json", plan)
-    for h in HISTORIES:
+    for h in histories:
         row = a.out / h
         row.mkdir()
         source = archive[h][SOURCE if h == "672" else NEW]
@@ -105,13 +110,16 @@ def run(a):
         initial = moments(state)
         torch.manual_seed(SEED)
         rng = torch.get_rng_state(), torch.cuda.get_rng_state()
-        save(row / "fork.json", dict(moments=initial, cpu=digest(rng[0]), cuda=digest(rng[1])))
-        for s in TAILS:
+        fork = dict(moments=initial, cpu=digest(rng[0]), cuda=digest(rng[1]))
+        if "fork" in plan["histories"][h]:
+            require(fork == plan["histories"][h]["fork"], "Optimizer or RNG drift")
+        save(row / "fork.json", fork)
+        for s in tails:
             folder = row / str(s)
             fit(folder, model, state, rng, combine(prefixes[h], streams[s]), s)
             validate(read(folder / "verified.json"), plan, h, s, initial)
             require(_fingerprint(parent) == pin["parent"], "Reader drift")
-        print("Verified four continuations for", h, flush=True)
+        print("Verified", len(tails), "continuations for", h, flush=True)
 
 
 if __name__ == "__main__":
