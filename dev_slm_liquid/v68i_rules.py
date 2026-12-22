@@ -70,6 +70,13 @@ def decision(pairs):
 def onset(cells):
     """Reciprocal receiver tests under both fixed reads at the first observed crossing."""
     require(set(cells) == ALL, "Incomplete onset factorial")
+    return reciprocal(cells)
+
+
+def reciprocal(cells):
+    """Use only the twelve required read/receiver combinations."""
+    required = {b + k for b in "01" for k in ("0000", "1111", "0110", "1001", "0010", "1101")}
+    require(required <= cells.keys(), "Incomplete receiver swaps")
     # D is archived to seven decimal places. Compare gains on this same grid.
     d = {k: round(v["D"] * 10**7) for k, v in cells.items()}
     gains = {b: d[b + "1111"] - d[b + "0000"] for b in "01"}
