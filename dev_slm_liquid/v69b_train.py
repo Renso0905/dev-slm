@@ -64,6 +64,8 @@ def fit(folder, initial, pair, x, start_after):
         hashes=hashes,
         losses=losses,
     )
+    if "matcher" in pair:
+        info["matcher"] = _fingerprint(initial.core.match)
     save(folder / "verified.json", info)
     return info
 
