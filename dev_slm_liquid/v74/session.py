@@ -1,0 +1,121 @@
+"""One scoped snapshot per reply. A clarification or abstention returns a decision to the caller."""
+
+from dataclasses import dataclass, replace
+from weakref import WeakKeyDictionary
+
+import torch
+
+from dev_slm.memory.library import tokenizer_id
+from dev_slm_liquid.v7.search import Book
+from dev_slm_liquid.v7.session import BACKEND, Reply, commit
+
+from .memory import Memory
+from .spec import Options
+
+_sessions = WeakKeyDictionary()
+
+
+def memory_for(library):
+    return _sessions.setdefault(library, Memory())
+
+
+@dataclass
+class Response(Reply):
+    action: str
+    verified: bool
+    reason: str
+
+
+@torch.no_grad()
+def generate(
+    model, library, scope, prompt, *, steps=8, options=Options(adaptive=True), expected_version=None, memory=None
+):
+    if model.training or steps < 1 or options.final_only:
+        raise ValueError("Generation requires eval mode and a non-diagnostic policy")
+    if model.spec.vocab != library.tok.vocab_size or (
+        model.spec.vocab == 8192 and tokenizer_id(library.tok) != BACKEND
+    ):
+        raise ValueError("Model and library tokenizer mismatch")
+    book = Book.visible(library, scope)
+    if expected_version is not None and expected_version != book.version:
+        raise ValueError("Library snapshot changed")
+    ids = library.tok.encode(prompt, add_bos=True)
+    if len(ids) + steps - 1 > 1024:
+        raise ValueError("Decode exceeds live context")
+    boundary = len(ids) - 1
+    cache = None
+    out, sources = [], []
+    while len(out) < steps:
+        if library.revision != book.revision:
+            raise ValueError("Library changed before decode")
+        x = torch.tensor(ids, device=model.initial.device)
+        cache = model(
+            x, boundary, book, options, cache=cache, tokenizer=library.tok, memory=memory or memory_for(library)
+        )
+        if cache.action != "answer":
+            break
+        seq, support = model.decoder.choose(model, cache, steps - len(out))
+        out.extend(seq)
+        ids.extend(seq)
+        sources.extend([support] * len(seq))
+        if cache.support.accepts(out):
+            break
+        if options.grounded and (
+            len(out) >= len(cache.support.tokens) or tuple(out) != cache.support.tokens[: len(out)]
+        ):
+            break
+        if seq[-1] == library.tok.eos_id:
+            break
+    if library.revision != book.revision:
+        raise ValueError("Library changed during decode")
+    verified = cache.support.accepts(out)
+    action = cache.action
+    reason = cache.support.reason
+    if verified:
+        sources = [cache.support.sources] * len(out)
+    elif out:
+        reason = "answer does not match supported endpoint" if cache.support.sufficient else reason
+        if options.grounded:
+            out, sources, action = [], [], "abstain"
+    return Response(out, sources, cache.trace, book.version, action, verified, reason)
+
+
+class Stream:
+    """Buffer incomplete text outside the library. Only finish publishes."""
+
+    def __init__(self, library, scope, record):
+        if record.collection != "episodic" or record.text or record.access not in scope.grants:
+            raise ValueError("Expected an empty authorized observation")
+        self.library, self.scope, self.record = library, scope, record
+        self.text = ""
+        self.version = Book.visible(library, scope).version
+        self.closed = False
+
+    def check(self):
+        if self.closed or Book.visible(self.library, self.scope).version != self.version:
+            raise ValueError("Closed or stale observation")
+
+    def feed(self, chunk):
+        self.check()
+        if not chunk or len(self.library.tok.encode(self.text + chunk)) > 256:
+            raise ValueError("Invalid event fragment")
+        self.text += chunk
+
+    def preview(self, model, *, options=Options(grounded=True)):
+        self.check()
+        if not self.text.strip():
+            raise ValueError("No visible cue")
+        return generate(
+            model, self.library, self.scope, self.text, options=options, expected_version=self.version, memory=Memory()
+        )
+
+    def finish(self):
+        self.check()
+        if not self.text.strip() or self.text.strip().endswith("|"):
+            raise ValueError("Incomplete event")
+        commit(self.library, self.scope, [replace(self.record, text=self.text)])
+        self.closed = True
+
+    def cancel(self):
+        self.closed = True
+        self.text = ""
