@@ -1,0 +1,138 @@
+{
+  "status": "review_only",
+  "freeze": {
+    "commit": "a7b80a07aec21ecccd100fb5ac6b1b76fe1f4f5a",
+    "tree": "f53c287cd5415fbbb9f4725d21b4564717d8ddda",
+    "v77_tree": "bedfed7fb7c3ea0ce4e8391e342549d4939ca822",
+    "schema": "baca-v7.7.0",
+    "parameters": 100000000,
+    "seed": 7101,
+    "step": 0,
+    "vocab": 8192,
+    "local_sha256": {
+      "initial.pt": "1efe5069c66c3f7eaf777f5b2e0ab9fb56f11304d3f7667213bdc0ec6d9c7f63",
+      "tokenizer.json": "e6b503a3649605c95c2abe78ef885ef56a53e29e6b6adf429277212d777ef01c"
+    },
+    "lf_sha256": {
+      "dev_slm_liquid/v77/__init__.py": "3e8ac0487babc5bb871890878877805d904df1ce98b84c7bf5e483e1755a763a",
+      "dev_slm_liquid/v77/audit.py": "afad68738af21cc66b8a075aa5ac7da5708fb65b390e229825b56c2a76c72ad3",
+      "dev_slm_liquid/v77/compare.py": "6430a43e5f6d22606a42f3b0e288a22f6f650c24a3c77aef0b2c9c011dcc31ea",
+      "dev_slm_liquid/v77/controls.py": "716e543d94ed8167442415cbd6a1196a355552738a617e391fb5359f7e75ce64",
+      "dev_slm_liquid/v77/credit.py": "958c271fba0121a160272c43201e3b82cbc8f6b98a222147f743f50be17f4fb4",
+      "dev_slm_liquid/v77/curriculum.py": "a233308dda6aafafdbc95564b9c6bd98b25eaf6df03838f71f76b00e385f44c3",
+      "dev_slm_liquid/v77/decoder.py": "bd22049bebce21a5b5ec8a407c729772576a9e766e40e0042e0c4178c51bad49",
+      "dev_slm_liquid/v77/diagnostics.py": "1e23e9bcdce48c157c903a2a71267a0386f05365889f859039140a94a01e466e",
+      "dev_slm_liquid/v77/export.py": "b4596c2ac485730d50540928f8c346a7d54ac2a626cb64c1c30a6d04feae450a",
+      "dev_slm_liquid/v77/inquiry.py": "c6137a229cd7c12b021271370d98a67095f86a3c43e233b2923dce6435b2d11a",
+      "dev_slm_liquid/v77/model.py": "93063418e8ba4f2747ef5131d68ae6b7e7b3bc3b9648f701620e247fe6c28301",
+      "dev_slm_liquid/v77/planning.py": "085984fbfc3f9ef5152773bc7eadd4db98d3a0bf16a2569b01bbf7e5640460cc",
+      "dev_slm_liquid/v77/program.py": "03ea4f75a2fb25158b09ec15fb41da89b2d87fc5d9de17e3c0b5a3f2f4714271",
+      "dev_slm_liquid/v77/search.py": "9b73440124751424d18ae708bf8af7333d5c7e61116acc69ce43145de99a8e82",
+      "dev_slm_liquid/v77/session.py": "e88205ae7727bc87e67ea39209a4f122f8fdf8038aafaf07e6ff854fac5cd802",
+      "dev_slm_liquid/v77/spec.py": "f91150b190b27044a31ffab881b029f30e2aae60427c287c57320569a557eef9",
+      "dev_slm_liquid/v77/train.py": "9392c834f00d0462c354f2dd1379f49505b6ff869750835717dbca4798e8038b",
+      "dev_slm_liquid/v77/verify.py": "13c6b871851aabe7b6b54e13c1a1d37d9a3cefe4a5af8ddaf6838ed1ea8338c9",
+      "reports/bi_liquid_v77_audit.json": "80060b4120d58dd1d337f00e117e5eee57bfb77b6c3a88b633bc2d9b0d59ccef",
+      "reports/bi_liquid_v77_matched.json": "83b97992ff9be4f7a91557a4103e3868b1bae521b6fb18d542dc41fd9984dbbb",
+      "reports/bi_liquid_v77_verify.json": "c5a88a560463b32db6ab77610d8b45f3262e920acb4f250de17c42884021cd71"
+    }
+  },
+  "stream": {
+    "seed": 7701,
+    "positions": 16384,
+    "width": 128,
+    "boundary": 16,
+    "arms": [
+      "full",
+      "old_loss"
+    ],
+    "scales": {
+      "screen": 1,
+      "development": 8,
+      "extended": 32
+    }
+  },
+  "decision": {
+    "worlds": 256,
+    "min_gain_pp": 10,
+    "max_forgetting_pp": 5,
+    "max_wrong_releases": 0,
+    "replications": [
+      7701,
+      7702,
+      7703
+    ]
+  },
+  "stages": [
+    {
+      "id": 1,
+      "title": "Identity and patterns",
+      "screen_updates": 16,
+      "metric": "renamed_binding",
+      "proposed_floor_pct": 80
+    },
+    {
+      "id": 2,
+      "title": "Directed relations",
+      "screen_updates": 16,
+      "metric": "role_reversal",
+      "proposed_floor_pct": 75
+    },
+    {
+      "id": 3,
+      "title": "Similarity and difference",
+      "screen_updates": 16,
+      "metric": "invariant_and_flip",
+      "proposed_floor_pct": 75
+    },
+    {
+      "id": 4,
+      "title": "External retrieval",
+      "screen_updates": 24,
+      "metric": "fresh_book_swap",
+      "proposed_floor_pct": 70
+    },
+    {
+      "id": 5,
+      "title": "Evidence composition",
+      "screen_updates": 24,
+      "metric": "complete_support",
+      "proposed_floor_pct": 65
+    },
+    {
+      "id": 6,
+      "title": "Cause and effect",
+      "screen_updates": 16,
+      "metric": "intervention_pair",
+      "proposed_floor_pct": 65
+    },
+    {
+      "id": 7,
+      "title": "Uncertainty and conflict",
+      "screen_updates": 24,
+      "metric": "resolve_or_withhold",
+      "proposed_floor_pct": 70
+    },
+    {
+      "id": 8,
+      "title": "Rule transfer",
+      "screen_updates": 16,
+      "metric": "new_domain_rule",
+      "proposed_floor_pct": 60
+    },
+    {
+      "id": 9,
+      "title": "Planning",
+      "screen_updates": 24,
+      "metric": "novel_goal",
+      "proposed_floor_pct": 55
+    },
+    {
+      "id": 10,
+      "title": "Investigation and correction",
+      "screen_updates": 16,
+      "metric": "independent_resolution",
+      "proposed_floor_pct": 50
+    }
+  ]
+}

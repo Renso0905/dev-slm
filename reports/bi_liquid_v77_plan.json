@@ -1,0 +1,662 @@
+{
+  "status": "review_only",
+  "kind": "shape_projection_only",
+  "arms": [
+    "full",
+    "old_loss"
+  ],
+  "per_arm": {
+    "screen": {
+      "updates": 192,
+      "inputs": 3145728,
+      "targets": 2752512,
+      "windows": {
+        "relations": 4916,
+        "manuals": 2458,
+        "revision": 1968,
+        "text": 6143,
+        "naming": 2456,
+        "books": 4915,
+        "analogy": 1229,
+        "replay": 491
+      },
+      "readiness_before": [
+        112,
+        116,
+        120
+      ],
+      "checkpoints": [
+        {
+          "stage": 1,
+          "midpoint": 8,
+          "end": 16,
+          "inputs": 262144,
+          "targets": 229376,
+          "windows": {
+            "relations": 410,
+            "manuals": 206,
+            "revision": 165,
+            "text": 511,
+            "naming": 203,
+            "books": 410,
+            "analogy": 102,
+            "replay": 41
+          }
+        },
+        {
+          "stage": 2,
+          "midpoint": 24,
+          "end": 32,
+          "inputs": 262144,
+          "targets": 229376,
+          "windows": {
+            "books": 410,
+            "text": 511,
+            "relations": 410,
+            "revision": 163,
+            "analogy": 103,
+            "manuals": 204,
+            "replay": 41,
+            "naming": 206
+          }
+        },
+        {
+          "stage": 3,
+          "midpoint": 40,
+          "end": 48,
+          "inputs": 262144,
+          "targets": 229376,
+          "windows": {
+            "text": 514,
+            "naming": 204,
+            "relations": 410,
+            "manuals": 206,
+            "revision": 165,
+            "books": 407,
+            "analogy": 102,
+            "replay": 40
+          }
+        },
+        {
+          "stage": 4,
+          "midpoint": 60,
+          "end": 72,
+          "inputs": 393216,
+          "targets": 344064,
+          "windows": {
+            "books": 615,
+            "replay": 62,
+            "text": 769,
+            "relations": 614,
+            "revision": 244,
+            "analogy": 154,
+            "manuals": 306,
+            "naming": 308
+          }
+        },
+        {
+          "stage": 5,
+          "midpoint": 84,
+          "end": 96,
+          "inputs": 393216,
+          "targets": 344064,
+          "windows": {
+            "manuals": 308,
+            "text": 765,
+            "relations": 614,
+            "revision": 247,
+            "naming": 306,
+            "analogy": 153,
+            "books": 617,
+            "replay": 62
+          }
+        },
+        {
+          "stage": 6,
+          "midpoint": 104,
+          "end": 112,
+          "inputs": 262144,
+          "targets": 229376,
+          "windows": {
+            "naming": 206,
+            "books": 405,
+            "relations": 410,
+            "text": 516,
+            "analogy": 103,
+            "manuals": 205,
+            "revision": 163,
+            "replay": 40
+          }
+        },
+        {
+          "stage": 7,
+          "midpoint": 124,
+          "end": 136,
+          "inputs": 393216,
+          "targets": 344064,
+          "windows": {
+            "revision": 246,
+            "books": 617,
+            "relations": 614,
+            "manuals": 306,
+            "replay": 62,
+            "text": 766,
+            "analogy": 153,
+            "naming": 308
+          }
+        },
+        {
+          "stage": 8,
+          "midpoint": 144,
+          "end": 152,
+          "inputs": 262144,
+          "targets": 229376,
+          "windows": {
+            "text": 512,
+            "analogy": 102,
+            "relations": 410,
+            "books": 411,
+            "manuals": 205,
+            "revision": 165,
+            "naming": 202,
+            "replay": 41
+          }
+        },
+        {
+          "stage": 9,
+          "midpoint": 164,
+          "end": 176,
+          "inputs": 393216,
+          "targets": 344064,
+          "windows": {
+            "books": 610,
+            "analogy": 155,
+            "manuals": 308,
+            "replay": 61,
+            "relations": 614,
+            "revision": 244,
+            "naming": 309,
+            "text": 771
+          }
+        },
+        {
+          "stage": 10,
+          "midpoint": 184,
+          "end": 192,
+          "inputs": 262144,
+          "targets": 229376,
+          "windows": {
+            "books": 413,
+            "relations": 410,
+            "revision": 166,
+            "naming": 204,
+            "manuals": 204,
+            "text": 508,
+            "replay": 41,
+            "analogy": 102
+          }
+        }
+      ]
+    },
+    "development": {
+      "updates": 1536,
+      "inputs": 25165824,
+      "targets": 22020096,
+      "windows": {
+        "relations": 39322,
+        "manuals": 19661,
+        "revision": 15729,
+        "text": 49152,
+        "naming": 19661,
+        "books": 39321,
+        "analogy": 9830,
+        "replay": 3932
+      },
+      "readiness_before": [
+        896,
+        900,
+        904,
+        908,
+        912,
+        916,
+        920,
+        924,
+        928,
+        932,
+        936,
+        940,
+        944,
+        948,
+        952,
+        956,
+        960
+      ],
+      "checkpoints": [
+        {
+          "stage": 1,
+          "midpoint": 64,
+          "end": 128,
+          "inputs": 2097152,
+          "targets": 1835008,
+          "windows": {
+            "relations": 3278,
+            "manuals": 1639,
+            "revision": 1312,
+            "text": 4093,
+            "naming": 1637,
+            "books": 3278,
+            "analogy": 819,
+            "replay": 328
+          }
+        },
+        {
+          "stage": 2,
+          "midpoint": 192,
+          "end": 256,
+          "inputs": 2097152,
+          "targets": 1835008,
+          "windows": {
+            "text": 4098,
+            "books": 3276,
+            "manuals": 1638,
+            "naming": 1638,
+            "relations": 3276,
+            "analogy": 819,
+            "revision": 1311,
+            "replay": 328
+          }
+        },
+        {
+          "stage": 3,
+          "midpoint": 320,
+          "end": 384,
+          "inputs": 2097152,
+          "targets": 1835008,
+          "windows": {
+            "analogy": 819,
+            "manuals": 1639,
+            "relations": 3278,
+            "naming": 1638,
+            "books": 3277,
+            "text": 4096,
+            "revision": 1310,
+            "replay": 327
+          }
+        },
+        {
+          "stage": 4,
+          "midpoint": 480,
+          "end": 576,
+          "inputs": 3145728,
+          "targets": 2752512,
+          "windows": {
+            "revision": 1965,
+            "text": 6148,
+            "books": 4911,
+            "analogy": 1230,
+            "manuals": 2458,
+            "replay": 491,
+            "relations": 4914,
+            "naming": 2459
+          }
+        },
+        {
+          "stage": 5,
+          "midpoint": 672,
+          "end": 768,
+          "inputs": 3145728,
+          "targets": 2752512,
+          "windows": {
+            "books": 4918,
+            "relations": 4916,
+            "revision": 1967,
+            "naming": 2458,
+            "manuals": 2457,
+            "text": 6140,
+            "replay": 492,
+            "analogy": 1228
+          }
+        },
+        {
+          "stage": 6,
+          "midpoint": 832,
+          "end": 896,
+          "inputs": 2097152,
+          "targets": 1835008,
+          "windows": {
+            "text": 4095,
+            "naming": 1637,
+            "books": 3279,
+            "analogy": 819,
+            "relations": 3276,
+            "manuals": 1639,
+            "revision": 1311,
+            "replay": 328
+          }
+        },
+        {
+          "stage": 7,
+          "midpoint": 992,
+          "end": 1088,
+          "inputs": 3145728,
+          "targets": 2752512,
+          "windows": {
+            "naming": 2457,
+            "books": 4914,
+            "relations": 4916,
+            "text": 6144,
+            "analogy": 1229,
+            "manuals": 2457,
+            "revision": 1967,
+            "replay": 492
+          }
+        },
+        {
+          "stage": 8,
+          "midpoint": 1152,
+          "end": 1216,
+          "inputs": 2097152,
+          "targets": 1835008,
+          "windows": {
+            "text": 4097,
+            "books": 3277,
+            "naming": 1639,
+            "analogy": 819,
+            "manuals": 1639,
+            "relations": 3276,
+            "revision": 1310,
+            "replay": 327
+          }
+        },
+        {
+          "stage": 9,
+          "midpoint": 1312,
+          "end": 1408,
+          "inputs": 3145728,
+          "targets": 2752512,
+          "windows": {
+            "books": 4912,
+            "text": 6146,
+            "relations": 4916,
+            "revision": 1965,
+            "analogy": 1229,
+            "manuals": 2458,
+            "replay": 491,
+            "naming": 2459
+          }
+        },
+        {
+          "stage": 10,
+          "midpoint": 1472,
+          "end": 1536,
+          "inputs": 2097152,
+          "targets": 1835008,
+          "windows": {
+            "analogy": 819,
+            "text": 4095,
+            "books": 3279,
+            "relations": 3276,
+            "revision": 1311,
+            "naming": 1639,
+            "manuals": 1637,
+            "replay": 328
+          }
+        }
+      ]
+    },
+    "extended": {
+      "updates": 6144,
+      "inputs": 100663296,
+      "targets": 88080384,
+      "windows": {
+        "relations": 157288,
+        "manuals": 78644,
+        "revision": 62914,
+        "text": 196610,
+        "naming": 78642,
+        "books": 157284,
+        "analogy": 39322,
+        "replay": 15728
+      },
+      "readiness_before": [
+        3584,
+        3588,
+        3592,
+        3596,
+        3600,
+        3604,
+        3608,
+        3612,
+        3616,
+        3620,
+        3624,
+        3628,
+        3632,
+        3636,
+        3640,
+        3644,
+        3648,
+        3652,
+        3656,
+        3660,
+        3664,
+        3668,
+        3672,
+        3676,
+        3680,
+        3684,
+        3688,
+        3692,
+        3696,
+        3700,
+        3704,
+        3708,
+        3712,
+        3716,
+        3720,
+        3724,
+        3728,
+        3732,
+        3736,
+        3740,
+        3744,
+        3748,
+        3752,
+        3756,
+        3760,
+        3764,
+        3768,
+        3772,
+        3776,
+        3780,
+        3784,
+        3788,
+        3792,
+        3796,
+        3800,
+        3804,
+        3808,
+        3812,
+        3816,
+        3820,
+        3824,
+        3828,
+        3832,
+        3836,
+        3840
+      ],
+      "checkpoints": [
+        {
+          "stage": 1,
+          "midpoint": 256,
+          "end": 512,
+          "inputs": 8388608,
+          "targets": 7340032,
+          "windows": {
+            "relations": 13108,
+            "manuals": 6555,
+            "revision": 5243,
+            "text": 16386,
+            "naming": 6553,
+            "books": 13104,
+            "analogy": 3277,
+            "replay": 1310
+          }
+        },
+        {
+          "stage": 2,
+          "midpoint": 768,
+          "end": 1024,
+          "inputs": 8388608,
+          "targets": 7340032,
+          "windows": {
+            "revision": 5244,
+            "books": 13110,
+            "relations": 13108,
+            "manuals": 6553,
+            "replay": 1312,
+            "text": 16380,
+            "analogy": 3277,
+            "naming": 6552
+          }
+        },
+        {
+          "stage": 3,
+          "midpoint": 1280,
+          "end": 1536,
+          "inputs": 8388608,
+          "targets": 7340032,
+          "windows": {
+            "naming": 6556,
+            "books": 13107,
+            "text": 16386,
+            "revision": 5242,
+            "manuals": 6553,
+            "relations": 13106,
+            "analogy": 3276,
+            "replay": 1310
+          }
+        },
+        {
+          "stage": 4,
+          "midpoint": 1920,
+          "end": 2304,
+          "inputs": 12582912,
+          "targets": 11010048,
+          "windows": {
+            "text": 24576,
+            "analogy": 4916,
+            "relations": 19662,
+            "books": 19660,
+            "manuals": 9830,
+            "revision": 7864,
+            "naming": 9830,
+            "replay": 1966
+          }
+        },
+        {
+          "stage": 5,
+          "midpoint": 2688,
+          "end": 3072,
+          "inputs": 12582912,
+          "targets": 11010048,
+          "windows": {
+            "books": 19661,
+            "manuals": 9831,
+            "text": 24577,
+            "relations": 19660,
+            "revision": 7864,
+            "naming": 9830,
+            "analogy": 4915,
+            "replay": 1966
+          }
+        },
+        {
+          "stage": 6,
+          "midpoint": 3328,
+          "end": 3584,
+          "inputs": 8388608,
+          "targets": 7340032,
+          "windows": {
+            "manuals": 6554,
+            "text": 16382,
+            "relations": 13108,
+            "revision": 5244,
+            "naming": 6552,
+            "analogy": 3276,
+            "books": 13109,
+            "replay": 1311
+          }
+        },
+        {
+          "stage": 7,
+          "midpoint": 3968,
+          "end": 4352,
+          "inputs": 12582912,
+          "targets": 11010048,
+          "windows": {
+            "revision": 7865,
+            "text": 24577,
+            "books": 19661,
+            "analogy": 4915,
+            "manuals": 9830,
+            "replay": 1966,
+            "relations": 19660,
+            "naming": 9830
+          }
+        },
+        {
+          "stage": 8,
+          "midpoint": 4608,
+          "end": 4864,
+          "inputs": 8388608,
+          "targets": 7340032,
+          "windows": {
+            "books": 13108,
+            "analogy": 3277,
+            "manuals": 6554,
+            "replay": 1311,
+            "relations": 13108,
+            "revision": 5242,
+            "naming": 6555,
+            "text": 16381
+          }
+        },
+        {
+          "stage": 9,
+          "midpoint": 5248,
+          "end": 5632,
+          "inputs": 12582912,
+          "targets": 11010048,
+          "windows": {
+            "text": 24577,
+            "analogy": 4916,
+            "naming": 9831,
+            "relations": 19660,
+            "manuals": 9830,
+            "revision": 7864,
+            "books": 19660,
+            "replay": 1966
+          }
+        },
+        {
+          "stage": 10,
+          "midpoint": 5888,
+          "end": 6144,
+          "inputs": 8388608,
+          "targets": 7340032,
+          "windows": {
+            "text": 16388,
+            "naming": 6553,
+            "relations": 13108,
+            "manuals": 6554,
+            "revision": 5242,
+            "books": 13104,
+            "analogy": 3277,
+            "replay": 1310
+          }
+        }
+      ]
+    }
+  }
+}
